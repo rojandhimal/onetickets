@@ -5,7 +5,6 @@ import {
   browseHeading,
   browseHref,
   browseQueryString,
-  cardAriaLabel,
   cardPriceLabel,
   cardVenueLabel,
   parseBrowseFilters,
@@ -67,24 +66,10 @@ describe('browse helpers', () => {
     expect(cardPriceLabel(2500)).toBe('From A$25.00 all-in');
   });
 
-  it('formats the venue line and full four-fact aria-label for cards', () => {
+  it('formats the venue line for cards', () => {
     expect(
       cardVenueLabel({ online: false, suburb: 'Marrickville', venueName: 'The Print Shed' }),
     ).toBe('Marrickville · The Print Shed');
     expect(cardVenueLabel({ online: true, suburb: null, venueName: null })).toBe('Online');
-
-    expect(
-      cardAriaLabel({
-        name: 'Screen printing for beginners',
-        startsAt: '2026-11-14T10:00:00+11:00',
-        timeZone: 'Australia/Sydney',
-        online: false,
-        suburb: 'Marrickville',
-        venueName: 'The Print Shed',
-        priceFromAllInCents: 0,
-      }),
-    ).toBe(
-      'Screen printing for beginners, Sat 14 Nov · 10:00 am, Marrickville · The Print Shed, Free',
-    );
   });
 });

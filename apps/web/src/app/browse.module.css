@@ -262,6 +262,7 @@
 }
 
 .cardEyebrow {
+  order: -1;
   font-size: 13px;
   font-weight: 700;
   color: var(--indigo);
