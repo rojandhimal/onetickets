@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-12 (Claude)
+
+**Done**
+
+- SEC-25: the scheduled secret scan has failed every Sunday since 26 Oct. gitleaks scans every branch
+  and flags `customer_master_key_spec = "ECC_NIST_EDWARDS25519"` (generic-api-key) at `c4de54c` on
+  the DEV-8 branch. That is the AWS key type name, not a secret. Added the exact fingerprint to
+  `.gitleaksignore`; any other finding still fails the scan.
+
+**Next**
+
+- QA review of SEC-25. If DEV-8 is rebased, its new commit will need the same treatment, or a
+  `gitleaks:allow` comment on that line.
+
+**Blocked**
+
+- None.
+
 ## 2026-10-24 (Claude)
 
 **Done**

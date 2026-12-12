@@ -7,3 +7,5 @@ b61d703ace2848cf982326353c41b21e5f55b08c:apps/api/src/observability/pii-sample.t
 868e92177c529d759e717e15930ceed6485b4fe2:e2e/tests/tickets.spec.ts:generic-api-key:9
 868e92177c529d759e717e15930ceed6485b4fe2:apps/web/src/lib/tickets.test.ts:generic-api-key:10
 c3c54ac4a403fd1e5c208fdb9564629a10125915:apps/web/src/lib/tickets.test.ts:generic-api-key:26
+# The KMS key type name ECC_NIST_EDWARDS25519 on the DEV-8 branch (#80), not a secret (SEC-25).
+c4de54cb086e52a112c2c142270a3a714caf6b73:infra/modules/ticket-signing/main.tf:generic-api-key:31
