@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), S3-2 reviews clear
+
+- **Done:** Design follow-up on #104 landed (`4c49d5a`). Security, Design, and QA all passed the online check-in slice.
+- **Next:** Wait for CI green on tip; tegs merge. Claim SEC-7 (ready) for member invite acceptance.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor), S3-2 Design follow-up
 
 - **Done:** Addressing ProductDesign changes_needed on #104: result icons (tick/!/cross), focus to Scan next guest on amber/red, sound+vibration patterns, textarea focus-visible + 16px fields, name/type hierarchy, 44px tap targets, 2px focus halo.
