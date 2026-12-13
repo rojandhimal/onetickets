@@ -4,13 +4,14 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-13 (Cursor), SEC-7 member invite acceptance
 
-- **Done:** Claimed SEC-7. Pending member invites behind `FEATURE_MEMBER_INVITES`: migration
-  `0014_member_invites` (FORCE RLS, soft-cancel, hashed token, `lookup_member_invite` SECURITY
-  DEFINER), `POST /organisations/:id/members` creates/resends invites and emails
+- **Done:** [#107](https://github.com/rojandhimal/onetickets/pull/107) (draft). Claimed SEC-7.
+  Pending member invites behind `FEATURE_MEMBER_INVITES`: migration `0014_member_invites`
+  (FORCE RLS, soft-cancel, hashed token, `lookup_member_invite` SECURITY DEFINER),
+  `POST /organisations/:id/members` creates/resends invites and emails
   `/invites/accept#token=…`, list/cancel endpoints, `POST /invites/preview` and
   `POST /invites/accept` (email must match session). Seed helpers still insert memberships
   directly; flag-off keeps the legacy direct-add path for existing tests. Docs updated
-  (API, environment, tenancy, threat-model follow-up).
+  (API, environment, tenancy, threat-model follow-up). Local unit + focused integration green.
 - **Next:** Independent Security review (required), then QA. Frontend can wire S3-1 / S6-6
   invite UI against the contract once the flag is on.
 - **Blocked:** Review and CI before tegs; do not enable the flag for real users until Security
