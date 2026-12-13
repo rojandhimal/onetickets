@@ -12,8 +12,6 @@ import {
 } from '../identity/index.js';
 import { CheckInsService } from './check-ins.service.js';
 
-const uuid = new ParseUUIDPipe();
-
 /**
  * Door check-in (S3-2). Owners, admins, finance and door_staff may scan
  * (`scanTickets`). Behind FEATURE_CHECK_IN.
@@ -27,7 +25,7 @@ export class CheckInsController {
   @OrganisationAccess('scanTickets')
   async scan(
     @Req() request: AppRequest,
-    @Param('eventId', uuid) eventId: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
     @Body(new ZodBody(checkInScanBody)) body: CheckInScanBody,
   ): Promise<CheckInScanDto> {
     const organisation = request.organisation as OrganisationContext;
