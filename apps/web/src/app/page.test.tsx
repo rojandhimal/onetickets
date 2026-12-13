@@ -22,6 +22,10 @@ const sydneyWorkshop: BrowseCardDto = {
   priceFromAllInCents: 0,
 };
 
+/** Matches a card link's name read from its text. Browsers and jsdom space its commas differently. */
+const cardName = (expected: string) => (name: string) =>
+  name.replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ') === expected;
+
 const paidGig: BrowseCardDto = {
   slug: 'late-brass',
   name: 'Late Brass Orchestra',
@@ -80,14 +84,21 @@ describe('public browse page (S1-5)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 events');
 
     const workshopLink = screen.getByRole('link', {
-      name: 'Screen printing for beginners, Sat 14 Nov · 10:00 am, Marrickville · The Print Shed, Free',
+      name: cardName(
+        'Screen printing for beginners, Sat 14 Nov · 10:00 am, Marrickville · The Print Shed, Free',
+      ),
     });
     expect(workshopLink).toHaveAttribute('href', '/e/screen-printing');
+    expect(workshopLink).not.toHaveAttribute('aria-label');
     expect(within(workshopLink).getByText('Marrickville · The Print Shed')).toBeInTheDocument();
-    expect(within(workshopLink).getAllByText('Free')).toHaveLength(2); // badge + price line
+    const [badge, priceLine] = within(workshopLink).getAllByText('Free');
+    expect(badge).toHaveAttribute('aria-hidden', 'true'); // the price line already reads "Free"
+    expect(priceLine).not.toHaveAttribute('aria-hidden');
 
     const gigLink = screen.getByRole('link', {
-      name: 'Late Brass Orchestra, Sat 14 Nov · 8:00 pm, Newtown · Newtown Community Centre, From A$53.35 all-in',
+      name: cardName(
+        'Late Brass Orchestra, Sat 14 Nov · 8:00 pm, Newtown · Newtown Community Centre, From A$53.35 all-in',
+      ),
     });
     expect(gigLink).toHaveAttribute('href', '/e/late-brass');
     expect(within(gigLink).getByText('From A$53.35 all-in')).toBeInTheDocument();

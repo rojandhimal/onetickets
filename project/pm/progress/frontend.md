@@ -2,6 +2,27 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-12 (Claude, DES-11 card link name)
+
+**Done**
+
+- DES-11: axe-core 4.14 (Dependabot #99) fails `label-content-name-mismatch` on the home and browse
+  pages. The card link's `aria-label` put the title first, while the visible text starts with the
+  Free badge and date; axe also counts the visible `aria-hidden` category word. Removed the
+  `aria-label`: the link's name now comes from its text, with the title first in the DOM, the date
+  moved above it with CSS `order`, visually hidden commas, and the Free badge `aria-hidden`. Same
+  layout, same spoken name. Removed the unused `cardAriaLabel` helper.
+- Local e2e on this branch: 56/56 with axe 4.10.2 and 56/56 with axe 4.14.1. Web unit tests pass
+  except the expired My tickets date test, fixed separately in QA-4 (#101).
+
+**Next**
+
+- Design and QA review. After merge, rebase #99 so its e2e job runs on the fix.
+
+**Blocked**
+
+- None.
+
 ## 2026-11-07 (Gemini, S2-4 My tickets attendee portal)
 
 - **Done:** Implemented S2-4 attendee portal frontend:

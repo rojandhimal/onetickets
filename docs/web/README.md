@@ -228,9 +228,15 @@ for 60 seconds under the `browse` tag) using the URL query parameters (`?city=`,
   there is no banner or `FEATURE_EVENT_BANNER` is `false`), a `Free` badge when the all-in from
   price is zero, the date eyebrow in the event's time zone, the title, `suburb · venue` (or
   `Online`), and the API's all-in from price (`Free` or `From A$… all-in`, never recomputed in the
-  web app). Every card is a single plain `<a href="/e/{slug}">` whose `aria-label` reads all four
-  facts; plain anchors ensure clicking a card triggers a full document navigation that loads the
-  event page's enforced nonce CSP ([ADR 0018](../adr/0018-enforced-nonce-csp-on-event-pages.md)).
+  web app). Every card is a single plain `<a href="/e/{slug}">`; plain anchors ensure clicking a
+  card triggers a full document navigation that loads the event page's enforced nonce CSP
+  ([ADR 0018](../adr/0018-enforced-nonce-csp-on-event-pages.md)). The link has no `aria-label`: its
+  name is its own text, so it reads "title, date, suburb · venue, price" and always contains what
+  is on screen (WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`). The DOM puts the title
+  first and CSS moves the date eyebrow above it; visually hidden commas separate the facts. The
+  `Free` badge and the category word are `aria-hidden` because the price line already says `Free`.
+  Don't add an `aria-label` back: axe also counts visible `aria-hidden` text, so any label would
+  have to repeat the category word and badge.
 - **Empty state**: when no events match, the page shows `Nothing on for that yet. Try Next 7 days.`
 
 ## Ticket screen (S2-3)
