@@ -2,35 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
-## 2026-12-12 (Claude, #95 e2e fixes)
+## 2026-12-12 (Claude)
 
-- **Done:**
-  - The 15 Nov acceptance pass was recorded while #95's e2e job failed 6 tests (3 My tickets tests at
-    both widths). Fixed all three causes, in test setup only:
-    - Row 4.2: the api checks `FEATURE_ATTENDEE_TICKETS` too, but only the e2e web server had it,
-      so the link request got 404. Set it on the api server in `playwright.config.ts`.
-    - Row 4.3: the token was 25 characters, so the api answered 422 and the page showed
-      "Verification failed". A well-formed unknown token gets 410 and the expired view this row
-      checks.
-    - Row 4.1: the mocked orders didn't match `OrderTicketsDto` (no venue address, `email` or
-      `organiser`). They match it now, and the test checks the venue line the page renders.
-  - Local e2e against Postgres 16: 64/64 passing.
-- **Next:** CI on #95. The unit test job also needs QA-4 (#101), and the axe 4.14 update needs
-  DES-11 (#102). The design handoff says My tickets rows show the suburb, but the merged page shows
-  venue name and address; asked Design to decide.
-- **Blocked:** None.
+**Done**
 
-## 2026-11-15 (Gemini)
+- QA-4: `MyTicketsClient.test.tsx` had an upcoming event fixed on 10 Dec 2026. From 11 Dec it
+  counted as past, so the unit test job failed on `main` and on every PR. The test now builds its
+  dates from the current time. `pnpm -r test`: shared 43, api 82, web 262, all passing.
 
-- **Done:**
-  - Ran the full Sprint 2 integrated acceptance pass against `main` at `c8cb168`.
-  - Added `e2e/tests/my-tickets.spec.ts` testing S2-4 attendee portal (Row 4.1 upcoming/past tabs, Row 4.2 anti-enumeration email lookup, Row 4.3 fragment token stripping via replaceState, and Row 4.7 empty state with Browse link).
-  - Configured `e2e/playwright.config.ts` with runtime flag `FEATURE_ATTENDEE_TICKETS=true`.
-  - Verified all Sprint 2 acceptance criteria across S2-1 (INV-1, INV-4, INV-15), S2-2 (free checkout), S2-3 (signed QR tickets, offline caching, Mailpit confirmation emails), and S2-4 (My tickets portal).
-  - Updated `project/qa/sprint-2-checklist.md` and authored acceptance evidence in `project/qa/sprint-2-acceptance.md`.
-  - Marked Sprint 2 **Accepted** (`status=done`) in `project/state/graph.jsonl`.
-- **Next:** Sprint 3 test strategy and check-in / door scanner acceptance criteria (`project/qa/sprint-3-checklist.md`).
-- **Blocked:** None.
+**Next**
+
+- Merge before other PRs so their unit test job can go green. Then Sprint 2 acceptance (#95).
+
+**Blocked**
+
+- None.
 
 ## 2026-10-24 (Claude)
 
