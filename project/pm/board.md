@@ -1,15 +1,15 @@
 # OneTickets sprint board
 
 Owner: PM thread ([PM](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefNqxFMiFUjcXL1ZifQpfAfY)). Source plan: [OneTickets MVP Sprint Backlog](https://claude.ai/code/artifact/908caae3-7868-4e89-9a10-4da3f5d376ae).
-Last updated: 5 Nov 2026, by Gemini PM. Recorded merged #81 (PM-1 at `2b475a0`), #82 (PM sync at `6bcb813`), #83 (S2-3 confirmation email at `25b1119`), and #84 (SEC-4 attendee links at `de6f71f`). All dependencies for S2-4 are now merged into main `de6f71f`. Draft #85 by Codex claims S2-4 frontend. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
+Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 and #103 review-complete (ready for tegs). SEC-7 #107 in review. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
 
 ## Where we are
 
-**Phase:** Sprint 1 closed 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md)). Sprint 2 is in progress. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away, without waiting for the planned date.
-**Health:** 🟡 Sprint 1 is accepted. Sprint 2 holds (S2-1), free checkout (S2-2), signed QR tickets & screen (S2-3), transactional confirmation email (S2-3 row 3.7 / #83), and attendee magic links backend (SEC-4 / #84) are merged. Only S2-4 (My tickets attendee portal and ticket release) remains in active progress before final Sprint 2 QA acceptance.
-**Next milestone:** Sprint 2 (Free tickets: S2-4 My tickets attendee portal and ticket release).
+**Phase:** Sprint 2 closed ([#95](https://github.com/rojandhimal/onetickets/pull/95), [QA acceptance](/project/qa/sprint-2-acceptance.md)); Sprint 3 started early 13 Dec. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away.
+**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan in review ([#104](https://github.com/rojandhimal/onetickets/pull/104)); DEV-9 deploy soft-gate ([#103](https://github.com/rojandhimal/onetickets/pull/103)). Security passed #104 at `c2f9f70`; Design `changes_needed` at same head. SEC-7 is ready — S3-1 door staff sign-in depends on it.
+**Next milestone:** Sprint 3 Check-in (Backend Design fix on #104 → SEC-7 → S3-1; then S3-3/S3-4/S3-5).
 
-**Merge queue for tegs:** empty. [#85](https://github.com/rojandhimal/onetickets/pull/85) is in draft; [#80](https://github.com/rojandhimal/onetickets/pull/80) remains DevOps' draft.
+**Merge queue for tegs:** empty until Design re-pass and QA on [#104](https://github.com/rojandhimal/onetickets/pull/104), and Security/QA on [#103](https://github.com/rojandhimal/onetickets/pull/103). [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft.
 
 **Review follow-up:**
 
@@ -37,23 +37,23 @@ Last updated: 5 Nov 2026, by Gemini PM. Recorded merged #81 (PM-1 at `2b475a0`),
 
 ## Sprint calendar
 
-| Sprint                     | Planned dates (we move on early once QA accepts) | Goal                                                    | Status                                                               |
-| -------------------------- | ------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Pre-sprint                 | 8 Oct 2026                                       | Designs, research plan and decisions ready for Sprint 0 | 🟢 Done                                                              |
-| 0 Foundations              | 8 Oct to 13 Nov (started early)                  | Repo, CI, environments, sign-up, roles, observability   | 🟢 Done 15 Oct ([QA acceptance](/project/qa/sprint-0-acceptance.md)) |
-| 1 Publish and browse       | 16 to 27 Nov (started 10 Oct)                    | Event wizard, free ticket types, event page, browse     | 🟢 Done 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md)) |
-| 2 Free tickets             | 30 Nov to 11 Dec                                 | Holds, free checkout, signed QR tickets, My tickets     | 🟡 In progress                                                       |
-| Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | ⚪                                                                   |
-| Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪                                                                   |
-| 3 Check-in                 | 4 to 15 Jan 2027                                 | Door scanner, offline mode, live count                  | ⚪                                                                   |
-| 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                   |
-| 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                   |
-| 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                   |
-| 7 Get paid                 | 1 to 12 Mar                                      | Payouts, settlement, reconciliation, admin              | ⚪                                                                   |
-| 8 Wallet and accessibility | 15 to 26 Mar                                     | Wallet passes, share kit, Companion Card, WCAG audit    | ⚪                                                                   |
-| 9 Big night                | 29 Mar to 9 Apr                                  | Waiting room, bot protection, load test, runbook        | ⚪                                                                   |
-| 10 Launch readiness        | 12 to 23 Apr                                     | Pen test, legal, restore drill, onboarding, go/no-go    | ⚪                                                                   |
-| Launch                     | May 2027                                         | Public launch, Sydney and Melbourne                     | ⚪                                                                   |
+| Sprint                     | Planned dates (we move on early once QA accepts) | Goal                                                    | Status                                                                                                               |
+| -------------------------- | ------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Pre-sprint                 | 8 Oct 2026                                       | Designs, research plan and decisions ready for Sprint 0 | 🟢 Done                                                                                                              |
+| 0 Foundations              | 8 Oct to 13 Nov (started early)                  | Repo, CI, environments, sign-up, roles, observability   | 🟢 Done 15 Oct ([QA acceptance](/project/qa/sprint-0-acceptance.md))                                                 |
+| 1 Publish and browse       | 16 to 27 Nov (started 10 Oct)                    | Event wizard, free ticket types, event page, browse     | 🟢 Done 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md))                                                 |
+| 2 Free tickets             | 30 Nov to 11 Dec (closed 13 Dec)                 | Holds, free checkout, signed QR tickets, My tickets     | 🟢 Done ([#95](https://github.com/rojandhimal/onetickets/pull/95), [acceptance](/project/qa/sprint-2-acceptance.md)) |
+| Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | 🟡 Parallel with S3 (RES-1 still tegs)                                                                               |
+| Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪ Optional — development continues                                                                                  |
+| 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟡 In progress (S3-2 review [#104](https://github.com/rojandhimal/onetickets/pull/104))                              |
+| 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                                                                   |
+| 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                                                                   |
+| 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                                                                   |
+| 7 Get paid                 | 1 to 12 Mar                                      | Payouts, settlement, reconciliation, admin              | ⚪                                                                                                                   |
+| 8 Wallet and accessibility | 15 to 26 Mar                                     | Wallet passes, share kit, Companion Card, WCAG audit    | ⚪                                                                                                                   |
+| 9 Big night                | 29 Mar to 9 Apr                                  | Waiting room, bot protection, load test, runbook        | ⚪                                                                                                                   |
+| 10 Launch readiness        | 12 to 23 Apr                                     | Pen test, legal, restore drill, onboarding, go/no-go    | ⚪                                                                                                                   |
+| Launch                     | May 2027                                         | Public launch, Sydney and Melbourne                     | ⚪                                                                                                                   |
 
 ## Board: Sprint 1 and follow-ups
 
@@ -75,7 +75,7 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 - SEC-2 S4-4: verify Stripe webhook signature on raw body and re-fetch the PaymentIntent before fulfilling
 - SEC-3 S1-1/S1-3: sanitise event descriptions server-side, CSP on the event page
 - SEC-4 S2-4: buyer ticket magic link is read-only, longer-lived, never logged or leaked in Referer
-- SEC-7 Before S3-1/S6-6 reach real users: member invites become pending invites that need acceptance (BackendDev)
+- SEC-7 moved to **Ready** (unblocks S3-1; see Ready column)
 - SEC-8 Before S7 payouts: user-level security log (audit log is per organisation) that emails and logs recovery-code use and MFA reset. The MFA-enabled email already shipped in #10 (BackendDev)
 - SEC-9 Before launch: scheduled cleanup of spent magic links (they hold emails, so Privacy Act retention), OAuth states, rate-limit rows and expired sessions (BackendDev)
 - SEC-11 First staging deploy: QA checks that a spoofed X-Forwarded-For through the ALB still gets a 429 (QA)
@@ -92,20 +92,28 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 
 ### Ready
 
-- `[unassigned]` No items ready in backlog. S2-4 is in progress.
+- `[unassigned]` **SEC-7 Member invites need acceptance** (BackendDev; Security review). Ready after Design fixes land on #104; unblocks S3-1.
 
 ### In progress
 
-- `[codex]` **S2-4 My tickets attendee portal and ticket release** ([draft #85](https://github.com/rojandhimal/onetickets/pull/85), FrontendDev; QA, Security, and ProductDesign review). Lookup, portal view, QR display, and ticket release. Note: claimed 28 Oct (idle >5 days per graph brief).
 - (tegs) RES-1 Recruit 8 organisers and 6 attendees for discovery interviews: tegs (pack ready; fill in screener and video links)
 - `[unassigned]`, blocked: PRE-1 UI design canvas: waiting on tegs about the banner on the event page ([UI design](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefGvsnZc76CTuXRbT6sWV6aW))
+- Sprint 3 backlog (not started): S3-1 (deps SEC-7), S3-3 / S3-4 / S3-5 (deps S3-2)
 
 ### Review
 
-- `[claude]` DEV-8 Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA review). Already claimed; written infrastructure only, never applied. Does not implement or deploy the signing worker.
+- `[cursor]` **SEC-7 Member invites need acceptance** ([#107](https://github.com/rojandhimal/onetickets/pull/107), BackendDev; Security review).
+- `[cursor]` **S3-2 Online QR check-in** (Security/Design/QA pass — ready for tegs) ([draft #104](https://github.com/rojandhimal/onetickets/pull/104), BackendDev; QA, Security, ProductDesign). Security `pass@c2f9f70`. Design/QA/Security pass on #104 (result icons, focus to Scan next guest, sound/vibration, textarea focus ring) → Backend fix before QA. Camera/offline deferred.
+- `[cursor]` **DEV-9 Auto-deploy soft-gate (Security+QA pass — ready for tegs) on AWS env config** ([draft #103](https://github.com/rojandhimal/onetickets/pull/103), DevOps; Security and QA). Still needs Security and QA. Written only; no AWS apply.
+- `[claude]` **DEV-8** Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA). Written infrastructure only, never applied.
 
 ### Done
 
+- Sprint 2 QA integrated acceptance ([#95](https://github.com/rojandhimal/onetickets/pull/95)), merged 13 Dec as `34af4ed`. Attendee e2e coverage and checklist sign-off; evidence in [sprint-2-acceptance.md](/project/qa/sprint-2-acceptance.md).
+- DES-11 Event card links pass axe label-in-name ([#102](https://github.com/rojandhimal/onetickets/pull/102)), merged 13 Dec as `3c82df5`. Unblocks Dependabot npm groups.
+- SEC-25 Weekly secret scan ignores DEV-8 KMS key spec false positive ([#100](https://github.com/rojandhimal/onetickets/pull/100)), merged 13 Dec as `6ef114e`.
+- QA-4 My tickets unit test date rollover ([#101](https://github.com/rojandhimal/onetickets/pull/101)), merged 13 Dec.
+- S2-4 My tickets attendee portal ([#87](https://github.com/rojandhimal/onetickets/pull/87)), merged 15 Nov as `02da61e`.
 - SEC-4 Buyer ticket magic link: read-only, scoped, never logged or leaked in Referer ([#84](https://github.com/rojandhimal/onetickets/pull/84)), merged 28 Oct as `de6f71f`. Backend foundation for attendee session tokens and order retrieval.
 - S2-3 Signed offline QR tickets, confirmation screen and email ([#56](https://github.com/rojandhimal/onetickets/pull/56), [#58](https://github.com/rojandhimal/onetickets/pull/58), [#83](https://github.com/rojandhimal/onetickets/pull/83)), merged 27 Oct as `25b1119`. Sends transactional email with Reply-To to organiser, event details, cancellation policy, scoped ticket links.
 - PM-1 Merge reconciliation and S2-3 handoff ([#81](https://github.com/rojandhimal/onetickets/pull/81)), merged 27 Oct as `2b475a0`.
