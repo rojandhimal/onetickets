@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-12 (Claude)
+
+**Done**
+
+- QA-4: `MyTicketsClient.test.tsx` had an upcoming event fixed on 10 Dec 2026. From 11 Dec it
+  counted as past, so the unit test job failed on `main` and on every PR. The test now builds its
+  dates from the current time. `pnpm -r test`: shared 43, api 82, web 262, all passing.
+
+**Next**
+
+- Merge before other PRs so their unit test job can go green. Then Sprint 2 acceptance (#95).
+
+**Blocked**
+
+- None.
+
 ## 2026-10-24 (Claude)
 
 - **Done:**

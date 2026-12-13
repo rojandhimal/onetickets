@@ -108,17 +108,20 @@ describe('MyTicketsClient (S2-4)', () => {
     });
 
     it('renders upcoming orders, tab counts, and show QR button', async () => {
+      // Relative to now: the component splits orders on the real clock.
+      const day = 24 * 60 * 60 * 1000;
+      const at = (offset: number) => new Date(Date.now() + offset).toISOString();
       const upcomingOrder = makeOrder(
         'order-upcoming',
         'Future Fest',
-        '2026-12-10T10:00:00Z',
-        '2026-12-10T15:00:00Z',
+        at(30 * day),
+        at(30 * day + 5 * 60 * 60 * 1000),
       );
       const pastOrder = makeOrder(
         'order-past',
         'Past Gig',
-        '2026-10-10T10:00:00Z',
-        '2026-10-10T15:00:00Z',
+        at(-30 * day),
+        at(-30 * day + 5 * 60 * 60 * 1000),
       );
 
       vi.spyOn(attendeeClient, 'fetchAttendeeSession').mockResolvedValue(mockSession);
