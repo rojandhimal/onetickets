@@ -1,15 +1,15 @@
 # OneTickets sprint board
 
 Owner: PM thread ([PM](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefNqxFMiFUjcXL1ZifQpfAfY)). Source plan: [OneTickets MVP Sprint Backlog](https://claude.ai/code/artifact/908caae3-7868-4e89-9a10-4da3f5d376ae).
-Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. Recorded merged #95 (Sprint 2 acceptance), #100 (SEC-25), and #102 (DES-11). Draft [#104](https://github.com/rojandhimal/onetickets/pull/104) (S3-2) and [#103](https://github.com/rojandhimal/onetickets/pull/103) (DEV-9) in review. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
+Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. Recorded merged #95 (Sprint 2 acceptance), #100 (SEC-25), #101 (QA-4), and #102 (DES-11). Draft [#104](https://github.com/rojandhimal/onetickets/pull/104) (S3-2: Security pass, Design changes_needed at `c2f9f70`) and [#103](https://github.com/rojandhimal/onetickets/pull/103) (DEV-9) in review; [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) still open. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
 
 ## Where we are
 
 **Phase:** Sprint 2 closed ([#95](https://github.com/rojandhimal/onetickets/pull/95), [QA acceptance](/project/qa/sprint-2-acceptance.md)); Sprint 3 started early 13 Dec. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away.
-**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan in review ([#104](https://github.com/rojandhimal/onetickets/pull/104)); DEV-9 deploy soft-gate ([#103](https://github.com/rojandhimal/onetickets/pull/103)). SEC-7 is ready — S3-1 door staff sign-in depends on it.
-**Next milestone:** Sprint 3 Check-in (land S3-2, then SEC-7 + S3-1, then S3-3/S3-4/S3-5).
+**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan in review ([#104](https://github.com/rojandhimal/onetickets/pull/104)); DEV-9 deploy soft-gate ([#103](https://github.com/rojandhimal/onetickets/pull/103)). Security passed #104 at `c2f9f70`; Design `changes_needed` at same head. SEC-7 is ready — S3-1 door staff sign-in depends on it.
+**Next milestone:** Sprint 3 Check-in (Backend Design fix on #104 → SEC-7 → S3-1; then S3-3/S3-4/S3-5).
 
-**Merge queue for tegs:** empty until QA and Security pass [#104](https://github.com/rojandhimal/onetickets/pull/104) and [#103](https://github.com/rojandhimal/onetickets/pull/103). [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft.
+**Merge queue for tegs:** empty until Design re-pass and QA on [#104](https://github.com/rojandhimal/onetickets/pull/104), and Security/QA on [#103](https://github.com/rojandhimal/onetickets/pull/103). [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft.
 
 **Review follow-up:**
 
@@ -92,18 +92,19 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 
 ### Ready
 
-- `[unassigned]` **SEC-7 Member invites need acceptance** (BackendDev; Security review). Prerequisite before S3-1 door staff sign-in reaches real users.
+- `[unassigned]` **SEC-7 Member invites need acceptance** (BackendDev; Security review). Ready after Design fixes land on #104; unblocks S3-1.
 
 ### In progress
 
 - (tegs) RES-1 Recruit 8 organisers and 6 attendees for discovery interviews: tegs (pack ready; fill in screener and video links)
 - `[unassigned]`, blocked: PRE-1 UI design canvas: waiting on tegs about the banner on the event page ([UI design](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefGvsnZc76CTuXRbT6sWV6aW))
+- Sprint 3 backlog (not started): S3-1 (deps SEC-7), S3-3 / S3-4 / S3-5 (deps S3-2)
 
 ### Review
 
-- `[cursor]` **S3-2 Online QR check-in** ([draft #104](https://github.com/rojandhimal/onetickets/pull/104), BackendDev; QA and Security review). `FEATURE_CHECK_IN`, `check_ins` migration, scan API, scanner shell stub.
-- `[cursor]` **DEV-9 Auto-deploy soft-gate on AWS env config** ([draft #103](https://github.com/rojandhimal/onetickets/pull/103), DevOps; Security and QA review). Written only; no AWS apply.
-- `[claude]` DEV-8 Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA review). Already claimed; written infrastructure only, never applied. Does not implement or deploy the signing worker.
+- `[cursor]` **S3-2 Online QR check-in** ([draft #104](https://github.com/rojandhimal/onetickets/pull/104), BackendDev; QA, Security, ProductDesign). Security `pass@c2f9f70`. Design `changes_needed@c2f9f70` (result icons, focus to Scan next guest, sound/vibration, textarea focus ring) → Backend fix before QA. Camera/offline deferred.
+- `[cursor]` **DEV-9 Auto-deploy soft-gate on AWS env config** ([draft #103](https://github.com/rojandhimal/onetickets/pull/103), DevOps; Security and QA). Still needs Security and QA. Written only; no AWS apply.
+- `[claude]` **DEV-8** Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA). Written infrastructure only, never applied.
 
 ### Done
 

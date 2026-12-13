@@ -4,9 +4,9 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-13 (Cursor)
 
-- **Done:** Synced `project/state/graph.jsonl` with `main` at `3c82df5`. Recorded merges of #100 (SEC-25), #102 (DES-11), and Sprint 2 acceptance #95 (`34af4ed`). Marked SEC-25, DES-11, and PRs #100/#102 done/merged; confirmed sprint S2 `done`. Added DEV-9 (#103) and S3-2 (#104) in review, S3 items S3-1..S3-5, moved SEC-7 to ready (S3-1 depends on it), set sprint S3 `in_progress`, updated pm/frontend/security/devops/qa role nodes. Updated `project/pm/board.md` for Sprint 2 close and Sprint 3 start. `node scripts/state.mjs check` passes.
-- **Next:** Nudge QA on #104 and Security on #103/#104; route SEC-7 to BackendDev; weekly tegs summary when review queue clears.
-- **Blocked:** tegs for RES-1, PRE-1, R4/R5, and AWS accounts (DEV-2, SEC-11).
+- **Done:** Synced board and state graph with `main` `3c82df5` after Sprint 2 close. Recorded merges #95 (Sprint 2 acceptance), #100 (SEC-25), #101 (QA-4), #102 (DES-11). Set S2 done, S3 in_progress (started early 13 Dec). Added S3-1..S3-5; S3-2 review with #104; DEV-9 review with #103. SEC-7 → ready (unblocks S3-1). On #104 recorded `reviews.security=pass@c2f9f70` and `reviews.design=changes_needed@c2f9f70`; added design to S3-2 reviewers. Did not claim already-claimed cards. `node scripts/state.mjs check` passes.
+- **Next:** Backend fixes Design findings on #104, then claims SEC-7; Security/QA review #103; keep DEV-8 #80 moving.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
 
 ## 2026-11-15 (Gemini)
 
