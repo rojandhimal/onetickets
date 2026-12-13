@@ -17,7 +17,8 @@ Newest first. Format: date, Done, Next, Blocked.
 
 **Next**
 
-- Draft PR for QA / Design / Docs. Claim S3-1 when SEC-7 merges.
+- CI green on #108 after Prettier fix on `project/pm/progress/pm.md` (blank line; file unchanged
+  vs main content). Ask QA / Design / Docs to review. Claim S3-1 when SEC-7 merges.
 
 **Blocked**
 

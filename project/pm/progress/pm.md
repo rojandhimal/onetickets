@@ -14,7 +14,6 @@ Newest first. Format: date, Done, Next, Blocked.
 - **Next:** tegs merges for #104/#103; Security on #107; keep DEV-8 #80 moving.
 - **Blocked:** RES-1 and PRE-1 still need tegs.
 
-
 ## 2026-11-15 (Gemini)
 
 - **Done:** Synced state graph with `main` at `02da61e`. Recorded merge of PR #87 (S2-4 My tickets attendee portal frontend and fragment verification at `02da61e`). All 7 CI checks passed green, including the e2e runner pin (`ubuntu-24.04`). Marked S2-4 and PR #87 as done/merged in `project/state/graph.jsonl`. All Sprint 2 feature stories (S2-1 holds, S2-2 free checkout, S2-3 confirmation email, SEC-4 attendee links, S2-4 attendee portal) are now fully merged on `main`.
