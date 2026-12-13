@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { CheckInCountDto, CheckInScanDto } from '@onetickets/shared';
 
 const FEATURE_ON = import.meta.env.VITE_FEATURE_CHECK_IN === 'true';
@@ -12,18 +12,16 @@ function resultTitle(result: CheckInScanDto): string {
   return 'Not valid';
 }
 
-function resultDetail(result: CheckInScanDto): string {
-  if (result.result === 'admit') {
-    return `${result.holderName} · ${result.ticketTypeName}`;
-  }
-  if (result.result === 'already_in') {
-    const when = new Date(result.previousScannedAt).toLocaleTimeString([], {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-    return `${result.holderName}. Scanned at ${when} at ${result.previousDoorName}. Check ID before letting them in.`;
-  }
-  switch (result.reason) {
+function resultIcon(result: CheckInScanDto): string {
+  if (result.result === 'admit') return '✓';
+  if (result.result === 'already_in') return '!';
+  return '✕';
+}
+
+function invalidReasonDetail(
+  reason: Extract<CheckInScanDto, { result: 'invalid' }>['reason'],
+): string {
+  switch (reason) {
     case 'wrong_event':
       return 'Wrong event. Do not admit.';
     case 'revoked':
@@ -33,6 +31,58 @@ function resultDetail(result: CheckInScanDto): string {
     default:
       return 'Not a OneTickets ticket for this event. Do not admit. Offer to look them up by name if they think this is wrong.';
   }
+}
+
+function playTone(kind: CheckInScanDto['result']): void {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const beep = (frequency: number, startAt: number, duration: number, type: OscillatorType) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = frequency;
+      gain.gain.value = 0.0001;
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.2, startAt + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + duration + 0.02);
+    };
+    const now = ctx.currentTime;
+    if (kind === 'admit') {
+      beep(880, now, 0.12, 'sine');
+    } else if (kind === 'already_in') {
+      beep(523.25, now, 0.1, 'triangle');
+      beep(523.25, now + 0.16, 0.1, 'triangle');
+    } else {
+      beep(180, now, 0.28, 'sawtooth');
+    }
+    window.setTimeout(() => void ctx.close(), 800);
+  } catch {
+    // Sound is best-effort; vibration still runs.
+  }
+}
+
+function vibrateFor(kind: CheckInScanDto['result']): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  if (kind === 'admit') {
+    navigator.vibrate(80);
+  } else if (kind === 'already_in') {
+    navigator.vibrate([80, 80, 80]);
+  } else {
+    navigator.vibrate(400);
+  }
+}
+
+function announceResult(result: CheckInScanDto): void {
+  playTone(result.result);
+  vibrateFor(result.result);
 }
 
 export function App() {
@@ -60,12 +110,16 @@ function ScannerShell() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckInScanDto | null>(null);
   const [count, setCount] = useState<CheckInCountDto | null>(null);
+  const [countLoading, setCountLoading] = useState(false);
+  const nextGuestRef = useRef<HTMLButtonElement>(null);
 
   const refreshCount = useCallback(async () => {
     if (!organisationId || !eventId) {
       setCount(null);
+      setCountLoading(false);
       return;
     }
+    setCountLoading(true);
     try {
       const response = await fetch(
         `${API_URL}/organisations/${organisationId}/events/${eventId}/check-ins`,
@@ -75,6 +129,8 @@ function ScannerShell() {
       setCount((await response.json()) as CheckInCountDto);
     } catch {
       // Keep the last known count if the poll fails.
+    } finally {
+      setCountLoading(false);
     }
   }, [organisationId, eventId]);
 
@@ -84,7 +140,20 @@ function ScannerShell() {
     return () => window.clearInterval(id);
   }, [refreshCount]);
 
-  const countLabel = count === null ? null : `${count.checkedIn} of ${count.issued} checked in`;
+  useEffect(() => {
+    if (screen === 'result' && result && result.result !== 'admit') {
+      nextGuestRef.current?.focus();
+    }
+  }, [screen, result]);
+
+  const countLabel =
+    count !== null
+      ? `${count.checkedIn} of ${count.issued} checked in`
+      : countLoading
+        ? 'Checking count…'
+        : organisationId && eventId
+          ? 'Count unavailable'
+          : null;
 
   async function onScan(event: FormEvent) {
     event.preventDefault();
@@ -110,6 +179,7 @@ function ScannerShell() {
       const body = (await response.json()) as CheckInScanDto;
       setResult(body);
       setScreen('result');
+      announceResult(body);
       void refreshCount();
       if (body.result === 'admit') {
         window.setTimeout(() => {
@@ -128,11 +198,35 @@ function ScannerShell() {
   if (screen === 'result' && result) {
     return (
       <div className="result" data-kind={result.result} role="alert">
+        <span className="result-icon" aria-hidden="true">
+          {resultIcon(result)}
+        </span>
         <h2>{resultTitle(result)}</h2>
-        <p>{resultDetail(result)}</p>
+        {result.result === 'admit' ? (
+          <>
+            <p className="result-name">{result.holderName}</p>
+            <p className="result-type">{result.ticketTypeName}</p>
+          </>
+        ) : null}
+        {result.result === 'already_in' ? (
+          <>
+            <p className="result-name">{result.holderName}</p>
+            <p>
+              Scanned at{' '}
+              {new Date(result.previousScannedAt).toLocaleTimeString([], {
+                hour: 'numeric',
+                minute: '2-digit',
+              })}{' '}
+              at {result.previousDoorName}. Check ID before letting them in.
+            </p>
+          </>
+        ) : null}
+        {result.result === 'invalid' ? <p>{invalidReasonDetail(result.reason)}</p> : null}
         {result.result !== 'admit' ? (
           <button
+            ref={nextGuestRef}
             type="button"
+            autoFocus
             onClick={() => {
               setScreen('ready');
               setToken('');
@@ -152,10 +246,14 @@ function ScannerShell() {
         <div>
           <h1>Door scanner</h1>
           {countLabel ? (
-            <p className="hint" style={{ margin: '4px 0 0' }} aria-live="polite">
+            <p className="hint count" style={{ margin: '4px 0 0' }} aria-live="polite">
               {countLabel}
             </p>
-          ) : null}
+          ) : (
+            <p className="hint count count-placeholder" aria-hidden="true">
+              —
+            </p>
+          )}
         </div>
         <span className="badge" data-state="online">
           <span className="dot" aria-hidden="true" />

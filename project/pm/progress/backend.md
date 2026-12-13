@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), S3-2 Design follow-up
+
+- **Done:** Addressing ProductDesign changes_needed on #104: result icons (tick/!/cross), focus to Scan next guest on amber/red, sound+vibration patterns, textarea focus-visible + 16px fields, name/type hierarchy, 44px tap targets, 2px focus halo.
+- **Next:** Push fix; Design/QA re-review. Then claim SEC-7 (ready) for invite acceptance.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor), S3-2 online check-in
 
 - **Done:** Started Sprint 3 early (no wait for the Jan window). S3-2: `ticketing.check_ins` migration (INV-6 unique per ticket), shared scan contract, `POST .../check-ins` behind `FEATURE_CHECK_IN` for `scanTickets` roles, scanner dark-theme shell with token paste until camera lands. Unit tests for feature-off / bad token / wrong event.

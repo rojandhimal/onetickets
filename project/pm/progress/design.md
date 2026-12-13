@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor)
+
+- **Done:** Reviewed #104 S3-2 scanner shell vs handoff-s3. Verdict: changes needed (icons, focus to Scan next guest, sound/vibration, textarea focus ring). Posted on PR.
+- **Next:** Re-review #104 after Backend pushes UX fixes.
+- **Blocked:** nothing.
+
 ## 2026-10-24 (Claude)
 
 - **Done:** Approved [#70](https://github.com/rojandhimal/onetickets/pull/70) (DES-8) at d396981: event page Back and Share now line up with the 1040 px column from 768 px; top stays 16 px.
