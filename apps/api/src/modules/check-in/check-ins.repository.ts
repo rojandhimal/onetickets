@@ -2,6 +2,17 @@ import { Injectable } from '@nestjs/common';
 import type { VenueInput } from '@onetickets/shared';
 import type pg from 'pg';
 
+/** node-pg sometimes returns a Postgres array literal instead of a JS array. */
+function emailsFromPg(value: string[] | string | null | undefined): string[] {
+  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string');
+  if (typeof value !== 'string' || value.length === 0 || value === '{}') return [];
+  return value
+    .replace(/^\{|\}$/g, '')
+    .split(',')
+    .map((part) => part.replace(/^"|"$/g, '').trim())
+    .filter(Boolean);
+}
+
 export interface DoorEventRow {
   id: string;
   name: string;
@@ -128,19 +139,19 @@ export class CheckInsRepository {
       door_name: string;
       admitted: string;
       last_at: Date | null;
-      staff_emails: string[] | null;
+      staff_emails: string[];
     }[]
   > {
     const { rows } = await tx.query<{
       door_name: string;
       admitted: string;
       last_at: Date | null;
-      staff_emails: string[] | null;
+      staff_emails: string[] | string | null;
     }>(
       `select c.door_name,
               count(*)::text as admitted,
               max(c.scanned_at) as last_at,
-              array_agg(distinct u.email order by u.email) as staff_emails
+              coalesce(json_agg(distinct u.email order by u.email), '[]'::json) as staff_emails
        from ticketing.check_ins c
        join identity.users u on u.id = c.scanned_by
        where c.organisation_id = $1 and c.event_id = $2
@@ -148,7 +159,10 @@ export class CheckInsRepository {
        order by count(*) desc, c.door_name asc`,
       [organisationId, eventId],
     );
-    return rows;
+    return rows.map((row) => ({
+      ...row,
+      staff_emails: emailsFromPg(row.staff_emails),
+    }));
   }
 
   async insert(tx: pg.PoolClient, row: NewCheckIn): Promise<CheckInRow> {
