@@ -5,9 +5,9 @@ Last updated: 5 Nov 2026, by Gemini PM. Recorded merged #81 (PM-1 at `2b475a0`),
 
 ## Where we are
 
-**Phase:** Sprint 1 closed 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md)). Sprint 2 is in progress. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away, without waiting for the planned date.
-**Health:** 🟡 Sprint 1 is accepted. Sprint 2 holds (S2-1), free checkout (S2-2), signed QR tickets & screen (S2-3), transactional confirmation email (S2-3 row 3.7 / #83), and attendee magic links backend (SEC-4 / #84) are merged. Only S2-4 (My tickets attendee portal and ticket release) remains in active progress before final Sprint 2 QA acceptance.
-**Next milestone:** Sprint 2 (Free tickets: S2-4 My tickets attendee portal and ticket release).
+**Phase:** Sprint 2 closed 15 Nov ([QA acceptance](/project/qa/sprint-2-acceptance.md)); Sprint 3 started early 13 Dec (do not wait for the Jan window). Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away.
+**Health:** 🟢 Sprint 2 accepted. 🟡 Sprint 3 (check-in) in progress: online scan API + scanner shell first; S3-1 invites still need SEC-7.
+**Next milestone:** Sprint 3 Check-in (S3-2 online scan, then S3-1/S3-3/S3-4/S3-5).
 
 **Merge queue for tegs:** empty. [#85](https://github.com/rojandhimal/onetickets/pull/85) is in draft; [#80](https://github.com/rojandhimal/onetickets/pull/80) remains DevOps' draft.
 
@@ -42,10 +42,10 @@ Last updated: 5 Nov 2026, by Gemini PM. Recorded merged #81 (PM-1 at `2b475a0`),
 | Pre-sprint                 | 8 Oct 2026                                       | Designs, research plan and decisions ready for Sprint 0 | 🟢 Done                                                              |
 | 0 Foundations              | 8 Oct to 13 Nov (started early)                  | Repo, CI, environments, sign-up, roles, observability   | 🟢 Done 15 Oct ([QA acceptance](/project/qa/sprint-0-acceptance.md)) |
 | 1 Publish and browse       | 16 to 27 Nov (started 10 Oct)                    | Event wizard, free ticket types, event page, browse     | 🟢 Done 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md)) |
-| 2 Free tickets             | 30 Nov to 11 Dec                                 | Holds, free checkout, signed QR tickets, My tickets     | 🟡 In progress                                                       |
-| Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | ⚪                                                                   |
-| Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪                                                                   |
-| 3 Check-in                 | 4 to 15 Jan 2027                                 | Door scanner, offline mode, live count                  | ⚪                                                                   |
+| 2 Free tickets             | 30 Nov to 11 Dec                                 | Holds, free checkout, signed QR tickets, My tickets     | 🟢 Done 15 Nov ([QA acceptance](/project/qa/sprint-2-acceptance.md)) |
+| Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | 🟡 Parallel with S3 (RES-1 still tegs)                               |
+| Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪ Optional — development continues                                  |
+| 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟡 In progress                                                       |
 | 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                   |
 | 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                   |
 | 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                   |

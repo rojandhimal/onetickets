@@ -1,7 +1,188 @@
+import { useState, type FormEvent } from 'react';
+import type { CheckInScanDto } from '@onetickets/shared';
+
+const FEATURE_ON = import.meta.env.VITE_FEATURE_CHECK_IN === 'true';
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3001';
+
+type Screen = 'ready' | 'result';
+
+function resultTitle(result: CheckInScanDto): string {
+  if (result.result === 'admit') return 'Admit 1';
+  if (result.result === 'already_in') return 'Already in';
+  return 'Not valid';
+}
+
+function resultDetail(result: CheckInScanDto): string {
+  if (result.result === 'admit') {
+    return `${result.holderName} · ${result.ticketTypeName}`;
+  }
+  if (result.result === 'already_in') {
+    const when = new Date(result.previousScannedAt).toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    return `${result.holderName}. Scanned at ${when} at ${result.previousDoorName}. Check ID before letting them in.`;
+  }
+  switch (result.reason) {
+    case 'wrong_event':
+      return 'Wrong event. Do not admit.';
+    case 'revoked':
+      return 'Ticket was cancelled or refunded. Do not admit.';
+    case 'feature_off':
+      return 'Check-in is not enabled on this API.';
+    default:
+      return 'Not a OneTickets ticket for this event. Do not admit. Offer to look them up by name if they think this is wrong.';
+  }
+}
+
 export function App() {
+  if (!FEATURE_ON) {
+    return (
+      <main className="off">
+        <div>
+          <h1>OneTickets Scanner</h1>
+          <p>Check-in is off. Set VITE_FEATURE_CHECK_IN=true when Sprint 3 work is enabled.</p>
+        </div>
+      </main>
+    );
+  }
+
+  return <ScannerShell />;
+}
+
+function ScannerShell() {
+  const [screen, setScreen] = useState<Screen>('ready');
+  const [organisationId, setOrganisationId] = useState('');
+  const [eventId, setEventId] = useState('');
+  const [doorName, setDoorName] = useState('Main door');
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<CheckInScanDto | null>(null);
+
+  async function onScan(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const response = await fetch(
+        `${API_URL}/organisations/${organisationId}/events/${eventId}/check-ins`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'content-type': 'application/json',
+            origin: window.location.origin,
+          },
+          body: JSON.stringify({ token: token.trim(), doorName: doorName.trim() }),
+        },
+      );
+      if (!response.ok) {
+        setError(`Scan failed (${response.status}). Sign in as door staff and try again.`);
+        return;
+      }
+      const body = (await response.json()) as CheckInScanDto;
+      setResult(body);
+      setScreen('result');
+      if (body.result === 'admit') {
+        window.setTimeout(() => {
+          setScreen('ready');
+          setToken('');
+          setResult(null);
+        }, 1500);
+      }
+    } catch {
+      setError('Could not reach the API. Check you are online, then try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (screen === 'result' && result) {
+    return (
+      <div className="result" data-kind={result.result} role="alert">
+        <h2>{resultTitle(result)}</h2>
+        <p>{resultDetail(result)}</p>
+        {result.result !== 'admit' ? (
+          <button
+            type="button"
+            onClick={() => {
+              setScreen('ready');
+              setToken('');
+              setResult(null);
+            }}
+          >
+            Scan next guest
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
-    <main>
-      <h1>OneTickets Scanner</h1>
-    </main>
+    <div className="app">
+      <header className="header">
+        <h1>Door scanner</h1>
+        <span className="badge" data-state="online">
+          <span className="dot" aria-hidden="true" />
+          Online
+        </span>
+      </header>
+      <main className="main">
+        <p className="hint">
+          Point at the ticket&apos;s QR code. Until the camera lands, paste a ticket token to test
+          online check-in (S3-2).
+        </p>
+        <form className="panel" onSubmit={onScan}>
+          <label htmlFor="organisationId">Organisation id</label>
+          <input
+            id="organisationId"
+            name="organisationId"
+            value={organisationId}
+            onChange={(e) => setOrganisationId(e.target.value)}
+            required
+            autoComplete="off"
+          />
+          <label htmlFor="eventId">Event id</label>
+          <input
+            id="eventId"
+            name="eventId"
+            value={eventId}
+            onChange={(e) => setEventId(e.target.value)}
+            required
+            autoComplete="off"
+          />
+          <label htmlFor="doorName">Door name</label>
+          <input
+            id="doorName"
+            name="doorName"
+            value={doorName}
+            onChange={(e) => setDoorName(e.target.value)}
+            required
+            maxLength={64}
+          />
+          <label htmlFor="token">Ticket token</label>
+          <textarea
+            id="token"
+            name="token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            required
+            spellCheck={false}
+            placeholder="Paste the QR token from a ticket"
+          />
+          {error ? (
+            <p className="hint" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="actions">
+            <button type="submit" disabled={busy}>
+              {busy ? 'Checking…' : 'Check in'}
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
   );
 }

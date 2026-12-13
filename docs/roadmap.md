@@ -12,7 +12,7 @@ events can use OneTickets early. Launch is planned for May 2027 in Sydney and Me
 | 2      | 30 Nov to 11 Dec     | Free tickets: holds, free checkout, signed QR tickets, My tickets      |
 | Buffer | 14 to 18 Dec         | Fix live-event bugs, synthesise interviews                             |
 | Break  | 21 Dec to 1 Jan      | Team off                                                               |
-| 3      | 4 to 15 Jan 2027     | Check-in: door scanner, offline mode, live count                       |
+| 3      | 4 to 15 Jan 2027 (started early 13 Dec) | Check-in: door scanner, offline mode, live count                       |
 | 4      | 18 to 29 Jan         | Paid tickets: Stripe Connect, pricing, wallets, webhook                |
 | 5      | 1 to 12 Feb          | Receipts and refunds: tax invoices, refunds, cancellations, disputes   |
 | 6      | 15 to 26 Feb         | Organiser dashboard: sales, attendees, CSV, safe edits                 |
@@ -22,26 +22,15 @@ events can use OneTickets early. Launch is planned for May 2027 in Sydney and Me
 | 10     | 12 to 23 Apr         | Launch readiness: pen test, legal, restore drill, go/no-go             |
 | Launch | May 2027             | Public launch                                                          |
 
-## Current progress: Sprint 1
+## Current progress: Sprint 3
 
-QA [accepted Sprint 0 on 15 October](../project/qa/sprint-0-acceptance.md), including observability
-(S0-5) and the web Docker build fix (#18). AWS remains unapplied; its deploy, email, Google sign-in
-and observability checks carry forward to the first staging deploy.
+QA accepted Sprint 0 (15 Oct), Sprint 1 (18 Oct) and Sprint 2 (15 Nov; acceptance e2e #95 merged
+13 Dec). Rolling rule from tegs: the next sprint starts as soon as QA accepts, without waiting for
+the planned calendar date. Sprint 3 (check-in) started early on 13 Dec 2026.
 
-Sprint 1 started early on 10 October. The events API (#16), wizard (S1-1, #17), ticket editor
-(S1-2, #31), public event page (S1-3, #23) and Details/accessibility (S1-4, #35) have merged.
-#35 also fixes offline ticket edits and publishing while changes are still being saved. Browse
-(S1-5) is the next frontend story. Public cache/revalidation (#25/#26), Cloudflare infrastructure
-(#39) and Docker image builds in PR CI (#42) have merged. Infrastructure remains unapplied.
+Sprint 3 goal: door scanner, offline mode, live count ([handoff-s3.md](../project/design/handoff-s3.md)).
+First slice: online QR check-in API (INV-6) behind `FEATURE_CHECK_IN`, plus the scanner dark-theme
+shell. S3-1 door-staff invites still wait on SEC-7 (pending member invites).
 
-The silent publisher-email fallback was removed in #41 (SEC-20 part 1). The visible contact-email
-prefill, Review summary and saved-email publish requirement remain part 2, due before Sprint 2
-sends attendee emails. The [live board](../project/pm/board.md) records review evidence, the
-post-merge QA follow-up for #42 and the remaining handoff.
-
-Sprint 1 closes only after S1-1 through S1-5 merge and QA accepts the integrated publish-and-browse
-journey. SEC-14 (site-wide enforced CSP) remains required before Sprint 2 free checkout ships.
-
-The planned 13 November organiser demo still depends on recruitment (RES-1). Until staging is
-available, demos run locally or through the documented quick tunnel. Performance on 4G, real chat
-previews and AWS checks remain explicit staging deferrals; local checks do not close them.
+AWS remains unapplied. Staging deferrals (real email, Google OAuth, 4G perf, edge checks) carry
+forward. Buffer-week interview synthesis (RES-1) stays with tegs in parallel.

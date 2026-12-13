@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor)
+
+- **Done:** Sprint 2 is accepted. Started Sprint 3 early per tegs's rolling rule (do not wait for 4 Jan). Updated roadmap, board and graph: S3 in progress; added S3-1..S3-5. S3-2 claimed by backend/cursor.
+- **Next:** Land S3-2 review; queue SEC-7 so S3-1 can start; keep RES-1 with tegs in parallel with buffer week.
+- **Blocked:** RES-1 recruitment still tegs.
+
 ## 2026-11-15 (Gemini)
 
 - **Done:** Synced state graph with `main` at `02da61e`. Recorded merge of PR #87 (S2-4 My tickets attendee portal frontend and fragment verification at `02da61e`). All 7 CI checks passed green, including the e2e runner pin (`ubuntu-24.04`). Marked S2-4 and PR #87 as done/merged in `project/state/graph.jsonl`. All Sprint 2 feature stories (S2-1 holds, S2-2 free checkout, S2-3 confirmation email, SEC-4 attendee links, S2-4 attendee portal) are now fully merged on `main`.

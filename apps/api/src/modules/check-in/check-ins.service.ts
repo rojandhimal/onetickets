@@ -1,0 +1,125 @@
+import { timingSafeEqual } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import {
+  decodeTicketToken,
+  type CheckInScanBody,
+  type CheckInScanDto,
+} from '@onetickets/shared';
+import { UnitOfWork } from '../../database/database.module.js';
+import { CheckInsRepository } from './check-ins.repository.js';
+
+const UNIQUE_VIOLATION = '23505';
+
+@Injectable()
+export class CheckInsService {
+  constructor(
+    private readonly uow: UnitOfWork,
+    private readonly checkIns: CheckInsRepository,
+  ) {}
+
+  /**
+   * Verifies a QR token against the stored ticket and records a check-in.
+   * Returns admit / already_in / invalid — never throws for a bad ticket.
+   */
+  async scan(
+    organisationId: string,
+    eventId: string,
+    userId: string,
+    body: CheckInScanBody,
+  ): Promise<CheckInScanDto> {
+    if (process.env.FEATURE_CHECK_IN !== 'true') {
+      return { result: 'invalid', reason: 'feature_off' };
+    }
+
+    const decoded = decodeTicketToken(body.token);
+    if (!decoded) {
+      return { result: 'invalid', reason: 'not_a_ticket' };
+    }
+    if (decoded.eventId !== eventId) {
+      return { result: 'invalid', reason: 'wrong_event' };
+    }
+
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const ticket = await this.checkIns.ticketForCheckIn(
+        tx,
+        organisationId,
+        eventId,
+        decoded.ticketId,
+      );
+      if (!ticket) {
+        return { result: 'invalid', reason: 'not_a_ticket' };
+      }
+      if (ticket.revoked_at) {
+        return { result: 'invalid', reason: 'revoked' };
+      }
+      if (!ticket.signature || !ticket.key_id) {
+        return { result: 'invalid', reason: 'unsigned' };
+      }
+      if (ticket.key_id !== decoded.keyId || !sameSignature(ticket.signature, decoded.signature)) {
+        return { result: 'invalid', reason: 'bad_signature' };
+      }
+
+      const existing = await this.checkIns.findByTicket(tx, ticket.id);
+      if (existing) {
+        return {
+          result: 'already_in',
+          ticketId: ticket.id,
+          holderName: existing.holder_name,
+          ticketTypeName: existing.ticket_type_name,
+          previousDoorName: existing.door_name,
+          previousScannedAt: existing.scanned_at.toISOString(),
+        };
+      }
+
+      try {
+        const created = await this.checkIns.insert(tx, {
+          organisationId,
+          eventId,
+          ticketId: ticket.id,
+          doorName: body.doorName,
+          scannedBy: userId,
+          source: 'scan',
+          clientCheckInId: body.clientCheckInId,
+        });
+        return {
+          result: 'admit',
+          ticketId: ticket.id,
+          holderName: created.holder_name,
+          ticketTypeName: created.ticket_type_name,
+          doorName: created.door_name,
+          scannedAt: created.scanned_at.toISOString(),
+        };
+      } catch (error) {
+        // Concurrent first scans: one wins, the other is already_in (INV-6).
+        if (isUniqueViolation(error)) {
+          const previous = await this.checkIns.findByTicket(tx, ticket.id);
+          if (previous) {
+            return {
+              result: 'already_in',
+              ticketId: ticket.id,
+              holderName: previous.holder_name,
+              ticketTypeName: previous.ticket_type_name,
+              previousDoorName: previous.door_name,
+              previousScannedAt: previous.scanned_at.toISOString(),
+            };
+          }
+        }
+        throw error;
+      }
+    });
+  }
+}
+
+function sameSignature(stored: Buffer, presented: Uint8Array): boolean {
+  if (stored.length !== presented.length) return false;
+  return timingSafeEqual(stored, Buffer.from(presented));
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code: string }).code === UNIQUE_VIOLATION
+  );
+}

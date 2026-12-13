@@ -1,0 +1,94 @@
+import { Injectable } from '@nestjs/common';
+import type pg from 'pg';
+
+export interface TicketForCheckIn {
+  id: string;
+  organisation_id: string;
+  event_id: string;
+  ticket_type_name: string;
+  holder_name: string;
+  key_id: string | null;
+  signature: Buffer | null;
+  revoked_at: Date | null;
+}
+
+export interface CheckInRow {
+  id: string;
+  ticket_id: string;
+  door_name: string;
+  scanned_at: Date;
+  holder_name: string;
+  ticket_type_name: string;
+}
+
+export interface NewCheckIn {
+  organisationId: string;
+  eventId: string;
+  ticketId: string;
+  doorName: string;
+  scannedBy: string;
+  source: 'scan' | 'name_search' | 'offline_sync';
+  clientCheckInId?: string;
+}
+
+@Injectable()
+export class CheckInsRepository {
+  async ticketForCheckIn(
+    tx: pg.PoolClient,
+    organisationId: string,
+    eventId: string,
+    ticketId: string,
+  ): Promise<TicketForCheckIn | null> {
+    const { rows } = await tx.query<TicketForCheckIn>(
+      `select t.id, t.organisation_id, t.event_id, tt.name as ticket_type_name,
+              o.buyer_name as holder_name, t.key_id, t.signature, t.revoked_at
+       from ticketing.tickets t
+       join catalogue.ticket_types tt on tt.id = t.ticket_type_id
+       join checkout.orders o on o.id = t.order_id
+       where t.id = $1 and t.organisation_id = $2 and t.event_id = $3`,
+      [ticketId, organisationId, eventId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async findByTicket(tx: pg.PoolClient, ticketId: string): Promise<CheckInRow | null> {
+    const { rows } = await tx.query<CheckInRow>(
+      `select c.id, c.ticket_id, c.door_name, c.scanned_at,
+              o.buyer_name as holder_name, tt.name as ticket_type_name
+       from ticketing.check_ins c
+       join ticketing.tickets t on t.id = c.ticket_id
+       join catalogue.ticket_types tt on tt.id = t.ticket_type_id
+       join checkout.orders o on o.id = t.order_id
+       where c.ticket_id = $1`,
+      [ticketId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async insert(tx: pg.PoolClient, row: NewCheckIn): Promise<CheckInRow> {
+    const { rows } = await tx.query<CheckInRow>(
+      `with inserted as (
+         insert into ticketing.check_ins
+           (organisation_id, event_id, ticket_id, door_name, scanned_by, source, client_check_in_id)
+         values ($1, $2, $3, $4, $5, $6, $7)
+         returning id, ticket_id, door_name, scanned_at
+       )
+       select i.id, i.ticket_id, i.door_name, i.scanned_at,
+              o.buyer_name as holder_name, tt.name as ticket_type_name
+       from inserted i
+       join ticketing.tickets t on t.id = i.ticket_id
+       join catalogue.ticket_types tt on tt.id = t.ticket_type_id
+       join checkout.orders o on o.id = t.order_id`,
+      [
+        row.organisationId,
+        row.eventId,
+        row.ticketId,
+        row.doorName,
+        row.scannedBy,
+        row.source,
+        row.clientCheckInId ?? null,
+      ],
+    );
+    return rows[0]!;
+  }
+}
