@@ -18,6 +18,41 @@ function token(overrides: { eventId?: string; ticketId?: string; keyId?: string 
   return encodeTicketToken(payload, signature);
 }
 
+describe('CheckInsService.count', () => {
+  it('includes door stats and empty conflicts', async () => {
+    const lastAt = new Date(Date.now() - 10 * 60_000);
+    const doorStats = vi.fn().mockResolvedValue([
+      {
+        door_name: 'Main door',
+        admitted: '3',
+        last_at: lastAt,
+        staff_emails: ['door@example.test'],
+      },
+    ]);
+    const counts = vi.fn().mockResolvedValue({ checkedIn: 3, issued: 40, lastAt });
+    const uow = {
+      run: (_ctx: unknown, fn: (tx: unknown) => Promise<unknown>) => fn({}),
+    };
+    const service = new CheckInsService(uow as never, { counts, doorStats } as never);
+    await expect(service.count(ORG_ID, EVENT_ID, USER_ID)).resolves.toEqual({
+      checkedIn: 3,
+      issued: 40,
+      lastAt: lastAt.toISOString(),
+      doors: [
+        {
+          doorName: 'Main door',
+          admitted: 3,
+          lastAt: lastAt.toISOString(),
+          staffEmails: ['door@example.test'],
+          presence: 'idle',
+          pendingSync: 0,
+        },
+      ],
+      conflicts: [],
+    });
+  });
+});
+
 describe('CheckInsService.scan', () => {
   it('returns feature_off when FEATURE_CHECK_IN is unset', async () => {
     vi.stubEnv('FEATURE_CHECK_IN', undefined);

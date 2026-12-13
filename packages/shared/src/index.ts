@@ -146,7 +146,9 @@ export {
 export type {
   CheckInAdmitDto,
   CheckInAlreadyInDto,
+  CheckInConflictDto,
   CheckInCountDto,
+  CheckInDoorStatDto,
   CheckInInvalidDto,
   CheckInInvalidReason,
   CheckInResultKind,

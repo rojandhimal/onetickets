@@ -148,7 +148,7 @@ owner path for local finance members, or complete MFA first.
 | `/organiser/setup`                   | signed in, no org                         | New organiser                                                       |
 | `/organiser`                         | signed in + org                           | Owner, admin, finance (door staff redirect to `/door` when flag on) |
 | `/organiser/events/new…`             | wizard + `manageEvents`                   | Owner, admin                                                        |
-| `/organiser/events/:id/check-in`     | `FEATURE_DOOR_CHECK_IN` + `manageMembers` | Owner, admin invite tab                                             |
+| `/organiser/events/:id/check-in`     | `FEATURE_DOOR_CHECK_IN` + `manageMembers` | Live count + doors (S3-5); owner/admin invite tab                   |
 | `/invite`                            | `FEATURE_DOOR_CHECK_IN`                   | Invitee (SEC-7 token in fragment)                                   |
 | `/door`, `/door/scan`                | `FEATURE_DOOR_CHECK_IN` + `scanTickets`   | Door staff / scanning roles                                         |
 | Scanner `:3002`                      | separate app                              | Redirects to web `/door`                                            |

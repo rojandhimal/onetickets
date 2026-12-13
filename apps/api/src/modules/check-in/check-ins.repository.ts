@@ -118,6 +118,39 @@ export class CheckInsRepository {
     };
   }
 
+  /** Per-door admitted counts and the staff emails who scanned there (S3-5). */
+  async doorStats(
+    tx: pg.PoolClient,
+    organisationId: string,
+    eventId: string,
+  ): Promise<
+    {
+      door_name: string;
+      admitted: string;
+      last_at: Date | null;
+      staff_emails: string[] | null;
+    }[]
+  > {
+    const { rows } = await tx.query<{
+      door_name: string;
+      admitted: string;
+      last_at: Date | null;
+      staff_emails: string[] | null;
+    }>(
+      `select c.door_name,
+              count(*)::text as admitted,
+              max(c.scanned_at) as last_at,
+              array_agg(distinct u.email order by u.email) as staff_emails
+       from ticketing.check_ins c
+       join identity.users u on u.id = c.scanned_by
+       where c.organisation_id = $1 and c.event_id = $2
+       group by c.door_name
+       order by count(*) desc, c.door_name asc`,
+      [organisationId, eventId],
+    );
+    return rows;
+  }
+
   async insert(tx: pg.PoolClient, row: NewCheckIn): Promise<CheckInRow> {
     const { rows } = await tx.query<CheckInRow>(
       `with inserted as (
