@@ -1,10 +1,13 @@
 import 'reflect-metadata';
+import { randomInt } from 'node:crypto';
 import { type INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { NextFunction, Response } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { configureTrustProxy } from '../src/http.js';
 import { type AppRequest } from '../src/modules/identity/index.js';
 import { Mailer, OutboxMailer } from '../src/modules/notifications/index.js';
 import { seedUser, uniqueEmail, withOwner } from './db.js';
@@ -13,7 +16,9 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
   let app: INestApplication;
   let outbox: OutboxMailer;
   let owner: string;
-  let ownerEmail: string;
+
+  const clientIp = () =>
+    `2001:db8::${randomInt(1, 0xffff).toString(16)}:${randomInt(1, 0xffff).toString(16)}`;
 
   function as(userId: string, { mfa = false } = {}) {
     const server = app.getHttpServer();
@@ -21,6 +26,7 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
       'x-test-user': userId,
       'x-test-mfa': String(mfa),
       origin: 'http://localhost:3000',
+      'x-forwarded-for': clientIp(),
     };
     return {
       get: (path: string) => request(server).get(path).set(headers),
@@ -36,7 +42,8 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
   function tokenFromMail(to: string): string {
     const mail = outbox.lastTo(to);
     expect(mail).toBeTruthy();
-    const match = /#token=([A-Za-z0-9_-]+)/.exec(mail!.text);
+    expect(mail!.text).toContain('/invite#token=');
+    const match = /\/invite#token=([A-Za-z0-9_-]+)/.exec(mail!.text);
     expect(match?.[1]).toBeTruthy();
     return match![1]!;
   }
@@ -46,7 +53,8 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureTrustProxy(app as NestExpressApplication, { TRUST_PROXY_HOPS: '1' });
     app.use((req: AppRequest, _res: Response, next: NextFunction) => {
       const userId = req.header('x-test-user');
       if (userId) req.auth = { userId, mfaVerified: req.header('x-test-mfa') === 'true' };
@@ -54,8 +62,7 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     });
     await app.init();
     outbox = app.get(Mailer) as OutboxMailer;
-    ownerEmail = uniqueEmail('owner');
-    owner = await seedUser(ownerEmail);
+    owner = await seedUser(uniqueEmail('owner'));
   });
 
   beforeEach(() => {
@@ -67,7 +74,7 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     await app.close();
   });
 
-  it('creates a pending invite, emails a link, and lists it until accepted', async () => {
+  it('creates a pending invite on GET members, then membership only after accept', async () => {
     const { body: org } = await as(owner)
       .post('/organisations', { name: 'Invite Org' })
       .expect(201);
@@ -76,22 +83,43 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     const created = await as(owner, { mfa: true })
       .post(`/organisations/${org.id}/members`, { email, role: 'door_staff' })
       .expect(201);
-    expect(created.body).toMatchObject({ email, role: 'door_staff' });
+    expect(created.body).toMatchObject({
+      status: 'invited',
+      email,
+      role: 'door_staff',
+    });
     expect(created.body.userId).toBeUndefined();
-    expect(created.body.id).toBeTruthy();
+
+    // Invite must not create a user or membership row yet.
+    const beforeAccept = await withOwner(async (client) => {
+      const users = await client.query('select id from identity.users where email = $1', [email]);
+      const memberships = await client.query(
+        `select 1 from identity.memberships m
+           join identity.users u on u.id = m.user_id
+          where m.organisation_id = $1 and u.email = $2`,
+        [org.id, email],
+      );
+      return { users: users.rowCount, memberships: memberships.rowCount };
+    });
+    expect(beforeAccept).toEqual({ users: 0, memberships: 0 });
 
     const members = await as(owner).get(`/organisations/${org.id}/members`).expect(200);
-    expect(members.body.map((m: { email: string }) => m.email)).not.toContain(email);
-
-    const invites = await as(owner).get(`/organisations/${org.id}/invites`).expect(200);
-    expect(invites.body).toEqual([
-      expect.objectContaining({ id: created.body.id, email, role: 'door_staff' }),
-    ]);
+    expect(members.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: 'active', userId: owner }),
+        expect.objectContaining({
+          status: 'invited',
+          id: created.body.id,
+          email,
+          role: 'door_staff',
+        }),
+      ]),
+    );
 
     const token = tokenFromMail(email);
     const preview = await request(app.getHttpServer())
       .post('/invites/preview')
-      .set({ origin: 'http://localhost:3000' })
+      .set({ origin: 'http://localhost:3000', 'x-forwarded-for': clientIp() })
       .send({ token })
       .expect(200);
     expect(preview.body).toMatchObject({
@@ -102,14 +130,20 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
 
     const invitee = await seedUser(email);
     const accepted = await as(invitee).post('/invites/accept', { token }).expect(200);
-    expect(accepted.body).toMatchObject({ email, role: 'door_staff', userId: invitee });
+    expect(accepted.body).toMatchObject({
+      status: 'active',
+      email,
+      role: 'door_staff',
+      userId: invitee,
+    });
 
-    expect((await as(owner).get(`/organisations/${org.id}/invites`)).body).toEqual([]);
-    expect(
-      (await as(owner).get(`/organisations/${org.id}/members`)).body.map(
-        (m: { email: string; role: string }) => [m.email, m.role],
-      ),
-    ).toEqual(expect.arrayContaining([[email, 'door_staff']]));
+    const after = await as(owner).get(`/organisations/${org.id}/members`).expect(200);
+    expect(after.body.filter((m: { status: string }) => m.status === 'invited')).toEqual([]);
+    expect(after.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: 'active', email, role: 'door_staff', userId: invitee }),
+      ]),
+    );
 
     const replay = await as(invitee).post('/invites/accept', { token }).expect(410);
     expect(replay.body.code).toBe('invite_used');
@@ -126,8 +160,10 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     const response = await as(stranger).post('/invites/accept', { token }).expect(403);
     expect(response.body.code).toBe('invite_email_mismatch');
 
-    const stillPending = await as(owner).get(`/organisations/${org.id}/invites`).expect(200);
-    expect(stillPending.body).toHaveLength(1);
+    const stillPending = await as(owner).get(`/organisations/${org.id}/members`).expect(200);
+    expect(
+      stillPending.body.filter((m: { status: string }) => m.status === 'invited'),
+    ).toHaveLength(1);
   });
 
   it('cancels a pending invite so the link stops working', async () => {
@@ -139,11 +175,12 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     const token = tokenFromMail(email);
 
     await as(owner).delete(`/organisations/${org.id}/invites/${invite.id}`).expect(204);
-    expect((await as(owner).get(`/organisations/${org.id}/invites`)).body).toEqual([]);
+    const members = await as(owner).get(`/organisations/${org.id}/members`).expect(200);
+    expect(members.body.filter((m: { status: string }) => m.status === 'invited')).toEqual([]);
 
     const preview = await request(app.getHttpServer())
       .post('/invites/preview')
-      .set({ origin: 'http://localhost:3000' })
+      .set({ origin: 'http://localhost:3000', 'x-forwarded-for': clientIp() })
       .send({ token })
       .expect(410);
     expect(preview.body.code).toBe('invite_cancelled');
@@ -161,15 +198,10 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
       .post('/organisations', { name: 'Org B' })
       .expect(201);
 
-    await as(otherOwner).get(`/organisations/${orgA.id}/invites`).expect(404);
+    await as(otherOwner).get(`/organisations/${orgA.id}/members`).expect(404);
     await as(otherOwner).delete(`/organisations/${orgB.id}/invites/${invite.id}`).expect(404);
 
     const visible = await withOwner(async (client) => {
-      await client.query(
-        "select set_config('app.organisation_id', $1, false), set_config('app.user_id', $2, false)",
-        [orgB.id, otherOwner],
-      );
-      // Superuser bypasses RLS; prove the row exists, then check ot_app via the API above.
       const { rows } = await client.query('select id from identity.member_invites where id = $1', [
         invite.id,
       ]);

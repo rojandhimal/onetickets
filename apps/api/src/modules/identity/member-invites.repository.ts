@@ -76,6 +76,7 @@ export class MemberInvitesRepository {
     return {
       token,
       invite: {
+        status: 'invited',
         id: row.id,
         email,
         role,
@@ -86,7 +87,7 @@ export class MemberInvitesRepository {
   }
 
   async listPending(tx: pg.PoolClient, organisationId: string): Promise<PendingInviteDto[]> {
-    const { rows } = await tx.query<PendingInviteDto>(
+    const { rows } = await tx.query<Omit<PendingInviteDto, 'status'>>(
       `select id, email, role,
               to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "invitedAt",
               to_char(expires_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "expiresAt"
@@ -98,7 +99,7 @@ export class MemberInvitesRepository {
         order by created_at`,
       [organisationId],
     );
-    return rows;
+    return rows.map((row) => ({ status: 'invited' as const, ...row }));
   }
 
   /** Soft-cancels a live invite. Returns false when it was missing, already used, or cancelled. */

@@ -19,6 +19,7 @@ export type {
   InvitePreviewDto,
   MemberDto,
   OrganisationDto,
+  OrganisationMemberDto,
   PendingInviteDto,
 } from './api/organisations.js';
 export { magicLinkRequest, magicLinkVerify, mfaCode, organiserNameSchema } from './api/auth.js';

@@ -5,16 +5,15 @@ Module: `apps/api/src/modules/identity`. Contracts: `packages/shared/src/api/org
 Every error body is `ApiErrorBody`: `{ statusCode, code, message, field? }`. Switch on `code`, not
 on the message.
 
-| Method and path                               | Access                      | Body                        | Success                           |
-| --------------------------------------------- | --------------------------- | --------------------------- | --------------------------------- |
-| `GET /me/organisations`                       | signed in                   | none                        | 200 `OrganisationDto[]`           |
-| `POST /organisations`                         | signed in                   | `{ name }` (1 to 120 chars) | 201 `OrganisationDto`             |
-| `GET /organisations/:id/members`              | member with `manageMembers` | none                        | 200 `MemberDto[]`                 |
-| `POST /organisations/:id/members`             | member with `manageMembers` | `{ email, role }`           | 201 `MemberDto` or pending invite |
-| `GET /organisations/:id/invites`              | member with `manageMembers` | none                        | 200 `PendingInviteDto[]`          |
-| `DELETE /organisations/:id/invites/:inviteId` | member with `manageMembers` | none                        | 204                               |
-| `POST /invites/preview`                       | public                      | `{ token }`                 | 200 `InvitePreviewDto`            |
-| `POST /invites/accept`                        | signed in                   | `{ token }`                 | 200 `MemberDto`                   |
+| Method and path                               | Access                      | Body                        | Success                             |
+| --------------------------------------------- | --------------------------- | --------------------------- | ----------------------------------- |
+| `GET /me/organisations`                       | signed in                   | none                        | 200 `OrganisationDto[]`             |
+| `POST /organisations`                         | signed in                   | `{ name }` (1 to 120 chars) | 201 `OrganisationDto`               |
+| `GET /organisations/:id/members`              | member with `manageMembers` | none                        | 200 `OrganisationMemberDto[]`       |
+| `POST /organisations/:id/members`             | member with `manageMembers` | `{ email, role }`           | 201 active member or pending invite |
+| `DELETE /organisations/:id/invites/:inviteId` | member with `manageMembers` | none                        | 204                                 |
+| `POST /invites/preview`                       | public                      | `{ token }`                 | 200 `InvitePreviewDto`              |
+| `POST /invites/accept`                        | signed in                   | `{ token }`                 | 200 `MemberDto` (`status: active`)  |
 
 The caller becomes the owner of an organisation they create. The name is shown publicly as the
 organiser (event pages and link previews), so it is stored as one line of plain text, like event
@@ -25,15 +24,17 @@ stored before this; one that was only markup became "Unnamed organisation".
 ## Pending invites (SEC-7)
 
 With `FEATURE_MEMBER_INVITES=true`, `POST /organisations/:id/members` creates a **pending invite**
-instead of a membership. The api emails
-`WEB_URL/invites/accept#token=…` (7-day, single-use, stored hashed). The invitee previews with
+only (no `identity.users` / `identity.memberships` row). The api emails
+`WEB_URL/invite#token=…` (7-day, single-use, stored hashed), rate-limited per email, per IP and
+against the shared sign-in hourly mail cap. `GET /members` returns active members
+(`status: "active"`) and live invites (`status: "invited"`). The invitee previews with
 `POST /invites/preview`, signs in with the invited email, then `POST /invites/accept`. Only then
-does a membership row appear. Resending to the same email rotates the token and expiry. Cancel
-soft-sets `cancelled_at` (no `DELETE` grant). Invite list/cancel/preview/accept routes return 404
-`not_found` while the flag is off.
+does `ensure_user` + membership run. Resending to the same email rotates the token and expiry.
+Cancel soft-sets `cancelled_at` (no `DELETE` grant). Preview/accept/cancel return 404 `not_found`
+while the flag is off.
 
-With the flag off, `POST /members` still inserts a membership immediately (legacy path for older
-tests and seed helpers that insert memberships directly in SQL).
+With the flag off, `POST /members` still inserts a membership immediately (legacy path). Test seed
+helpers may still insert memberships directly in SQL.
 
 ## Errors
 
@@ -50,6 +51,7 @@ tests and seed helpers that insert memberships directly in SQL).
 | 410    | `invite_invalid` / `invite_used` / `invite_expired` / `invite_cancelled` | Preview or accept of a dead invite                                                     |
 | 422    | `invalid_request`                                                        | The body failed validation; `field` names the first bad field                          |
 | 403    | `no_access_policy`                                                       | A route forgot its access decorator (a bug; it fails closed)                           |
+| 429    | `rate_limited`                                                           | Invite create/preview/accept hit a rate limit                                          |
 | 503    | `invite_mail_unavailable`                                                | The mail transport failed after the invite row was written                             |
 
 ## Roles and permissions

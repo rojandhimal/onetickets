@@ -10,7 +10,7 @@ describe('memberInvitesEnabled', () => {
 });
 
 describe('OrganisationsService invite helpers', () => {
-  const config = { webUrl: 'http://localhost:3000' };
+  const config = { webUrl: 'http://localhost:3000', magicLinkHourlyCap: 300 };
   const mailer = { send: vi.fn() };
   const limiter = { hit: vi.fn() };
   let memberships: {
@@ -63,16 +63,19 @@ describe('OrganisationsService invite helpers', () => {
     );
   });
 
-  it('refuses invite routes when the flag is off', async () => {
+  it('refuses cancel when the flag is off', async () => {
     vi.stubEnv('FEATURE_MEMBER_INVITES', undefined);
-    await expect(service.listInvites('org', 'user')).rejects.toMatchObject({ status: 404 });
+    await expect(
+      service.cancelInvite('org', { userId: 'u', role: 'owner', mfaVerified: true }, 'inv'),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
-  it('emails an accept link and returns a pending invite', async () => {
+  it('emails /invite#token= and returns a pending invite without ensure_user', async () => {
     memberships.members.mockResolvedValue([]);
     invites.issue.mockResolvedValue({
       token: 'a'.repeat(43),
       invite: {
+        status: 'invited',
         id: 'inv-1',
         email: 'door@example.test',
         role: 'door_staff',
@@ -87,13 +90,20 @@ describe('OrganisationsService invite helpers', () => {
       { userId: 'owner-1', role: 'owner', mfaVerified: true },
       'door@example.test',
       'door_staff',
+      '127.0.0.1',
     );
 
-    expect(result).toMatchObject({ id: 'inv-1', email: 'door@example.test', role: 'door_staff' });
+    expect(result).toMatchObject({
+      status: 'invited',
+      id: 'inv-1',
+      email: 'door@example.test',
+      role: 'door_staff',
+    });
+    expect(limiter.hit).toHaveBeenCalled();
     expect(mailer.send).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'door@example.test',
-        text: expect.stringContaining('/invites/accept#token='),
+        text: expect.stringContaining('/invite#token='),
       }),
     );
     expect(memberships.addMember).not.toHaveBeenCalled();

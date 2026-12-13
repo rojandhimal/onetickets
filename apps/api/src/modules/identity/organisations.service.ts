@@ -6,6 +6,7 @@ import {
   type InvitePreviewDto,
   type MemberDto,
   type OrganisationDto,
+  type OrganisationMemberDto,
   type PendingInviteDto,
   type Role,
 } from '@onetickets/shared';
@@ -65,29 +66,30 @@ export class OrganisationsService {
     return this.uow.run({ userId }, (tx) => this.memberships.organisationsFor(tx, userId));
   }
 
-  async members(organisationId: string, userId: string): Promise<MemberDto[]> {
-    return this.uow.run({ organisationId, userId }, (tx) =>
-      this.memberships.members(tx, organisationId),
-    );
-  }
-
-  async listInvites(organisationId: string, userId: string): Promise<PendingInviteDto[]> {
-    this.assertInvitesEnabled();
-    return this.uow.run({ organisationId, userId }, (tx) =>
-      this.invites.listPending(tx, organisationId),
-    );
+  /**
+   * Active members, plus pending invites when FEATURE_MEMBER_INVITES is on
+   * (`status: "active" | "invited"`).
+   */
+  async members(organisationId: string, userId: string): Promise<OrganisationMemberDto[]> {
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const active = await this.memberships.members(tx, organisationId);
+      if (!memberInvitesEnabled()) return active;
+      const pending = await this.invites.listPending(tx, organisationId);
+      return [...active, ...pending];
+    });
   }
 
   /**
-   * Adds a member. With FEATURE_MEMBER_INVITES, creates a pending invite and emails a link;
-   * membership appears only after accept. Granting owner or finance needs an owner who has just
-   * passed MFA either way.
+   * Adds a member. With FEATURE_MEMBER_INVITES, creates a pending invite (no membership,
+   * no ensure_user) and emails a link; membership appears only after accept. Granting owner or
+   * finance needs an owner who has just passed MFA either way.
    */
   async addMember(
     organisationId: string,
     granter: Granter,
     email: string,
     role: Role,
+    ip = 'unknown',
   ): Promise<MemberDto | PendingInviteDto> {
     if (!canGrant(granter.role, role)) throw forbidden();
     if (OWNER_ONLY_GRANTS.includes(role) && !granter.mfaVerified) throw mfaRequired();
@@ -95,7 +97,7 @@ export class OrganisationsService {
     if (!memberInvitesEnabled()) {
       return this.addMemberDirect(organisationId, granter, email, role);
     }
-    return this.inviteMember(organisationId, granter, email, role);
+    return this.inviteMember(organisationId, granter, email, role, ip);
   }
 
   async cancelInvite(organisationId: string, granter: Granter, inviteId: string): Promise<void> {
@@ -248,7 +250,21 @@ export class OrganisationsService {
     granter: Granter,
     email: string,
     role: Role,
+    ip: string,
   ): Promise<PendingInviteDto> {
+    await this.limiter.hit(
+      { key: rateKey('invite:email', email), max: 5, windowMs: FIFTEEN_MINUTES },
+      { key: rateKey('invite:ip', ip), max: 30, windowMs: FIFTEEN_MINUTES },
+    );
+    // Share the global sign-in mail budget so invite floods cannot burn SES separately.
+    await this.limiter.hit({
+      key: 'link:global',
+      max: this.config.magicLinkHourlyCap,
+      windowMs: 60 * 60_000,
+      rolling: true,
+      warning: `Sign-in email cap of ${this.config.magicLinkHourlyCap}/hour reached; refusing more`,
+    });
+
     type Issued =
       | { conflict: true }
       | { conflict: false; invite: PendingInviteDto; token: string; organisationName: string };
@@ -260,6 +276,7 @@ export class OrganisationsService {
         if (members.some((m) => m.email.toLowerCase() === email.toLowerCase())) {
           return { conflict: true };
         }
+        // No ensure_user / membership here — only a pending invite row until accept.
         const { invite, token } = await this.invites.issue(
           tx,
           organisationId,
@@ -289,7 +306,7 @@ export class OrganisationsService {
           '',
           'Open this link to review the invite, then sign in with this email address to accept:',
           '',
-          `${this.config.webUrl}/invites/accept#token=${issued.token}`,
+          `${this.config.webUrl}/invite#token=${issued.token}`,
           '',
           'The link expires in 7 days. If you were not expecting this, you can ignore the email.',
         ].join('\n'),

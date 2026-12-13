@@ -19,6 +19,7 @@ import {
   type InvitePreviewDto,
   type MemberDto,
   type OrganisationDto,
+  type OrganisationMemberDto,
   type PendingInviteDto,
 } from '@onetickets/shared';
 import type { AppRequest, AuthContext, OrganisationContext } from './auth-context.js';
@@ -54,7 +55,7 @@ export class OrganisationsController {
 
   @Get('organisations/:organisationId/members')
   @OrganisationAccess('manageMembers')
-  async members(@Req() request: AppRequest): Promise<MemberDto[]> {
+  async members(@Req() request: AppRequest): Promise<OrganisationMemberDto[]> {
     const organisation = request.organisation as OrganisationContext;
     return this.organisations.members(organisation.id, signedIn(request).userId);
   }
@@ -72,14 +73,8 @@ export class OrganisationsController {
       { ...signedIn(request), role: organisation.role },
       body.email,
       body.role,
+      request.ip ?? 'unknown',
     );
-  }
-
-  @Get('organisations/:organisationId/invites')
-  @OrganisationAccess('manageMembers')
-  async listInvites(@Req() request: AppRequest): Promise<PendingInviteDto[]> {
-    const organisation = request.organisation as OrganisationContext;
-    return this.organisations.listInvites(organisation.id, signedIn(request).userId);
   }
 
   @Delete('organisations/:organisationId/invites/:inviteId')
