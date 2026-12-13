@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-1 QA e2e fix)
+
+**Done**
+
+- QA re-review blocker: scope organiser **Check-in** link to the event card (`exact: true`,
+  listitem filter) so Playwright strict mode does not match **Door check-in** header (`79b3250`).
+
+**Next**
+
+- QA re-review #110; rebase stack #111–#113 onto new head; Security confirm still valid on
+  invite preview path.
+
+**Blocked**
+
+- QA pass on #110.
+
 ## 2026-12-14 (Cursor, S3-1 review fixes)
 
 **Done**
