@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-1 review fixes)
+
+**Done**
+
+- Address QA/Design fail on #110: `/invite` dark 9a theme; `invitedByEmail` on preview
+  (migration 0015 + lookup); magic-link CTA on preview; e2e invite → sign-in → `/door`.
+
+**Next**
+
+- Re-review #110; then finish S3-5 PR stacked on this branch; S3-4 / S3-3.
+
+**Blocked**
+
+- Waiting on QA / Design / Security re-review of #110.
+
 ## 2026-12-14 (Cursor, S3-1 door staff sign-in)
 
 **Done**

@@ -11,6 +11,7 @@ export type InviteLookup = {
   organisationId: string;
   email: string;
   role: Role;
+  invitedByUserId: string | null;
   expiresAt: Date;
   acceptedAt: Date | null;
   cancelledAt: Date | null;
@@ -122,6 +123,7 @@ export class MemberInvitesRepository {
       organisation_id: string;
       email: string;
       role: Role;
+      invited_by_user_id: string | null;
       expires_at: Date;
       accepted_at: Date | null;
       cancelled_at: Date | null;
@@ -133,6 +135,7 @@ export class MemberInvitesRepository {
       organisationId: row.organisation_id,
       email: row.email,
       role: row.role,
+      invitedByUserId: row.invited_by_user_id,
       expiresAt: row.expires_at,
       acceptedAt: row.accepted_at,
       cancelledAt: row.cancelled_at,

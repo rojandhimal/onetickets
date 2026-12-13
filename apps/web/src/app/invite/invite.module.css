@@ -1,16 +1,25 @@
+/* Door-staff invite (artboard 9a): same dark tokens as /door. */
+
 .page {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  color: var(--ink);
+  background: #0f0f14;
+  color: #f4f4f7;
+  color-scheme: dark;
+}
+
+.page :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #0f0f14;
 }
 
 .main {
   width: 100%;
-  max-width: calc(var(--column) + 2 * var(--gutter));
+  max-width: 28rem;
   margin: 0 auto;
-  padding: 28px var(--gutter) 40px;
+  padding: 28px 16px 40px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -22,21 +31,22 @@
   font-size: 28px;
   font-weight: 800;
   line-height: 1.15;
+  color: #f4f4f7;
 }
 
 .lead {
   margin: 0;
   font-size: 16px;
   line-height: 1.45;
-  color: var(--ink-soft);
+  color: #b9b9c6;
 }
 
 .card {
   margin-top: 8px;
   padding: 16px;
-  border: 1px solid var(--line-divider);
+  border: 1px solid #2a2a33;
   border-radius: 12px;
-  background: var(--white);
+  background: #1e1e26;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -46,25 +56,33 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: #b9b9c6;
 }
 
 .card dd {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
+  color: #f4f4f7;
 }
 
 .list {
   margin: 0;
   padding-left: 1.2em;
-  color: var(--ink-soft);
+  color: #b9b9c6;
   font-size: 15px;
   line-height: 1.45;
 }
 
 .list li + li {
   margin-top: 4px;
+}
+
+.sectionLabel {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f4f4f7;
 }
 
 .actions {
@@ -81,9 +99,9 @@
   justify-content: center;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--white);
+  border-radius: 12px;
+  background: #f4f4f7;
+  color: #0f0f14;
   font: inherit;
   font-size: 16px;
   font-weight: 700;
@@ -101,17 +119,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink);
+  border: 1px solid #7a7a88;
+  border-radius: 12px;
+  background: transparent;
+  color: #f4f4f7;
+  font: inherit;
   font-size: 15px;
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .alert {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #fde8e8;
-  color: var(--ink);
+  background: #3d1515;
+  color: #f4f4f7;
   font-size: 15px;
   font-weight: 600;
 }
@@ -119,5 +143,5 @@
 .status {
   margin: 0;
   font-size: 15px;
-  color: var(--ink-soft);
+  color: #b9b9c6;
 }

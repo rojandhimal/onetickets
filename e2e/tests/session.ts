@@ -5,16 +5,32 @@ import { expect, type Page } from '@playwright/test';
 // playwright.config.ts keeps its output in .logs/api.log, where the sign-in link is printed.
 const API_LOG = new URL('../.logs/api.log', import.meta.url);
 
-/** The latest sign-in link mailed to `email`; workers run in parallel, so match the address. */
-function signInLink(email: string): string | null {
+function mailsTo(email: string): string[] {
   let log: string;
   try {
     log = readFileSync(API_LOG, 'utf8');
   } catch {
-    return null;
+    return [];
   }
-  const mails = log.split('--- mail').filter((m) => m.includes(`To: ${email}`));
-  return mails.at(-1)?.match(/https?:\/\/\S+\/auth\/verify#token=[\w-]+/)?.[0] ?? null;
+  return log.split('--- mail').filter((m) => m.includes(`To: ${email}`));
+}
+
+/** The latest sign-in link mailed to `email`; workers run in parallel, so match the address. */
+export function signInLink(email: string): string | null {
+  return (
+    mailsTo(email)
+      .at(-1)
+      ?.match(/https?:\/\/\S+\/auth\/verify#token=[\w-]+/)?.[0] ?? null
+  );
+}
+
+/** Raw invite token from the latest invite mail to `email` (`/invite#token=`). */
+export function inviteTokenFromMail(email: string): string | null {
+  return (
+    mailsTo(email)
+      .at(-1)
+      ?.match(/\/invite#token=([A-Za-z0-9_-]+)/)?.[1] ?? null
+  );
 }
 
 /** A fresh owner with an organisation, signed in on `page`, landing on /organiser. */

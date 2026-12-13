@@ -149,12 +149,15 @@ export function InviteClient() {
           <>
             <h1 className={styles.title}>You&apos;re invited to {preview.organisationName}</h1>
             <p className={styles.lead}>
+              {preview.invitedByEmail} invited you
               {preview.role === 'door_staff'
-                ? 'As door staff you check guests in at the door. You will not see sales or money.'
-                : `You've been invited as ${preview.role.replace('_', ' ')}.`}
+                ? '. As door staff you check guests in at the door. You will not see sales or money.'
+                : ` as ${preview.role.replace('_', ' ')}.`}
             </p>
 
             <dl className={styles.card}>
+              <dt>Invited by</dt>
+              <dd>{preview.invitedByEmail}</dd>
               <dt>Email</dt>
               <dd>{preview.email}</dd>
               <dt>Role</dt>
@@ -162,18 +165,13 @@ export function InviteClient() {
             </dl>
 
             <div>
-              <p className={styles.lead} style={{ fontWeight: 600, color: 'var(--ink)' }}>
-                You can
-              </p>
+              <p className={styles.sectionLabel}>You can</p>
               <ul className={styles.list}>
                 {copy.can.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <p
-                className={styles.lead}
-                style={{ fontWeight: 600, color: 'var(--ink)', marginTop: 12 }}
-              >
+              <p className={styles.sectionLabel} style={{ marginTop: 12 }}>
                 You can&apos;t
               </p>
               <ul className={styles.list}>
@@ -199,14 +197,24 @@ export function InviteClient() {
 
             <div className={styles.actions}>
               {state.status === 'preview' || state.status === 'accepting' ? (
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={state.status === 'accepting'}
-                  onClick={() => void onAccept(state.token, preview)}
-                >
-                  {state.status === 'accepting' ? 'Accepting…' : 'Accept invite'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={state.status === 'accepting'}
+                    onClick={() => void onAccept(state.token, preview)}
+                  >
+                    {state.status === 'accepting' ? 'Accepting…' : 'Accept invite'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={state.status === 'accepting'}
+                    onClick={() => void onMagicLink(state.token, preview)}
+                  >
+                    Email me a sign-in link
+                  </button>
+                </>
               ) : null}
               {state.status === 'magic' && !state.sent ? (
                 <button
