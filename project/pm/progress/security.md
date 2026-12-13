@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-12 (Claude)
+
+**Done**
+
+- SEC-25: the scheduled secret scan has failed every Sunday since 26 Oct. gitleaks scans every branch
+  and flags the KMS key spec line (generic-api-key) in `infra/modules/ticket-signing/main.tf` at
+  `c4de54c` on the DEV-8 branch. The value is the AWS key type name for Ed25519, not a secret.
+  Added the exact fingerprint to `.gitleaksignore`; any other finding still fails the scan.
+
+**Next**
+
+- QA review of SEC-25. If DEV-8 is rebased, its new commit will need the same treatment, or a
+  `gitleaks:allow` comment on that line.
+
+**Blocked**
+
+- None.
+
 ## 2026-10-24 (Claude)
 
 **Done**

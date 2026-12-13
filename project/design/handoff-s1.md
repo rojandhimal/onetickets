@@ -61,7 +61,7 @@ Artboard **1 Discover**.
 - Search field removed for MVP (full search is post-MVP).
 - City: "Near Sydney · Change" opens a city picker (Sydney, Melbourne for launch).
 - Filters: When chips (Tonight, This weekend, Next 7 days) and Price chips (Free, Paid). Each group is single select and deselectable; with nothing selected the list shows everything upcoming. The heading follows the When chip. The result count is announced through a visually hidden `role="status"`.
-- Card: banner image (category tint and category word when there is none), Free badge, date eyebrow, title, suburb · venue, all-in price ("Free" or "From A$53.35 all-in"). The whole card is one link with an `aria-label` that reads all four facts.
+- Card: banner image (category tint and category word when there is none), Free badge, date eyebrow, title, suburb · venue, all-in price ("Free" or "From A$53.35 all-in"). The whole card is one link whose name, taken from its own text, reads all four facts (title first; no `aria-label`, DES-11).
 - Empty state: "Nothing on for that yet. Try Next 7 days."
 - **What the When chips mean** (settled 15 Oct for QA's #16 question). Times are wall-clock in the selected city's time zone (Australia/Sydney or Australia/Melbourne), so daylight saving is handled by the zone, not a fixed offset. Only events that haven't started yet are shown, like the rest of browse. A "night" runs to 5:00 am, so a 1 am gig is still "tonight".
   - Let D be today's date, or yesterday's if it's before 5:00 am.

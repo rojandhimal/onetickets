@@ -14,7 +14,6 @@ import {
   browseHeading,
   browseHref,
   browseQueryString,
-  cardAriaLabel,
   cardPriceLabel,
   cardVenueLabel,
   resultCountStatus,
@@ -187,11 +186,7 @@ export function Browse({
               const isFree = card.priceFromAllInCents === 0;
               return (
                 <li key={card.slug} className={styles.cardItem}>
-                  <a
-                    href={`/e/${encodeURIComponent(card.slug)}`}
-                    className={styles.card}
-                    aria-label={cardAriaLabel(card)}
-                  >
+                  <a href={`/e/${encodeURIComponent(card.slug)}`} className={styles.card}>
                     <div className={`${styles.cardMedia} ${banner ? '' : styles[card.template]}`}>
                       {banner ? (
                         <img
@@ -209,12 +204,21 @@ export function Browse({
                           {TEMPLATE_WORDS[card.template]}
                         </span>
                       )}
-                      {isFree && <span className={styles.freeBadge}>Free</span>}
+                      {isFree && (
+                        <span className={styles.freeBadge} aria-hidden="true">
+                          Free
+                        </span>
+                      )}
                     </div>
+                    {/* The link's name is this text in DOM order, so it must read title, date, place,
+                        price (row 5.5). The eyebrow is moved above the title in CSS. */}
                     <div className={styles.cardBody}>
-                      <span className={styles.cardEyebrow}>{date}</span>
                       <h2 className={styles.cardTitle}>{card.name}</h2>
-                      <span className={styles.cardVenue}>{where}</span>
+                      <span className="visually-hidden">, </span>
+                      <span className={styles.cardEyebrow}>{date}</span>
+                      {where && <span className="visually-hidden">, </span>}
+                      {where && <span className={styles.cardVenue}>{where}</span>}
+                      <span className="visually-hidden">, </span>
                       <span className={styles.cardPrice}>{price}</span>
                     </div>
                   </a>
