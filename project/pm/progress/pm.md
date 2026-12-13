@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor)
+
+- **Done:** Synced `project/state/graph.jsonl` with `main` at `3c82df5`. Recorded merges of #100 (SEC-25), #102 (DES-11), and Sprint 2 acceptance #95 (`34af4ed`). Marked SEC-25, DES-11, and PRs #100/#102 done/merged; confirmed sprint S2 `done`. Added DEV-9 (#103) and S3-2 (#104) in review, S3 items S3-1..S3-5, moved SEC-7 to ready (S3-1 depends on it), set sprint S3 `in_progress`, updated pm/frontend/security/devops/qa role nodes. Updated `project/pm/board.md` for Sprint 2 close and Sprint 3 start. `node scripts/state.mjs check` passes.
+- **Next:** Nudge QA on #104 and Security on #103/#104; route SEC-7 to BackendDev; weekly tegs summary when review queue clears.
+- **Blocked:** tegs for RES-1, PRE-1, R4/R5, and AWS accounts (DEV-2, SEC-11).
+
 ## 2026-11-15 (Gemini)
 
 - **Done:** Synced state graph with `main` at `02da61e`. Recorded merge of PR #87 (S2-4 My tickets attendee portal frontend and fragment verification at `02da61e`). All 7 CI checks passed green, including the e2e runner pin (`ubuntu-24.04`). Marked S2-4 and PR #87 as done/merged in `project/state/graph.jsonl`. All Sprint 2 feature stories (S2-1 holds, S2-2 free checkout, S2-3 confirmation email, SEC-4 attendee links, S2-4 attendee portal) are now fully merged on `main`.
