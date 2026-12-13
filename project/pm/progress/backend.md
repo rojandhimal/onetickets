@@ -2,17 +2,42 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor), SEC-7 merge prep
+
+- **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite
+  rate limits, `/invite` no-referrer, `ot_app` RLS int test). Resolving conflicts for tegs merge.
+- **Next:** CI green; Security re-review; merge.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor), SEC-7 member invite acceptance
 
-- **Done:** [#107](https://github.com/rojandhimal/onetickets/pull/107) (draft). Claimed SEC-7.
+- **Done:** [#107](https://github.com/rojandhimal/onetickets/pull/107). Claimed SEC-7.
   Pending invites behind `FEATURE_MEMBER_INVITES`: migration `0014_member_invites` (FORCE RLS,
   soft-cancel, hashed token, `lookup_member_invite`), create/resend + email
   `/invite#token=…` (rate-limited), `GET /members` returns `status: active|invited`, cancel,
   preview/accept (session email must match; `ensure_user` only on accept). Updated
   organisations.int + auth.int invited-staff flows. Seed helpers still insert memberships
-  directly; flag-off keeps legacy direct-add. Docs updated.
-- **Next:** Independent Security review (required), then QA. Frontend wires S3-1 / S6-6 UI later.
-- **Blocked:** Review and CI before tegs; keep flag off for real users until Security passes.
+  directly; flag-off keeps legacy direct-add. Docs updated. Addressed Security changes_needed.
+- **Next:** Independent Security re-review, then QA. Frontend wires S3-1 / S6-6 UI later.
+- **Blocked:** Keep flag off for real users until Security passes.
+
+## 2026-12-13 (Cursor), S3-2 reviews clear
+
+- **Done:** Design follow-up on #104 landed (`4c49d5a`). Security, Design, and QA all passed the online check-in slice.
+- **Next:** Wait for CI green on tip; tegs merge. Claim SEC-7 (ready) for member invite acceptance.
+- **Blocked:** nothing.
+
+## 2026-12-13 (Cursor), S3-2 Design follow-up
+
+- **Done:** Addressing ProductDesign changes_needed on #104: result icons (tick/!/cross), focus to Scan next guest on amber/red, sound+vibration patterns, textarea focus-visible + 16px fields, name/type hierarchy, 44px tap targets, 2px focus halo.
+- **Next:** Push fix; Design/QA re-review. Then claim SEC-7 (ready) for invite acceptance.
+- **Blocked:** nothing.
+
+## 2026-12-13 (Cursor), S3-2 online check-in
+
+- **Done:** Started Sprint 3 early (no wait for the Jan window). S3-2: `ticketing.check_ins` migration (INV-6 unique per ticket), shared scan contract, `POST .../check-ins` behind `FEATURE_CHECK_IN` for `scanTickets` roles, scanner dark-theme shell with token paste until camera lands. Unit tests for feature-off / bad token / wrong event.
+- **Next:** Integration test green; QA/Security review. SEC-7 before S3-1 invites. Offline pack API for S3-3.
+- **Blocked:** nothing.
 
 ## 2026-10-27 (Codex), SEC-4 attendee access
 
