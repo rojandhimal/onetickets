@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — re-review #110
+
+- **Done:** Re-reviewed #110 at 79b9964. Verdict: pass. Prior blockers fixed: `/invite` uses 9a dark door tokens + inverted focus rings; `invitedByEmail` in lead and details; **Email me a sign-in link** on the preview step. Graph: `reviews.design=pass@79b99646`.
+- **Next:** S3-5 / other UI PRs when they open.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor) — re-review
 
 - **Done:** Re-reviewed #104 at 4c49d5a. Verdict: pass. Prior must-fixes present (icons, focus to Scan next guest, sound/vibration, textarea focus + 16px, name/type hierarchy, 2px halo, 44px targets, count placeholder). Camera/offline still deferred. Graph: `reviews.design=pass@4c49d5a`.
