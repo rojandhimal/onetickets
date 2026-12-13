@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { Icon } from '@/components/Icon';
 import { can } from '@onetickets/shared';
@@ -24,6 +25,7 @@ type OrganiserPageProps = {
 };
 
 export default async function OrganiserHomePage(props: OrganiserPageProps) {
+  await connection();
   const { searchParams } = props;
   const session = await getSession();
   if (!session) redirect('/signin');

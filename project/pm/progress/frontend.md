@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-1 invite e2e)
+
+**Done**
+
+- Invite e2e opens Check-in via the draft event id (avoids organiser-card accessible-name
+  mismatch). Organiser home calls `connection()` so `FEATURE_DOOR_CHECK_IN` is read at request
+  time, same as `/door`.
+
+**Next**
+
+- CI green on #110; QA re-review.
+
+**Blocked**
+
+- QA pass on #110.
+
 ## 2026-12-14 (Cursor, S3-1 CI e2e)
 
 **Done**
