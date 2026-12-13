@@ -71,8 +71,12 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
   await page.getByRole('button', { name: 'Publish event' }).click();
   await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
 
-  await page.goto('/organiser');
-  await page.getByRole('link', { name: 'Check-in' }).click();
+  await page.goto('/organiser?view=upcoming');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Invite night' })
+    .getByRole('link', { name: 'Check-in', exact: true })
+    .click();
   await page.waitForURL(/\/organiser\/events\/.+\/check-in/);
 
   const doorEmail = `door-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
