@@ -4,10 +4,11 @@ Event ticketing for Australian organisers: publish an event, sell or give away t
 people in at the door with a phone. Think Eventbrite, built for small and mid-sized Australian
 events, with prices shown including GST and payouts through Stripe Connect.
 
-**Status:** Sprint 1 (publish and browse). QA accepted Sprint 0 on 15 October. The events API,
-create-event wizard (including free ticket types and accessibility/event details), public event page
-and public browse (`/` for Sydney and Melbourne) are built. Public launch is planned for May 2027 in
-Sydney and Melbourne. See the [live board](project/pm/board.md) and [roadmap](docs/roadmap.md).
+**Status:** Sprint 3 (check-in) started early after Sprint 2 (free tickets) was accepted. Publish,
+browse, free checkout, signed QR tickets and My tickets are on `main`. Public launch is planned for
+May 2027 in Sydney and Melbourne. See the [live board](project/pm/board.md) and
+[roadmap](docs/roadmap.md). To try each persona (guest, attendee, owner, admin, finance, door
+staff), read [frontend navigation](docs/web/navigation.md).
 
 ## What's in the repo
 
@@ -103,6 +104,7 @@ only through its `index.ts`; see [apps/api/src/modules/README.md](apps/api/src/m
 | [Architecture](docs/architecture.md)                   | You need to know how the pieces fit and why                           |
 | [Contributing](CONTRIBUTING.md)                        | Opening a branch or pull request                                      |
 | [Web app](docs/web/README.md)                          | Working on the web app: pages, sign-in flow, env vars, error tracking |
+| [Frontend navigation](docs/web/navigation.md)          | Checking as guest, attendee, owner, admin, finance or door staff      |
 | [Testing](docs/testing.md)                             | Writing or running tests                                              |
 | [Security checklist](docs/security/checklist.md)       | Touching auth, roles, personal data, money or secrets                 |
 | [Environments](docs/environments.md)                   | Asking "where does this run?"                                         |

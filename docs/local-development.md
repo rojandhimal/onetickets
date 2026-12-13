@@ -135,25 +135,32 @@ node --env-file=apps/api/.env apps/api/dist/main.js
 # web on http://localhost:3000
 pnpm --filter @onetickets/web dev
 
-# scanner on http://localhost:3002 (a placeholder until Sprint 3)
-
-# test inbox (emails the api sends) on http://localhost:8025
+# scanner on http://localhost:3002 (stub until Sprint 3 door check-in)
 pnpm --filter @onetickets/scanner dev
+
+# test inbox (emails the api sends) on http://localhost:8025 — already up via Compose
 ```
 
 The browser only talks to the web app. Next.js forwards `/api/*` to the api at `API_URL`, so the
 session cookie stays first-party.
 
+To sign in as owner, admin, finance and door staff on one org, run
+`node scripts/seed-dev-roles.mjs` (api + Mailpit must be up), then use `/signin` and the links in
+Mailpit. The full map of URLs per role is in [web/navigation.md](web/navigation.md).
+
 ### Environment variables
 
-| Variable                 | Used by     | Local value                                                              |
-| ------------------------ | ----------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`           | api         | `postgres://onetickets_app:onetickets_app@localhost:5432/onetickets`     |
-| `MIGRATION_DATABASE_URL` | api migrate | `postgres://onetickets_owner:onetickets_owner@localhost:5432/onetickets` |
-| `PORT`                   | api         | `3001`                                                                   |
-| `MFA_ENCRYPTION_KEY`     | api         | your own `openssl rand -base64 32`; the api won't start without it       |
-| `API_URL`                | web         | `http://localhost:3001`                                                  |
-| `FEATURE_EVENT_WIZARD`   | web         | unset (off). Set to `true` to show the create-event wizard               |
+| Variable                   | Used by     | Local value                                                              |
+| -------------------------- | ----------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL`             | api         | `postgres://onetickets_app:onetickets_app@localhost:5432/onetickets`     |
+| `MIGRATION_DATABASE_URL`   | api migrate | `postgres://onetickets_owner:onetickets_owner@localhost:5432/onetickets` |
+| `PORT`                     | api         | `3001`                                                                   |
+| `MFA_ENCRYPTION_KEY`       | api         | your own `openssl rand -base64 32`; the api won't start without it       |
+| `API_URL`                  | web         | `http://localhost:3001`                                                  |
+| `FEATURE_EVENT_WIZARD`     | web         | unset (off). Set to `true` to show the create-event wizard               |
+| `FEATURE_BOOKING`          | web         | unset (off). Set to `true` for Get tickets → checkout                    |
+| `FEATURE_TICKETS`          | web         | unset (off). Set to `true` for `/tickets/{orderId}`                      |
+| `FEATURE_ATTENDEE_TICKETS` | web and api | unset (off). Set to `true` on **both** for `/my-tickets`                 |
 
 The api's full list, including the sign-in settings, is in
 [docs/backend/environment.md](backend/environment.md).

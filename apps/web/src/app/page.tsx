@@ -1,5 +1,5 @@
 import { parseBrowseFilters } from '@/lib/browse';
-import { isEventBannerShown } from '@/lib/flags';
+import { isAttendeeTicketsEnabled, isEventBannerShown } from '@/lib/flags';
 import { browseEvents } from '@/lib/public-events';
 import { Browse } from './Browse';
 
@@ -15,5 +15,12 @@ type Props = { searchParams?: SearchParams };
 export default async function Home(props: Props) {
   const filters = parseBrowseFilters(await props.searchParams);
   const { items } = await browseEvents(filters);
-  return <Browse initialFilters={filters} initialItems={items} showBanner={isEventBannerShown()} />;
+  return (
+    <Browse
+      initialFilters={filters}
+      initialItems={items}
+      showBanner={isEventBannerShown()}
+      showMyTickets={isAttendeeTicketsEnabled()}
+    />
+  );
 }

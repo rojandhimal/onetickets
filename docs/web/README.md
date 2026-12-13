@@ -23,6 +23,7 @@ The api must be running on `API_URL` for sign-up to work. Without it, sign-up sh
 | `FEATURE_EVENT_BANNER`                              | server, at request time | Event pages and browse cards show the organiser's banner unless this is `false`, which shows the template colour instead (design 2 `showBanner`).                                      |
 | `FEATURE_BOOKING`                                   | server, at request time | `true` turns "Tickets open soon" on event pages into a Get tickets link. Off until booking ships in Sprint 2.                                                                          |
 | `FEATURE_TICKETS`                                   | server, at request time | `true` turns on the ticket screen at `/tickets/{orderId}` (S2-3). Anything else returns 404 there.                                                                                     |
+| `FEATURE_ATTENDEE_TICKETS`                          | server, at request time | `true` turns on `/my-tickets` and `/my-tickets/verify` (S2-4). Turn on the api's matching flag with it.                                                                                |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SITE_KEY`           | server, at request time | `true` and a site key put the Cloudflare Turnstile widget on `/signin` and `/signup` and let Cloudflare into those pages' CSP (SEC-10). Turn on the api's `TURNSTILE_ENABLED` with it. |
 | `WEB_URL`                                           | server, at request time | Public address of the site, used for absolute share-image links in event link previews.                                                                                                |
 | `REVALIDATE_SECRET`                                 | server, at request time | Bearer secret the api sends to `POST /internal/revalidate`. Unset turns the route off (404).                                                                                           |
@@ -33,20 +34,25 @@ The api must be running on `API_URL` for sign-up to work. Without it, sign-up sh
 
 ## Pages
 
-| Route                                                           | What it does                                                                                                                                                               |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                                                             | Public browse of upcoming published events in Sydney and Melbourne (`GET /public/events`), with deselectable When and Price chips (S1-5, artboard 1).                      |
-| `/e/{slug}`                                                     | Public event page and 1200 × 630 Open Graph share image (`GET /public/events/:slug`), served under an enforced per-request nonce CSP (S1-3, artboards 2 and 2b).           |
-| `/signup`                                                       | Email-only sign-up, or continue with Google. Signed-in organisers are sent to `/organiser`.                                                                                |
-| `/signin`                                                       | The same form with returning-organiser copy.                                                                                                                               |
-| `/auth/verify`                                                  | Landing page for the magic link. Exchanges the token and goes to `/organiser`.                                                                                             |
-| `/organiser/setup`                                              | Asks a new organiser to name their organisation (`POST /organisations`).                                                                                                   |
-| `/organiser`                                                    | Organiser home. Signed out goes to `/signin`; no organisation goes to `/organiser/setup`. With the wizard on, `?view=upcoming` or `?view=drafts` picks the events segment. |
-| `/organiser/events/new`                                         | Creates a draft from `?template=` (workshop, gig, school-night, meetup; none means blank) and opens the wizard. Behind `FEATURE_EVENT_WIZARD`.                             |
-| `/organiser/events/new/{basics,tickets,details,review}?draft=…` | The create-event wizard. Steps switch without a page load; reopening a draft resumes on its last step.                                                                     |
-| `/tickets/{orderId}#key=…`                                      | The confirmation after booking and the attendee's ticket stubs, which work offline after the first visit (S2-3, artboard 4). Behind `FEATURE_TICKETS`.                     |
-| `/csp-report`                                                   | Receives CSP violation reports, scrubs them and forwards them to Sentry.                                                                                                   |
-| `/healthz`                                                      | Returns `{"status":"ok"}` for the container health check.                                                                                                                  |
+| Route                                                           | What it does                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                             | Public browse of upcoming published events in Sydney and Melbourne (`GET /public/events`), with deselectable When and Price chips (S1-5, artboard 1). Header links to organiser sign-in and, when the attendee flag is on, My tickets.                                    |
+| `/e/{slug}`                                                     | Public event page and 1200 × 630 Open Graph share image (`GET /public/events/:slug`), served under an enforced per-request nonce CSP (S1-3, artboards 2 and 2b).                                                                                                          |
+| `/e/{slug}/tickets`                                             | One-screen free checkout (S2-2). Behind `FEATURE_BOOKING`.                                                                                                                                                                                                                |
+| `/signup`                                                       | Email-only sign-up, or continue with Google. Signed-in organisers are sent to `/organiser`.                                                                                                                                                                               |
+| `/signin`                                                       | The same form with returning-organiser copy.                                                                                                                                                                                                                              |
+| `/auth/verify`                                                  | Landing page for the magic link. Exchanges the token and goes to `/organiser`.                                                                                                                                                                                            |
+| `/organiser/setup`                                              | Asks a new organiser to name their organisation (`POST /organisations`).                                                                                                                                                                                                  |
+| `/organiser`                                                    | Organiser home. Signed out goes to `/signin`; no organisation goes to `/organiser/setup`. With the wizard on, `?view=upcoming` or `?view=drafts` picks the events segment. Shows the membership role; finance and door staff get role-specific copy instead of templates. |
+| `/organiser/events/new`                                         | Creates a draft from `?template=` (workshop, gig, school-night, meetup; none means blank) and opens the wizard. Behind `FEATURE_EVENT_WIZARD`.                                                                                                                            |
+| `/organiser/events/new/{basics,tickets,details,review}?draft=…` | The create-event wizard. Steps switch without a page load; reopening a draft resumes on its last step.                                                                                                                                                                    |
+| `/tickets/{orderId}#key=…`                                      | The confirmation after booking and the attendee's ticket stubs, which work offline after the first visit (S2-3, artboard 4). Behind `FEATURE_TICKETS`.                                                                                                                    |
+| `/my-tickets`, `/my-tickets/verify`                             | Attendee portal and magic-link landing (S2-4). Behind `FEATURE_ATTENDEE_TICKETS`. See [my-tickets.md](my-tickets.md).                                                                                                                                                     |
+| `/csp-report`                                                   | Receives CSP violation reports, scrubs them and forwards them to Sentry.                                                                                                                                                                                                  |
+| `/healthz`                                                      | Returns `{"status":"ok"}` for the container health check.                                                                                                                                                                                                                 |
+
+How to open each surface as guest, attendee, owner, admin, finance or door staff — including the
+local seed script — is in [navigation.md](navigation.md).
 
 ## Sign-in flow
 
@@ -156,8 +162,10 @@ The wizard's e2e spec (`e2e/tests/wizard.spec.ts`) signs up through the real api
 sign-in link from the api's console mail, which `e2e/playwright.config.ts` keeps in
 `e2e/.logs/api.log`. It needs the events api from S1.
 
-Finance and door staff see "Only owners and admins can create events" on the organiser home instead
-of the templates, and the wizard pages return 404 for them.
+Finance and door staff see role-specific copy on the organiser home instead of the templates (finance:
+money screens later; door staff: Sprint 3 check-in, do not ask to become an admin), and the wizard
+pages return 404 for them. The home header shows the membership role next to the organisation name.
+Door staff never see the paid-tickets ABN notice.
 
 Request and response shapes are in `packages/shared/src/api/events.ts`. The rules behind the checklist
 and the stepper ticks are in `src/lib/wizard-model.ts`.
