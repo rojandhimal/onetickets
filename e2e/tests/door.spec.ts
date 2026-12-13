@@ -90,7 +90,7 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
   const doorPage = await context.newPage();
   await doorPage.goto(`/invite#token=${token}`);
   await expect(doorPage.getByRole('heading', { level: 1 })).toContainText(/invited/i);
-  await expect(doorPage.getByText(ownerEmail)).toBeVisible();
+  await expect(doorPage.getByText(`${ownerEmail} invited you`)).toBeVisible();
   await expectAccessible(doorPage);
 
   await doorPage.getByRole('button', { name: /email me a sign-in link/i }).click();
