@@ -54,3 +54,11 @@ export interface CheckInInvalidDto {
 }
 
 export type CheckInScanDto = CheckInAdmitDto | CheckInAlreadyInDto | CheckInInvalidDto;
+
+/** Live door header / organiser tally (S3-5 first slice). */
+export interface CheckInCountDto {
+  checkedIn: number;
+  issued: number;
+  /** ISO timestamp of the most recent check-in, or null if none yet. */
+  lastAt: string | null;
+}

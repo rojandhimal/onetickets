@@ -65,6 +65,29 @@ export class CheckInsRepository {
     return rows[0] ?? null;
   }
 
+  async counts(
+    tx: pg.PoolClient,
+    organisationId: string,
+    eventId: string,
+  ): Promise<{ checkedIn: number; issued: number; lastAt: Date | null }> {
+    const { rows } = await tx.query<{ checked_in: string; issued: string; last_at: Date | null }>(
+      `select
+         (select count(*)::text from ticketing.check_ins c
+           where c.organisation_id = $1 and c.event_id = $2) as checked_in,
+         (select count(*)::text from ticketing.tickets t
+           where t.organisation_id = $1 and t.event_id = $2 and t.revoked_at is null) as issued,
+         (select max(c.scanned_at) from ticketing.check_ins c
+           where c.organisation_id = $1 and c.event_id = $2) as last_at`,
+      [organisationId, eventId],
+    );
+    const row = rows[0]!;
+    return {
+      checkedIn: Number(row.checked_in),
+      issued: Number(row.issued),
+      lastAt: row.last_at,
+    };
+  }
+
   async insert(tx: pg.PoolClient, row: NewCheckIn): Promise<CheckInRow> {
     const { rows } = await tx.query<CheckInRow>(
       `with inserted as (

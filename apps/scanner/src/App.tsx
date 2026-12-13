@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import type { CheckInScanDto } from '@onetickets/shared';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import type { CheckInCountDto, CheckInScanDto } from '@onetickets/shared';
 
 const FEATURE_ON = import.meta.env.VITE_FEATURE_CHECK_IN === 'true';
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3001';
@@ -59,6 +59,33 @@ function ScannerShell() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckInScanDto | null>(null);
+  const [count, setCount] = useState<CheckInCountDto | null>(null);
+
+  const refreshCount = useCallback(async () => {
+    if (!organisationId || !eventId) {
+      setCount(null);
+      return;
+    }
+    try {
+      const response = await fetch(
+        `${API_URL}/organisations/${organisationId}/events/${eventId}/check-ins`,
+        { credentials: 'include', headers: { origin: window.location.origin } },
+      );
+      if (!response.ok) return;
+      setCount((await response.json()) as CheckInCountDto);
+    } catch {
+      // Keep the last known count if the poll fails.
+    }
+  }, [organisationId, eventId]);
+
+  useEffect(() => {
+    void refreshCount();
+    const id = window.setInterval(() => void refreshCount(), 10_000);
+    return () => window.clearInterval(id);
+  }, [refreshCount]);
+
+  const countLabel =
+    count === null ? null : `${count.checkedIn} of ${count.issued} checked in`;
 
   async function onScan(event: FormEvent) {
     event.preventDefault();
@@ -84,6 +111,7 @@ function ScannerShell() {
       const body = (await response.json()) as CheckInScanDto;
       setResult(body);
       setScreen('result');
+      void refreshCount();
       if (body.result === 'admit') {
         window.setTimeout(() => {
           setScreen('ready');
@@ -122,7 +150,14 @@ function ScannerShell() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Door scanner</h1>
+        <div>
+          <h1>Door scanner</h1>
+          {countLabel ? (
+            <p className="hint" style={{ margin: '4px 0 0' }} aria-live="polite">
+              {countLabel}
+            </p>
+          ) : null}
+        </div>
         <span className="badge" data-state="online">
           <span className="dot" aria-hidden="true" />
           Online

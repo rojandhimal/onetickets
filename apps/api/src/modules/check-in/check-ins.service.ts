@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   decodeTicketToken,
+  type CheckInCountDto,
   type CheckInScanBody,
   type CheckInScanDto,
 } from '@onetickets/shared';
@@ -16,6 +17,22 @@ export class CheckInsService {
     private readonly uow: UnitOfWork,
     private readonly checkIns: CheckInsRepository,
   ) {}
+
+  /** Live tally for the scanner header / organiser check-in tab (S3-5). */
+  async count(
+    organisationId: string,
+    eventId: string,
+    userId: string,
+  ): Promise<CheckInCountDto> {
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const counts = await this.checkIns.counts(tx, organisationId, eventId);
+      return {
+        checkedIn: counts.checkedIn,
+        issued: counts.issued,
+        lastAt: counts.lastAt ? counts.lastAt.toISOString() : null,
+      };
+    });
+  }
 
   /**
    * Verifies a QR token against the stored ticket and records a check-in.

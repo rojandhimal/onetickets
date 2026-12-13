@@ -21,16 +21,18 @@ describe('check-in (S3-2, INV-6)', () => {
   let tickets: TicketsService;
   let owner: string;
   let doorStaff: string;
+  let stranger: string;
   let org: string;
 
-  function as(userId: string) {
+  function as(userId?: string) {
     const server = app.getHttpServer();
-    const headers = {
-      'x-test-user': userId,
-      'x-test-mfa': 'false',
-      origin: 'http://localhost:3000',
-    };
+    const headers: Record<string, string> = { origin: 'http://localhost:3000' };
+    if (userId) {
+      headers['x-test-user'] = userId;
+      headers['x-test-mfa'] = 'false';
+    }
     return {
+      get: (path: string) => request(server).get(path).set(headers),
       post: (path: string, body: object = {}) => request(server).post(path).set(headers).send(body),
       patch: (path: string, body: object) => request(server).patch(path).set(headers).send(body),
     };
@@ -94,6 +96,7 @@ describe('check-in (S3-2, INV-6)', () => {
 
     owner = await seedUser(uniqueEmail('owner'));
     doorStaff = await seedUser(uniqueEmail('door'));
+    stranger = await seedUser(uniqueEmail('stranger'));
     org = await seedOrganisation('Check-in Org', [
       { userId: owner, role: 'owner' },
       { userId: doorStaff, role: 'door_staff' },
@@ -124,6 +127,10 @@ describe('check-in (S3-2, INV-6)', () => {
       holderName: 'Guest Example',
     });
     expect(second.body.previousScannedAt).toBeTruthy();
+
+    const { body: tally } = await as(doorStaff).get(path).expect(200);
+    expect(tally).toMatchObject({ checkedIn: 1, issued: 1 });
+    expect(tally.lastAt).toBeTruthy();
   });
 
   it('rejects a token for a different event', async () => {
@@ -138,5 +145,31 @@ describe('check-in (S3-2, INV-6)', () => {
       })
       .expect(200);
     expect(body).toEqual({ result: 'invalid', reason: 'wrong_event' });
+  });
+
+  it('keeps anonymous and non-members out', async () => {
+    const event = await publishedEvent();
+    const path = `/organisations/${org}/events/${event.id}/check-ins`;
+    await as().post(path, { token: 'x', doorName: 'Main door' }).expect(401);
+    // Non-members look like an unknown organisation (no id probe).
+    const denied = await as(stranger).post(path, { token: 'x', doorName: 'Main door' }).expect(404);
+    expect(denied.body.code).toBe('not_a_member');
+  });
+
+  it('admits only one of two concurrent first scans (INV-6)', async () => {
+    const event = await publishedEvent();
+    const token = await signedTicketQr(event);
+    const path = `/organisations/${org}/events/${event.id}/check-ins`;
+
+    const [a, b] = await Promise.all([
+      as(doorStaff).post(path, { token, doorName: 'Main door' }),
+      as(owner).post(path, { token, doorName: 'Side gate' }),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    const results = [a.body.result, b.body.result].sort();
+    expect(results).toEqual(['admit', 'already_in']);
+
+    const { body: tally } = await as(doorStaff).get(path).expect(200);
+    expect(tally.checkedIn).toBe(1);
   });
 });

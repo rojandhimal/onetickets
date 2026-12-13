@@ -136,6 +136,7 @@ export {
 export type {
   CheckInAdmitDto,
   CheckInAlreadyInDto,
+  CheckInCountDto,
   CheckInInvalidDto,
   CheckInInvalidReason,
   CheckInResultKind,
