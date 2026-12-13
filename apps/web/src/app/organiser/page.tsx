@@ -10,6 +10,7 @@ import { getSession } from '@/lib/session';
 import { isEventWizardEnabled } from '@/lib/flags';
 import { listEvents } from '@/lib/events-server';
 import { welcomeLine } from '@/lib/greeting';
+import { nonCreatorIntro, roleLabel, showPaidTicketsNotice } from '@/lib/organiser-home';
 import { pickView, splitEvents } from '@/lib/organiser-events';
 import { EVENT_TEMPLATES, newEventHref } from '@/lib/templates';
 import { EventsSection } from './EventsSection';
@@ -58,7 +59,10 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
             </div>
           </div>
           <div className={styles.greeting}>
-            <span className={styles.orgName}>{organisation.name}</span>
+            <span className={styles.orgName}>
+              {organisation.name}
+              <span className={styles.roleChip}> · {roleLabel(organisation.role)}</span>
+            </span>
             <h1 className={`${screen.display} ${screen.pageTitle}`}>
               {welcomeLine(session.user.name)}
             </h1>
@@ -70,13 +74,20 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
         {events.length > 0 && <EventsSection view={view} upcoming={upcoming} drafts={drafts} />}
 
         <section className={styles.intro} aria-labelledby="no-events">
-          <h2 id="no-events">{events.length > 0 ? 'Start a new event' : 'No events yet'}</h2>
+          <h2 id="no-events">
+            {notAllowed
+              ? organisation.role === 'door_staff'
+                ? 'Door check-in'
+                : 'Your access'
+              : events.length > 0
+                ? 'Start a new event'
+                : 'No events yet'}
+          </h2>
           <p className={screen.text}>
             {wizardOn
               ? "Pick a template to start. We'll fill in sensible defaults and you can change anything."
               : notAllowed
-                ? // The owner's name isn't visible to these roles yet, so the copy names the role.
-                  'Only owners and admins can create events. Ask an owner to add you as an admin.'
+                ? nonCreatorIntro(organisation.role)
                 : "Creating events opens soon. You'll start from one of these templates."}
           </p>
         </section>
@@ -125,13 +136,15 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
           </a>
         )}
 
-        <section className={`${screen.notice} ${screen.noticeWarm}`} aria-label="Paid tickets">
-          <Icon name="info" />
-          <p>
-            Selling paid tickets? You&apos;ll add your ABN and bank details when you create your
-            first paid ticket. Free events never need them.
-          </p>
-        </section>
+        {showPaidTicketsNotice(organisation.role) && (
+          <section className={`${screen.notice} ${screen.noticeWarm}`} aria-label="Paid tickets">
+            <Icon name="info" />
+            <p>
+              Selling paid tickets? You&apos;ll add your ABN and bank details when you create your
+              first paid ticket. Free events never need them.
+            </p>
+          </section>
+        )}
       </main>
     </div>
   );
