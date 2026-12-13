@@ -21,7 +21,7 @@ Terraform for OneTickets on AWS, in Sydney (`ap-southeast-2`).
 | `modules/schedule/`           | Staging's out-of-hours schedule: stops the database and scales the services to zero overnight and at weekends.                                                                                                |
 | `scripts/deploy.sh`           | Runs migrations and `db-roles`, then rolls the services onto new images. Used by `.github/workflows/deploy.yml`.                                                                                              |
 | `scripts/check-aws-env.sh`    | Soft-checks `.env.aws` / deploy variables. Missing config → warning and `READY=false` (exit 0 with `--soft`).                                                                                                 |
-| `scripts/auto-deploy.sh`      | Local helper: calls `check-aws-env.sh`, then `deploy.sh` when ready; otherwise skips with an alert.                                                                                                            |
+| `scripts/auto-deploy.sh`      | Local helper: calls `check-aws-env.sh`, then `deploy.sh` when ready; otherwise skips with an alert.                                                                                                           |
 | `scripts/power.sh`            | Wakes staging up (or puts it to sleep) outside the schedule. Used by the Staging power workflow and by `deploy.sh` when staging is asleep.                                                                    |
 
 What differs between environments:
