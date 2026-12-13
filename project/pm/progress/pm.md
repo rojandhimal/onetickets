@@ -2,11 +2,18 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), later
+
+- **Done:** Refreshed #106 after reviews landed: #104 Security/Design/QA pass; #103 Security/QA pass; SEC-7 claimed as #107. Board/graph/roles updated.
+- **Next:** tegs merges for #104/#103; Security on #107; S3-1 after SEC-7.
+- **Blocked:** RES-1, PRE-1, AWS accounts (DEV-2, SEC-11).
+
 ## 2026-12-13 (Cursor)
 
-- **Done:** Sprint 2 is accepted. Started Sprint 3 early per tegs's rolling rule (do not wait for 4 Jan). Updated roadmap, board and graph: S3 in progress; added S3-1..S3-5. S3-2 claimed by backend/cursor.
-- **Next:** Land S3-2 review; queue SEC-7 so S3-1 can start; keep RES-1 with tegs in parallel with buffer week.
-- **Blocked:** RES-1 recruitment still tegs.
+- **Done:** Synced board and state graph with `main` `3c82df5` after Sprint 2 close. Recorded merges #95 (Sprint 2 acceptance), #100 (SEC-25), #101 (QA-4), #102 (DES-11). Set S2 done, S3 in_progress (started early 13 Dec). Added S3-1..S3-5; S3-2 review with #104; DEV-9 review with #103. SEC-7 → ready (unblocks S3-1). On #104 recorded Security/Design/QA passes. `node scripts/state.mjs check` passes.
+- **Next:** tegs merges for #104/#103; Security on #107; keep DEV-8 #80 moving.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
 
 ## 2026-11-15 (Gemini)
 
