@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** Re-reviewed #110 at 79b9964 (scope `e25a51b..HEAD`). Prior blockers: `invitedByEmail` + migration 0015 + dark `/invite` are fixed (member-invites int 6/6; unit organisations.service 4/4). New invite→`/door` e2e exists but **fails**: `getByRole('link', { name: 'Check-in' })` matches both header "Door check-in" and the event Check-in action (strict mode). Did not retest unchanged door pick. Graph: `reviews.qa=changes_needed@79b9964`.
+- **Next:** Re-review #110 after e2e locator fix.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor)
 
 - **Done:** Passed #104 S3-2 / INV-6 at afe8106. Acceptance: admit/already_in/invalid, unique check-in, FEATURE_CHECK_IN, scanTickets 401/404, shared contract, scanner UX online slice (icons/focus/sound/vibration). Unit 3/3 local; integration via CI (no local Postgres). CI 7/7 green. Graph: `reviews.qa=pass@afe8106`.
