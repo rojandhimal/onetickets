@@ -5,12 +5,16 @@ Module: `apps/api/src/modules/identity`. Contracts: `packages/shared/src/api/org
 Every error body is `ApiErrorBody`: `{ statusCode, code, message, field? }`. Switch on `code`, not
 on the message.
 
-| Method and path                   | Access                      | Body                        | Success                 |
-| --------------------------------- | --------------------------- | --------------------------- | ----------------------- |
-| `GET /me/organisations`           | signed in                   | none                        | 200 `OrganisationDto[]` |
-| `POST /organisations`             | signed in                   | `{ name }` (1 to 120 chars) | 201 `OrganisationDto`   |
-| `GET /organisations/:id/members`  | member with `manageMembers` | none                        | 200 `MemberDto[]`       |
-| `POST /organisations/:id/members` | member with `manageMembers` | `{ email, role }`           | 201 `MemberDto`         |
+| Method and path                               | Access                      | Body                        | Success                           |
+| --------------------------------------------- | --------------------------- | --------------------------- | --------------------------------- |
+| `GET /me/organisations`                       | signed in                   | none                        | 200 `OrganisationDto[]`           |
+| `POST /organisations`                         | signed in                   | `{ name }` (1 to 120 chars) | 201 `OrganisationDto`             |
+| `GET /organisations/:id/members`              | member with `manageMembers` | none                        | 200 `MemberDto[]`                 |
+| `POST /organisations/:id/members`             | member with `manageMembers` | `{ email, role }`           | 201 `MemberDto` or pending invite |
+| `GET /organisations/:id/invites`              | member with `manageMembers` | none                        | 200 `PendingInviteDto[]`          |
+| `DELETE /organisations/:id/invites/:inviteId` | member with `manageMembers` | none                        | 204                               |
+| `POST /invites/preview`                       | public                      | `{ token }`                 | 200 `InvitePreviewDto`            |
+| `POST /invites/accept`                        | signed in                   | `{ token }`                 | 200 `MemberDto`                   |
 
 The caller becomes the owner of an organisation they create. The name is shown publicly as the
 organiser (event pages and link previews), so it is stored as one line of plain text, like event
@@ -18,20 +22,35 @@ names (SEC-3): tags, comments, control and invisible characters are removed and 
 spaces. A name that is only markup is refused with 422 on `name`. Migration 0007 cleaned the names
 stored before this; one that was only markup became "Unnamed organisation".
 
-Adding a member by email creates the user if they have never signed in; they get access the first
-time they do.
+## Pending invites (SEC-7)
+
+With `FEATURE_MEMBER_INVITES=true`, `POST /organisations/:id/members` creates a **pending invite**
+instead of a membership. The api emails
+`WEB_URL/invites/accept#token=…` (7-day, single-use, stored hashed). The invitee previews with
+`POST /invites/preview`, signs in with the invited email, then `POST /invites/accept`. Only then
+does a membership row appear. Resending to the same email rotates the token and expiry. Cancel
+soft-sets `cancelled_at` (no `DELETE` grant). Invite list/cancel/preview/accept routes return 404
+`not_found` while the flag is off.
+
+With the flag off, `POST /members` still inserts a membership immediately (legacy path for older
+tests and seed helpers that insert memberships directly in SQL).
 
 ## Errors
 
-| Status | `code`             | When                                                                                   |
-| ------ | ------------------ | -------------------------------------------------------------------------------------- |
-| 401    | `not_signed_in`    | No valid session                                                                       |
-| 404    | `not_a_member`     | The organisation does not exist **or** the caller is not a member (deliberately alike) |
-| 403    | `forbidden`        | The caller's role lacks the permission, or may not grant that role                     |
-| 403    | `mfa_required`     | The action needs a recent second-factor check (see below)                              |
-| 409    | `already_a_member` | The email is already a member                                                          |
-| 422    | `invalid_request`  | The body failed validation; `field` names the first bad field                          |
-| 403    | `no_access_policy` | A route forgot its access decorator (a bug; it fails closed)                           |
+| Status | `code`                                                                   | When                                                                                   |
+| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| 401    | `not_signed_in`                                                          | No valid session                                                                       |
+| 404    | `not_a_member`                                                           | The organisation does not exist **or** the caller is not a member (deliberately alike) |
+| 404    | `invite_not_found`                                                       | Cancel targeted a missing, used or already-cancelled invite                            |
+| 404    | `not_found`                                                              | Invite routes while `FEATURE_MEMBER_INVITES` is off                                    |
+| 403    | `forbidden`                                                              | The caller's role lacks the permission, or may not grant that role                     |
+| 403    | `mfa_required`                                                           | The action needs a recent second-factor check (see below)                              |
+| 403    | `invite_email_mismatch`                                                  | Accept session email is not the invited address                                        |
+| 409    | `already_a_member`                                                       | The email is already a member                                                          |
+| 410    | `invite_invalid` / `invite_used` / `invite_expired` / `invite_cancelled` | Preview or accept of a dead invite                                                     |
+| 422    | `invalid_request`                                                        | The body failed validation; `field` names the first bad field                          |
+| 403    | `no_access_policy`                                                       | A route forgot its access decorator (a bug; it fails closed)                           |
+| 503    | `invite_mail_unavailable`                                                | The mail transport failed after the invite row was written                             |
 
 ## Roles and permissions
 

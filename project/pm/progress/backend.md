@@ -2,6 +2,20 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), SEC-7 member invite acceptance
+
+- **Done:** Claimed SEC-7. Pending member invites behind `FEATURE_MEMBER_INVITES`: migration
+  `0014_member_invites` (FORCE RLS, soft-cancel, hashed token, `lookup_member_invite` SECURITY
+  DEFINER), `POST /organisations/:id/members` creates/resends invites and emails
+  `/invites/accept#token=…`, list/cancel endpoints, `POST /invites/preview` and
+  `POST /invites/accept` (email must match session). Seed helpers still insert memberships
+  directly; flag-off keeps the legacy direct-add path for existing tests. Docs updated
+  (API, environment, tenancy, threat-model follow-up).
+- **Next:** Independent Security review (required), then QA. Frontend can wire S3-1 / S6-6
+  invite UI against the contract once the flag is on.
+- **Blocked:** Review and CI before tegs; do not enable the flag for real users until Security
+  passes. S3-2 (#104) remains in review awaiting tegs (not held by this agent).
+
 ## 2026-10-27 (Codex), SEC-4 attendee access
 
 - **Done:** [#84](https://github.com/rojandhimal/onetickets/pull/84) adds 15-minute single-use attendee links, separate hashed sessions/cookies, revocation, send limits and email-scoped ticket reads. Migration 0012 uses SELECT-only attendee policies rather than the order scope that permits signing. Added confidential mail, privacy headers, pagination, runtime flag and API/frontend handoff docs. Passed format, lint/boundaries, typecheck, 364 application unit tests, 16 script tests, 184 integration tests, production builds and 56 browser/axe/CSP tests on isolated ports. All 17 mutation probes were caught (expiry, replay, session limits/revocation/rotation, scope reset, runtime flag, send/verify caps, confidential mail and order/ticket RLS); guards restored.

@@ -165,7 +165,7 @@ Likelihood and impact are H/M/L. "Story" is where the control should land as acc
 | 2026-10-09 | Step-up MFA is a server-side timestamp valid for 15 minutes; every sign-in starts a new unverified session                                                      | #6, S0-3 |
 | 2026-10-09 | Web responses carry security headers (CSP, HSTS, frame-ancestors none, nosniff, referrer policy) from one shared module                                         | #2       |
 
-Follow-ups agreed: pending invites the invitee must accept before membership exists (from #6); ALB ingress limited to Cloudflare ranges and database TLS `verify-full` before Sprint 4 (from #4).
+Follow-ups agreed: pending invites the invitee must accept before membership exists (from #6) — tracked as SEC-7 (`FEATURE_MEMBER_INVITES`); ALB ingress limited to Cloudflare ranges and database TLS `verify-full` before Sprint 4 (from #4).
 
 ## Out of scope for the MVP, noted for later
 

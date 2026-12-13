@@ -32,6 +32,15 @@ route without one of these decorators:
   column grants on `organisations (id, name)` and `events (organisation_id, status)` and read
   policies scoped to that role alone.
 
+## Member invites (SEC-7)
+
+`identity.member_invites` is organisation-scoped for create/list/cancel. Peek and accept look up
+the invite by token hash through `identity.lookup_member_invite` (SECURITY DEFINER, pinned
+`search_path`) because the invitee has no organisation context yet; the api then sets
+`app.organisation_id` and inserts the membership under normal tenant RLS. Tokens are stored
+hashed; cancel is a soft `cancelled_at` update (no `DELETE` grant). Behind
+`FEATURE_MEMBER_INVITES`.
+
 ## Adding a table
 
 1. Create it in a new migration in `apps/api/migrations`, in the module's schema.
