@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-1 CI e2e)
+
+**Done**
+
+- Playwright locators: empty `/door` copy vs public browse; Check-in accessible name
+  `Check-in: Invite night`. Raise `MAGIC_LINK_IP_CAP` in e2e so extra door sign-ups do not
+  429 the rest of the suite (production default stays 30).
+
+**Next**
+
+- CI green on #110; QA re-review; rebase #111–#113.
+
+**Blocked**
+
+- QA pass on #110.
+
 ## 2026-12-14 (Cursor, S3-1 QA e2e fix)
 
 **Done**

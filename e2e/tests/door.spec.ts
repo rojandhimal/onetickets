@@ -12,7 +12,8 @@ test('door pick loads for a signed-in organiser and is accessible', async ({ pag
   await signUpOrganiser(page);
   await page.goto('/door');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Door check-in/i);
-  await expect(page.getByText(/upcoming published events/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Pick tonight/ })).toBeVisible();
+  await expect(page.getByText(/No upcoming published events yet/)).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -72,11 +73,7 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
   await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
 
   await page.goto('/organiser?view=upcoming');
-  await page
-    .getByRole('listitem')
-    .filter({ hasText: 'Invite night' })
-    .getByRole('link', { name: 'Check-in', exact: true })
-    .click();
+  await page.getByRole('link', { name: 'Check-in: Invite night' }).click();
   await page.waitForURL(/\/organiser\/events\/.+\/check-in/);
 
   const doorEmail = `door-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
