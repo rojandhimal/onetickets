@@ -83,7 +83,7 @@ services:
       # Nothing in front adds X-Forwarded-For locally (the web rewrite passes it through), so
       # trusting any hop would let clients spoof their IP past rate limits.
       TRUST_PROXY_HOPS: '0'
-      # SEC-4 API only; keep off until S2-4 supplies the attendee portal.
+      # Attendee portal (S2-4). Pair with the same flag on web.
       FEATURE_ATTENDEE_TICKETS: ${FEATURE_ATTENDEE_TICKETS:-false}
       # Plain http on localhost, so the session cookie can't be Secure.
       SESSION_COOKIE_SECURE: 'false'
@@ -124,6 +124,9 @@ services:
     environment:
       API_URL: http://api.onetickets.internal:3001
       FEATURE_EVENT_WIZARD: ${FEATURE_EVENT_WIZARD:-false}
+      FEATURE_BOOKING: ${FEATURE_BOOKING:-false}
+      FEATURE_TICKETS: ${FEATURE_TICKETS:-false}
+      FEATURE_ATTENDEE_TICKETS: ${FEATURE_ATTENDEE_TICKETS:-false}
       # Cloudflare's always-pass test site key, matching the api's test secret above.
       TURNSTILE_ENABLED: ${TURNSTILE_ENABLED:-false}
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-1x00000000000000000000AA}

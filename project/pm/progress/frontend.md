@@ -2,6 +2,27 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor, NAV-1 role navigation)
+
+**Done**
+
+- NAV-1: documented every persona entry point in `docs/web/navigation.md` (guest, attendee,
+  owner/admin, finance, door staff, scanner stub, missing platform admin). Linked from README,
+  local-development, docs/web README and organisations API.
+- Public browse header: brand links home; **Organiser sign in**; **My tickets** when
+  `FEATURE_ATTENDEE_TICKETS` is on. Compose now forwards booking/tickets/attendee flags to web.
+- Organiser home shows the membership role; finance and door staff get distinct copy (door staff
+  are not told to become admins); door staff no longer see the paid-tickets ABN notice.
+- `scripts/seed-dev-roles.mjs` creates owner + admin/finance/door_staff via Mailpit for local checks.
+
+**Next**
+
+- Draft PR for QA / Design / Docs. Claim S3-1 when SEC-7 merges.
+
+**Blocked**
+
+- S3-1 still waits on SEC-7 (#107).
+
 ## 2026-12-12 (Claude, DES-11 card link name)
 
 **Done**

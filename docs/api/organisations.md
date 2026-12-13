@@ -44,7 +44,10 @@ the api cannot disagree.
 | `managePayouts` | yes   |       | yes     |            | yes       |
 | `manageMembers` | yes   | yes   |         |            |           |
 | `exportData`    | yes   | yes   | yes     |            | yes       |
+| `manageEvents`  | yes   | yes   |         |            |           |
 | `scanTickets`   | yes   | yes   | yes     | yes        |           |
+
+Browser entry points for each role are in [docs/web/navigation.md](../web/navigation.md).
 
 Only an owner may grant `owner` or `finance`, and only with a recent MFA check. Admins can add
 `admin` and `door_staff`. Every membership change is written to the insert-only audit log.

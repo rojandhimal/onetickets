@@ -30,10 +30,13 @@ export function Browse({
   initialFilters,
   initialItems,
   showBanner,
+  showMyTickets = false,
 }: {
   initialFilters: BrowseFilters;
   initialItems: BrowseCardDto[];
   showBanner: boolean;
+  /** When FEATURE_ATTENDEE_TICKETS is on, link My tickets from the public header. */
+  showMyTickets?: boolean;
 }) {
   const [filters, setFilters] = useState<BrowseFilters>(initialFilters);
   const [items, setItems] = useState<BrowseCardDto[]>(initialItems);
@@ -90,7 +93,7 @@ export function Browse({
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <div className={styles.topRow}>
-            <span className="brand">
+            <a href="/" className={`brand ${styles.brandLink}`}>
               <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                 <rect x="1" y="5" width="26" height="18" rx="5" fill="var(--marigold)" />
                 <circle cx="1" cy="14" r="3.5" fill="var(--ink)" />
@@ -98,17 +101,29 @@ export function Browse({
                 <path d="M14 9v10" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
               <span className="brand-name">OneTickets</span>
-            </span>
+            </a>
 
-            <button
-              type="button"
-              className={styles.cityTrigger}
-              aria-expanded={cityOpen}
-              aria-controls="city-picker"
-              onClick={() => setCityOpen((open) => !open)}
-            >
-              Near {CITY_LABELS[filters.city]} · <span className={styles.cityChange}>Change</span>
-            </button>
+            <div className={styles.headerActions}>
+              <nav className={styles.accountNav} aria-label="Account">
+                {showMyTickets && (
+                  <a href="/my-tickets" className={styles.accountLink}>
+                    My tickets
+                  </a>
+                )}
+                <a href="/signin" className={styles.accountLink}>
+                  Organiser sign in
+                </a>
+              </nav>
+              <button
+                type="button"
+                className={styles.cityTrigger}
+                aria-expanded={cityOpen}
+                aria-controls="city-picker"
+                onClick={() => setCityOpen((open) => !open)}
+              >
+                Near {CITY_LABELS[filters.city]} · <span className={styles.cityChange}>Change</span>
+              </button>
+            </div>
           </div>
 
           {cityOpen && (

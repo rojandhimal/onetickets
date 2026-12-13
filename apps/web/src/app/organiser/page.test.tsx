@@ -48,7 +48,8 @@ describe('organiser home', () => {
   it('greets the organiser and shows templates as coming soon while the wizard is off', async () => {
     render(await OrganiserHomePage({}));
     expect(screen.getByRole('heading', { name: 'Welcome, Priya' })).toBeInTheDocument();
-    expect(screen.getByText('The Print Shed')).toBeInTheDocument();
+    expect(screen.getByText(/The Print Shed/)).toBeInTheDocument();
+    expect(screen.getByText(/· Owner/)).toBeInTheDocument();
     expect(screen.getAllByText('Coming soon')).toHaveLength(4);
     expect(screen.getByText('Workshop, coming soon')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Workshop/ })).not.toBeInTheDocument();
@@ -67,17 +68,28 @@ describe('organiser home', () => {
     expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
   });
 
-  it('tells finance and door staff who can create events once the wizard is on', async () => {
+  it('tells finance that money screens come later once the wizard is on', async () => {
     vi.stubEnv('FEATURE_EVENT_WIZARD', 'true');
     const finance = { id: 'org_42', name: 'The Print Shed', role: 'finance' as const };
     getSession.mockResolvedValue({ ...session, organisation: finance, organisations: [finance] });
     render(await OrganiserHomePage({}));
-    expect(
-      screen.getByText(
-        'Only owners and admins can create events. Ask an owner to add you as an admin.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your access' })).toBeInTheDocument();
+    expect(screen.getByText(/You are signed in as finance/)).toBeInTheDocument();
+    expect(screen.getByText(/Only owners and admins can create events/)).toBeInTheDocument();
     expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Workshop/ })).not.toBeInTheDocument();
+  });
+
+  it('tells door staff about check-in instead of asking them to become an admin', async () => {
+    vi.stubEnv('FEATURE_EVENT_WIZARD', 'true');
+    const door = { id: 'org_42', name: 'The Print Shed', role: 'door_staff' as const };
+    getSession.mockResolvedValue({ ...session, organisation: door, organisations: [door] });
+    render(await OrganiserHomePage({}));
+    expect(screen.getByRole('heading', { name: 'Door check-in' })).toBeInTheDocument();
+    expect(screen.getByText(/You are signed in as door staff/)).toBeInTheDocument();
+    expect(screen.getByText(/Sprint 3/)).toBeInTheDocument();
+    expect(screen.queryByText(/add you as an admin/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Paid tickets')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Workshop/ })).not.toBeInTheDocument();
   });
 

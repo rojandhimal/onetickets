@@ -59,6 +59,10 @@
   font-size: 15px;
   color: var(--mist);
 }
+.roleChip {
+  font-weight: 600;
+  color: var(--mist);
+}
 
 .intro {
   display: flex;
