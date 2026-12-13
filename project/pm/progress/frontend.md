@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-1 door staff sign-in)
+
+**Done**
+
+- S3-1: `/invite` preview/accept (SEC-7 token), `/door` event+door pick, `/door/scan` online
+  check-in on the web origin (session + CSRF Origin). Door staff redirect from `/organiser`.
+- Organiser live events → Check-in invite form (`FEATURE_MEMBER_INVITES`).
+- API `GET /organisations/:id/door/events` for `scanTickets`. Shared `DoorEventDto`.
+- Flags: `FEATURE_DOOR_CHECK_IN` (web), docs, Compose wiring. Scanner stub points at web `/door`.
+
+**Next**
+
+- Draft PR for QA / Security / Design. Then S3-3 offline pack.
+
+**Blocked**
+
+- None for S3-1.
+
 ## 2026-12-13 (Cursor, NAV-1 role navigation)
 
 **Done**

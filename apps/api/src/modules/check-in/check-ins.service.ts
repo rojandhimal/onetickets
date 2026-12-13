@@ -5,6 +5,9 @@ import {
   type CheckInCountDto,
   type CheckInScanBody,
   type CheckInScanDto,
+  type DoorEventDto,
+  type DoorEventListDto,
+  type VenueInput,
 } from '@onetickets/shared';
 import { UnitOfWork } from '../../database/database.module.js';
 import { CheckInsRepository } from './check-ins.repository.js';
@@ -17,6 +20,23 @@ export class CheckInsService {
     private readonly uow: UnitOfWork,
     private readonly checkIns: CheckInsRepository,
   ) {}
+
+  /** Published upcoming events for the door pick screen (S3-1). */
+  async listDoorEvents(organisationId: string, userId: string): Promise<DoorEventListDto> {
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const rows = await this.checkIns.listDoorEvents(tx, organisationId);
+      return {
+        items: rows.map((row): DoorEventDto => ({
+          id: row.id,
+          name: row.name,
+          startsAt: row.starts_at.toISOString(),
+          endsAt: row.ends_at ? row.ends_at.toISOString() : null,
+          timeZone: row.time_zone,
+          venueLabel: venueLabel(row.venue),
+        })),
+      };
+    });
+  }
 
   /** Live tally for the scanner header / organiser check-in tab (S3-5). */
   async count(organisationId: string, eventId: string, userId: string): Promise<CheckInCountDto> {
@@ -135,4 +155,10 @@ function isUniqueViolation(error: unknown): boolean {
     'code' in error &&
     (error as { code: string }).code === UNIQUE_VIOLATION
   );
+}
+
+function venueLabel(venue: VenueInput | null): string | null {
+  if (!venue) return null;
+  if (venue.kind === 'online') return 'Online';
+  return `${venue.suburb} · ${venue.name}`;
 }

@@ -85,6 +85,8 @@ services:
       TRUST_PROXY_HOPS: '0'
       # Attendee portal (S2-4). Pair with the same flag on web.
       FEATURE_ATTENDEE_TICKETS: ${FEATURE_ATTENDEE_TICKETS:-false}
+      FEATURE_MEMBER_INVITES: ${FEATURE_MEMBER_INVITES:-false}
+      FEATURE_CHECK_IN: ${FEATURE_CHECK_IN:-false}
       # Plain http on localhost, so the session cookie can't be Secure.
       SESSION_COOKIE_SECURE: 'false'
       # 32 zero bytes: a placeholder for local data only. Real environments generate their own
@@ -127,6 +129,8 @@ services:
       FEATURE_BOOKING: ${FEATURE_BOOKING:-false}
       FEATURE_TICKETS: ${FEATURE_TICKETS:-false}
       FEATURE_ATTENDEE_TICKETS: ${FEATURE_ATTENDEE_TICKETS:-false}
+      FEATURE_DOOR_CHECK_IN: ${FEATURE_DOOR_CHECK_IN:-false}
+      FEATURE_MEMBER_INVITES: ${FEATURE_MEMBER_INVITES:-false}
       # Cloudflare's always-pass test site key, matching the api's test secret above.
       TURNSTILE_ENABLED: ${TURNSTILE_ENABLED:-false}
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-1x00000000000000000000AA}

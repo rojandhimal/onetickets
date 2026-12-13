@@ -23,12 +23,17 @@ export function EventsSection({
   view,
   upcoming,
   drafts,
+  doorCheckIn = false,
 }: {
   view: EventsView;
   upcoming: EventDraftDto[];
   drafts: EventDraftDto[];
+  /** When S3-1 is on, live cards open the Check-in tab instead of the public page. */
+  doorCheckIn?: boolean;
 }) {
-  const shown = (view === 'upcoming' ? upcoming : drafts).map(eventCard);
+  const shown = (view === 'upcoming' ? upcoming : drafts).map((event) =>
+    eventCard(event, { doorCheckIn }),
+  );
   const counts = { upcoming: upcoming.length, drafts: drafts.length };
 
   return (

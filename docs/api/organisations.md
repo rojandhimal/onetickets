@@ -68,7 +68,9 @@ the api cannot disagree.
 | `manageEvents`  | yes   | yes   |         |            |           |
 | `scanTickets`   | yes   | yes   | yes     | yes        |           |
 
-Browser entry points for each role are in [docs/web/navigation.md](../web/navigation.md).
+Browser entry points for each role are in [docs/web/navigation.md](../web/navigation.md). Door
+staff invite and pick screens (S3-1) live under `/invite` and `/door` when `FEATURE_DOOR_CHECK_IN`
+is on.
 
 Only an owner may grant `owner` or `finance`, and only with a recent MFA check. Admins can add
 `admin` and `door_staff`. Every membership change is written to the insert-only audit log.

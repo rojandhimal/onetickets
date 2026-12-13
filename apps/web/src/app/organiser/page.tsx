@@ -7,7 +7,7 @@ import { Logo } from '@/components/Logo';
 import { SentryContext } from '@/components/SentryContext';
 import screen from '@/components/screen.module.css';
 import { getSession } from '@/lib/session';
-import { isEventWizardEnabled } from '@/lib/flags';
+import { isDoorCheckInEnabled, isEventWizardEnabled } from '@/lib/flags';
 import { listEvents } from '@/lib/events-server';
 import { welcomeLine } from '@/lib/greeting';
 import { nonCreatorIntro, roleLabel, showPaidTicketsNotice } from '@/lib/organiser-home';
@@ -29,6 +29,9 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
   if (!session) redirect('/signin');
   const organisation = session.organisation;
   if (!organisation) redirect('/organiser/setup');
+  const doorOn = isDoorCheckInEnabled();
+  // Door staff never see organiser nav, sales or money (handoff-s3).
+  if (doorOn && organisation.role === 'door_staff') redirect('/door');
   const flagOn = isEventWizardEnabled();
   const canCreate = can(organisation.role, 'manageEvents');
   const wizardOn = flagOn && canCreate;
@@ -55,6 +58,11 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
               <a href="/" className={styles.headerLink}>
                 View site
               </a>
+              {doorOn && can(organisation.role, 'scanTickets') && (
+                <a href="/door" className={styles.headerLink}>
+                  Door check-in
+                </a>
+              )}
               <SignOutButton />
             </div>
           </div>
@@ -71,7 +79,14 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
       </header>
 
       <main className={screen.main}>
-        {events.length > 0 && <EventsSection view={view} upcoming={upcoming} drafts={drafts} />}
+        {events.length > 0 && (
+          <EventsSection
+            view={view}
+            upcoming={upcoming}
+            drafts={drafts}
+            doorCheckIn={doorOn && can(organisation.role, 'manageMembers')}
+          />
+        )}
 
         <section className={styles.intro} aria-labelledby="no-events">
           <h2 id="no-events">

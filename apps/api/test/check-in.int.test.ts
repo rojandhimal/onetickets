@@ -147,6 +147,17 @@ describe('check-in (S3-2, INV-6)', () => {
     expect(body).toEqual({ result: 'invalid', reason: 'wrong_event' });
   });
 
+  it('lists published upcoming events for door staff pick (S3-1)', async () => {
+    const event = await publishedEvent();
+    const { body } = await as(doorStaff).get(`/organisations/${org}/door/events`).expect(200);
+    expect(body.items.map((e: { id: string }) => e.id)).toContain(event.id);
+    expect(body.items[0]).toMatchObject({
+      name: 'Check-in night',
+      venueLabel: 'Online',
+    });
+    await as(stranger).get(`/organisations/${org}/door/events`).expect(404);
+  });
+
   it('keeps anonymous and non-members out', async () => {
     const event = await publishedEvent();
     const path = `/organisations/${org}/events/${event.id}/check-ins`;

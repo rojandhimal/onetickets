@@ -16,8 +16,8 @@ live in `packages/shared/src/roles.ts`; the web app and api share that map.
 | Ticket holder (one order) | `/tickets/{orderId}#key=…` from checkout or email | order key in the fragment                      | Ticket stubs / QR                                           |
 | Organiser owner / admin   | http://localhost:3000/signin or `/signup`         | magic link → `/auth/verify#token=`             | `/organiser` (or `/organiser/setup` if new)                 |
 | Finance                   | same `/signin` after an owner adds them           | same organiser cookie                          | `/organiser` (no create-event; money screens not built yet) |
-| Door staff                | same `/signin` after an owner/admin adds them     | same organiser cookie                          | `/organiser` today (wrong home — door UI is Sprint 3)       |
-| Door scanner app          | http://localhost:3002                             | none yet                                       | Stub heading only                                           |
+| Door staff                | `/invite#token=` then `/signin`, or seeded member | same organiser cookie                          | `/door` when `FEATURE_DOOR_CHECK_IN=true`                   |
+| Door scanner app          | http://localhost:3002                             | —                                              | Points to web `/door` (session is on the web origin)        |
 | Platform admin            | —                                                 | —                                              | Not built (Sprint 7 design)                                 |
 
 Test emails never leave your machine: open [Mailpit](http://localhost:8025).
@@ -27,16 +27,18 @@ Test emails never leave your machine: open [Mailpit](http://localhost:8025).
 Unset means **off** (404 or “coming soon”). Set these in `apps/web/.env.local` (and matching api
 env where noted) when you want the full guest → ticket journey:
 
-| Flag                            | App             | Turns on                                            |
-| ------------------------------- | --------------- | --------------------------------------------------- |
-| `FEATURE_EVENT_WIZARD=true`     | web             | Create-event wizard and event lists on `/organiser` |
-| `FEATURE_BOOKING=true`          | web             | “Get tickets” → `/e/{slug}/tickets`                 |
-| `FEATURE_TICKETS=true`          | web             | `/tickets/{orderId}` confirmation and QR screen     |
-| `FEATURE_ATTENDEE_TICKETS=true` | web **and** api | `/my-tickets` portal and attendee magic links       |
+| Flag                            | App              | Turns on                                            |
+| ------------------------------- | ---------------- | --------------------------------------------------- |
+| `FEATURE_EVENT_WIZARD=true`     | web              | Create-event wizard and event lists on `/organiser` |
+| `FEATURE_BOOKING=true`          | web              | “Get tickets” → `/e/{slug}/tickets`                 |
+| `FEATURE_TICKETS=true`          | web              | `/tickets/{orderId}` confirmation and QR screen     |
+| `FEATURE_ATTENDEE_TICKETS=true` | web **and** api  | `/my-tickets` portal and attendee magic links       |
+| `FEATURE_DOOR_CHECK_IN=true`    | web              | `/invite`, `/door`, organiser Check-in invite       |
+| `FEATURE_MEMBER_INVITES=true`   | api (+ web hint) | Pending invites that must be accepted (SEC-7)       |
+| `FEATURE_CHECK_IN=true`         | api              | Online QR scan `POST …/check-ins`                   |
 
-Docker Compose only forwards `FEATURE_EVENT_WIZARD` to the web container by default. For Compose
-demos, put the flags in a root `.env` and extend the compose `web` / `api` environment, or run web
-and api from source with `.env.local` / `apps/api/.env`.
+Compose forwards these from a root `.env` when set. Or run web/api from source with `.env.local` /
+`apps/api/.env`.
 
 ## Guest
 
@@ -71,9 +73,9 @@ session cannot open My tickets as an attendee, and the reverse is also true
    `basics` / `tickets` / `details` / `review` → publish → public `/e/{slug}`.
 5. Header: **View site** → `/`, **Sign out** → `/signin`.
 
-**Admin** is the same home and wizard. An owner (or admin, for `admin` / `door_staff` only) adds
-them with `POST /api/organisations/:id/members` — see [seeding roles](#seed-local-roles) below.
-There is no members UI yet (invite UI is S3-1 / SEC-7).
+**Admin** is the same home and wizard. With door check-in on, live event cards open **Check-in** to
+invite staff. You can also use `POST /api/organisations/:id/members` — see
+[seeding roles](#seed-local-roles).
 
 ## Finance
 
@@ -82,19 +84,21 @@ Same sign-in as organisers. Role is `finance`.
 - May later see money, payouts and exports (`viewMoney`, `managePayouts`, `exportData`). Those
   screens are not built (Sprints 4–7).
 - Cannot create events. The organiser home says so; wizard URLs return 404.
-- Can eventually scan tickets (`scanTickets`); door UI is not ready.
+- Can scan tickets when door check-in is on (`/door`).
 
 ## Door staff
 
-Same sign-in as organisers. Role is `door_staff`.
+Same organiser cookie, role `door_staff`. Design: invite → pick → ready → scan
+([handoff-s3](../../project/design/handoff-s3.md)). They must not see organiser nav, sales or money.
 
-- Design: only door invite → event/door pick → scanner ([handoff-s3](../../project/design/handoff-s3.md)).
-  They must not see organiser nav, sales or money.
-- **Today:** after magic link they still land on `/organiser`. The home explains they are door
-  staff and points at the scanner stub. They cannot create events.
-- Scanner app: `pnpm --filter @onetickets/scanner dev` → http://localhost:3002 (stub until S3-2 /
-  S3-1 land). Not started by Docker Compose.
-- Full door sign-in and event pick is **S3-1**, blocked on SEC-7 member-invite acceptance.
+With flags on (`FEATURE_DOOR_CHECK_IN`, api `FEATURE_MEMBER_INVITES`, api `FEATURE_CHECK_IN`):
+
+1. Owner/admin opens a live event → **Check-in** → invites by email (default Door staff).
+2. Invitee opens `/invite#token=` from Mailpit → Accept (or Email me a sign-in link first).
+3. Lands on `/door`: pick event + door name → **Start scanning** → `/door/scan`.
+4. Signing in as door staff from `/signin` also redirects `/organiser` → `/door`.
+
+Offline download pack is **S3-3**. Camera continuous scan still uses token paste until that ships.
 
 ## Platform admin
 
@@ -133,18 +137,21 @@ owner path for local finance members, or complete MFA first.
 
 ## Route inventory (web)
 
-| Path                                 | Flag / gate                | Audience                                           |
-| ------------------------------------ | -------------------------- | -------------------------------------------------- |
-| `/`                                  | —                          | Guest                                              |
-| `/e/{slug}`                          | —                          | Guest                                              |
-| `/e/{slug}/tickets`                  | `FEATURE_BOOKING`          | Guest                                              |
-| `/tickets/{orderId}`                 | `FEATURE_TICKETS`          | Ticket holder                                      |
-| `/my-tickets`, `/my-tickets/verify`  | `FEATURE_ATTENDEE_TICKETS` | Attendee                                           |
-| `/signup`, `/signin`, `/auth/verify` | —                          | Organiser (any role after invite)                  |
-| `/organiser/setup`                   | signed in, no org          | New organiser                                      |
-| `/organiser`                         | signed in + org            | All membership roles (interim home for door staff) |
-| `/organiser/events/new…`             | wizard + `manageEvents`    | Owner, admin                                       |
-| Scanner `:3002`                      | separate app               | Door staff (stub)                                  |
+| Path                                 | Flag / gate                               | Audience                                                            |
+| ------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------- |
+| `/`                                  | —                                         | Guest                                                               |
+| `/e/{slug}`                          | —                                         | Guest                                                               |
+| `/e/{slug}/tickets`                  | `FEATURE_BOOKING`                         | Guest                                                               |
+| `/tickets/{orderId}`                 | `FEATURE_TICKETS`                         | Ticket holder                                                       |
+| `/my-tickets`, `/my-tickets/verify`  | `FEATURE_ATTENDEE_TICKETS`                | Attendee                                                            |
+| `/signup`, `/signin`, `/auth/verify` | —                                         | Organiser (any role after invite)                                   |
+| `/organiser/setup`                   | signed in, no org                         | New organiser                                                       |
+| `/organiser`                         | signed in + org                           | Owner, admin, finance (door staff redirect to `/door` when flag on) |
+| `/organiser/events/new…`             | wizard + `manageEvents`                   | Owner, admin                                                        |
+| `/organiser/events/:id/check-in`     | `FEATURE_DOOR_CHECK_IN` + `manageMembers` | Owner, admin invite tab                                             |
+| `/invite`                            | `FEATURE_DOOR_CHECK_IN`                   | Invitee (SEC-7 token in fragment)                                   |
+| `/door`, `/door/scan`                | `FEATURE_DOOR_CHECK_IN` + `scanTickets`   | Door staff / scanning roles                                         |
+| Scanner `:3002`                      | separate app                              | Redirects to web `/door`                                            |
 
 ## Related docs
 

@@ -1,0 +1,88 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #14351f;
+  color: #f4f4f7;
+  font-size: 0.85rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9fe870;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #1e1e26;
+  border: 1px solid #2a2a33;
+}
+
+.panel label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #b9b9c6;
+}
+
+.panel textarea {
+  min-height: 120px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #7a7a88;
+  background: #0f0f14;
+  color: #f4f4f7;
+  font: inherit;
+  resize: vertical;
+}
+
+.result {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  text-align: center;
+  color-scheme: dark;
+}
+
+.result h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.resultName {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.resultIcon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.admit {
+  background: #9fe870;
+  color: #0f0f14;
+}
+
+.already_in {
+  background: #f5c542;
+  color: #0f0f14;
+}
+
+.invalid {
+  background: #e24b4b;
+  color: #ffffff;
+}

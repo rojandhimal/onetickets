@@ -35,7 +35,7 @@ export function pickView(
   return counts.upcoming === 0 && counts.drafts > 0 ? 'drafts' : 'upcoming';
 }
 
-export function eventCard(event: EventDraftDto): EventCard {
+export function eventCard(event: EventDraftDto, opts?: { doorCheckIn?: boolean }): EventCard {
   const live = event.status === 'published';
   const capacity = event.ticketTypes.reduce((n, t) => n + t.capacity, 0);
   const sold = event.ticketTypes.reduce((n, t) => n + t.sold, 0);
@@ -46,8 +46,10 @@ export function eventCard(event: EventDraftDto): EventCard {
     status: live ? 'live' : 'draft',
     sold: live ? { sold, capacity } : null,
     action:
-      live && event.slug
-        ? { label: 'Open event page', href: `/e/${event.slug}` }
-        : { label: 'Finish setting up', href: stepHref(event.lastStep, event.id) },
+      live && opts?.doorCheckIn
+        ? { label: 'Check-in', href: `/organiser/events/${event.id}/check-in` }
+        : live && event.slug
+          ? { label: 'Open event page', href: `/e/${event.slug}` }
+          : { label: 'Finish setting up', href: stepHref(event.lastStep, event.id) },
   };
 }

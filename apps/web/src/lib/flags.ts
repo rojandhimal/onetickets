@@ -35,6 +35,19 @@ export function isAttendeeTicketsEnabled(): boolean {
   return process.env.FEATURE_ATTENDEE_TICKETS === 'true';
 }
 
+/**
+ * S3-1 door staff flows on the web app (`/invite`, `/door`, organiser check-in invite).
+ * Pair with the api's FEATURE_MEMBER_INVITES (invite accept) and FEATURE_CHECK_IN (scan).
+ */
+export function isDoorCheckInEnabled(): boolean {
+  return process.env.FEATURE_DOOR_CHECK_IN === 'true';
+}
+
+/** SEC-7 pending invites UI (organiser invite form). Must match the api flag. */
+export function isMemberInvitesEnabled(): boolean {
+  return process.env.FEATURE_MEMBER_INVITES === 'true';
+}
+
 /** Pages that carry the Turnstile widget (SEC-10). Only these get Cloudflare in their CSP. */
 export const TURNSTILE_PATHS: readonly string[] = ['/signin', '/signup'];
 

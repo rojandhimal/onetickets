@@ -1,0 +1,206 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #0f0f14;
+  color: #f4f4f7;
+  color-scheme: dark;
+}
+
+.page :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #0f0f14;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #1e1e26;
+  border-bottom: 1px solid #2a2a33;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.org {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #b9b9c6;
+}
+
+.signOut {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #f4f4f7;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.main {
+  flex: 1;
+  padding: 20px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
+.hint {
+  margin: 0;
+  color: #b9b9c6;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.legend {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #b9b9c6;
+}
+
+.radioCard {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 56px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #7a7a88;
+  background: #1e1e26;
+  cursor: pointer;
+}
+
+.radioCard[data-selected='true'] {
+  border-color: #f4f4f7;
+  background: #2a2a33;
+}
+
+.radioCard input {
+  margin-top: 4px;
+}
+
+.cardTitle {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.cardMeta {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: #b9b9c6;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #7a7a88;
+  background: #1e1e26;
+  color: #f4f4f7;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: #f4f4f7;
+  background: #2a2a33;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #b9b9c6;
+}
+
+.field input {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #7a7a88;
+  background: #1e1e26;
+  color: #f4f4f7;
+  font: inherit;
+}
+
+.primary {
+  min-height: 52px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f4f7;
+  color: #0f0f14;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.empty {
+  padding: 16px;
+  border-radius: 12px;
+  background: #1e1e26;
+  color: #b9b9c6;
+}
+
+.readyCard {
+  padding: 16px;
+  border-radius: 12px;
+  background: #1e1e26;
+  border: 1px solid #2a2a33;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.readyCard strong {
+  font-size: 1.05rem;
+}

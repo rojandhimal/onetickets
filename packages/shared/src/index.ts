@@ -137,7 +137,12 @@ export type {
   AttendeeOrdersDto,
 } from './api/attendee.js';
 
-export { CHECK_IN_INVALID_REASONS, CHECK_IN_RESULTS, checkInScanBody } from './api/check-in.js';
+export {
+  CHECK_IN_INVALID_REASONS,
+  CHECK_IN_RESULTS,
+  DOOR_NAME_PRESETS,
+  checkInScanBody,
+} from './api/check-in.js';
 export type {
   CheckInAdmitDto,
   CheckInAlreadyInDto,
@@ -147,4 +152,7 @@ export type {
   CheckInResultKind,
   CheckInScanBody,
   CheckInScanDto,
+  DoorEventDto,
+  DoorEventListDto,
+  DoorNamePreset,
 } from './api/check-in.js';

@@ -93,6 +93,13 @@ describe('organiser home', () => {
     expect(screen.queryByRole('link', { name: /Workshop/ })).not.toBeInTheDocument();
   });
 
+  it('sends door staff to /door when FEATURE_DOOR_CHECK_IN is on', async () => {
+    vi.stubEnv('FEATURE_DOOR_CHECK_IN', 'true');
+    const door = { id: 'org_42', name: 'The Print Shed', role: 'door_staff' as const };
+    getSession.mockResolvedValue({ ...session, organisation: door, organisations: [door] });
+    await expect(OrganiserHomePage({})).rejects.toThrow('redirect:/door');
+  });
+
   describe('with events', () => {
     const live = draftEvent({
       id: 'evt_live',
