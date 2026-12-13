@@ -13,6 +13,29 @@ export const checkInScanBody = z.object({
 });
 export type CheckInScanBody = z.infer<typeof checkInScanBody>;
 
+/** Check in from the name-search fallback (S3-4). Same result shape as a QR scan. */
+export const checkInByNameBody = z.object({
+  ticketId: z.string().uuid(),
+  doorName: z.string().trim().min(1).max(64),
+  clientCheckInId: z.string().uuid().optional(),
+});
+export type CheckInByNameBody = z.infer<typeof checkInByNameBody>;
+
+/** One guest row from name search (S3-4). Email is masked for the door screen. */
+export interface CheckInGuestDto {
+  ticketId: string;
+  holderName: string;
+  ticketTypeName: string;
+  /** e.g. j•••@example.com */
+  maskedEmail: string;
+  checkedInAt: string | null;
+  checkedInDoorName: string | null;
+}
+
+export interface CheckInGuestListDto {
+  items: CheckInGuestDto[];
+}
+
 export const CHECK_IN_RESULTS = ['admit', 'already_in', 'invalid'] as const;
 export type CheckInResultKind = (typeof CHECK_IN_RESULTS)[number];
 

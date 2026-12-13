@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-4 name search)
+
+**Done**
+
+- S3-4: `GET …/check-ins/guests?q=` (masked email) and `POST …/by-name` (`source=name_search`).
+- Door scanner: Find guest by name panel with Check in / amber In; same result UX as QR.
+
+**Next**
+
+- Draft PR stacked on #111. Then S3-3 offline pack.
+
+**Blocked**
+
+- Offline name search waits on S3-3 download pack.
+
 ## 2026-12-14 (Cursor, S3-5 live check-in count)
 
 **Done**

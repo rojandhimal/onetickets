@@ -2,11 +2,13 @@
 
 Module: `apps/api/src/modules/check-in`. Contracts: `packages/shared/src/api/check-in.ts`.
 
-| Method and path                                     | Access        | Body                     | Success                |
-| --------------------------------------------------- | ------------- | ------------------------ | ---------------------- |
-| `GET /organisations/:id/door/events`                | `scanTickets` | none                     | 200 `DoorEventListDto` |
-| `GET /organisations/:id/events/:eventId/check-ins`  | `scanTickets` | none                     | 200 `CheckInCountDto`  |
-| `POST /organisations/:id/events/:eventId/check-ins` | `scanTickets` | `{ token, doorName, … }` | 200 `CheckInScanDto`   |
+| Method and path                                              | Access        | Body                        | Success                   |
+| ------------------------------------------------------------ | ------------- | --------------------------- | ------------------------- |
+| `GET /organisations/:id/door/events`                         | `scanTickets` | none                        | 200 `DoorEventListDto`    |
+| `GET /organisations/:id/events/:eventId/check-ins`           | `scanTickets` | none                        | 200 `CheckInCountDto`     |
+| `GET /organisations/:id/events/:eventId/check-ins/guests?q=` | `scanTickets` | none                        | 200 `CheckInGuestListDto` |
+| `POST /organisations/:id/events/:eventId/check-ins`          | `scanTickets` | `{ token, doorName, … }`    | 200 `CheckInScanDto`      |
+| `POST /organisations/:id/events/:eventId/check-ins/by-name`  | `scanTickets` | `{ ticketId, doorName, … }` | 200 `CheckInScanDto`      |
 
 `POST` check-in is behind `FEATURE_CHECK_IN=true`. Off returns `invalid` / `feature_off`.
 
@@ -24,6 +26,13 @@ appear. Used by `/door` pick. Venue is a label only (`Suburb · Name` or `Online
 - `conflicts[]` — double-admits after offline sync (empty while only online check-in is live)
 
 The door scanner header and the organiser Check-in tab poll this every 10 seconds.
+
+## Name search (S3-4)
+
+`GET …/check-ins/guests?q=` matches holder name or stub `ref` (min 2 characters). Emails are
+masked (`j•••@example.com`). `POST …/by-name` records a check-in with `source=name_search` and
+returns the same admit / already_in / invalid result as a QR scan. Offline search over a
+downloaded pack lands with S3-3; until then this hits the live API.
 
 ## Web UI
 

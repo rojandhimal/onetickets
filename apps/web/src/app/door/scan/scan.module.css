@@ -32,15 +32,70 @@
   color: #b9b9c6;
 }
 
-.panel textarea {
-  min-height: 120px;
+.panel textarea,
+.panel input {
+  min-height: 48px;
   padding: 12px;
   border-radius: 12px;
   border: 1px solid #7a7a88;
   background: #0f0f14;
   color: #f4f4f7;
   font: inherit;
+}
+
+.panel textarea {
+  min-height: 120px;
   resize: vertical;
+}
+
+.searchHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.searchTitle {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.guestList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guestRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #0f0f14;
+  border: 1px solid #2a2a33;
+}
+
+.guestRow .primary {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  background: #9fe870;
+  color: #0f0f14;
+}
+
+.inBadge {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f5c542;
+  color: #0f0f14;
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .result {

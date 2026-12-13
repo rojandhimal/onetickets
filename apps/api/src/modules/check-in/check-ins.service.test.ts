@@ -18,6 +18,28 @@ function token(overrides: { eventId?: string; ticketId?: string; keyId?: string 
   return encodeTicketToken(payload, signature);
 }
 
+describe('CheckInsService.searchGuests', () => {
+  it('returns an empty list for a short query without hitting the database', async () => {
+    const service = new CheckInsService({} as never, {} as never);
+    await expect(service.searchGuests(ORG_ID, EVENT_ID, USER_ID, 'a')).resolves.toEqual({
+      items: [],
+    });
+  });
+});
+
+describe('CheckInsService.checkInByName', () => {
+  it('returns feature_off when FEATURE_CHECK_IN is unset', async () => {
+    vi.stubEnv('FEATURE_CHECK_IN', undefined);
+    const service = new CheckInsService({} as never, {} as never);
+    await expect(
+      service.checkInByName(ORG_ID, EVENT_ID, USER_ID, {
+        ticketId: TICKET_ID,
+        doorName: 'Main door',
+      }),
+    ).resolves.toEqual({ result: 'invalid', reason: 'feature_off' });
+  });
+});
+
 describe('CheckInsService.count', () => {
   it('includes door stats and empty conflicts', async () => {
     const lastAt = new Date(Date.now() - 10 * 60_000);

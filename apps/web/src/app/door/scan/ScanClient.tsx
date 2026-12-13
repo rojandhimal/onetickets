@@ -3,6 +3,7 @@
 import type { CheckInCountDto, CheckInScanDto } from '@onetickets/shared';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import styles from '../door.module.css';
+import { NameSearch } from './NameSearch';
 import scanStyles from './scan.module.css';
 
 function resultTitle(result: CheckInScanDto): string {
@@ -88,7 +89,22 @@ export function ScanClient({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckInScanDto | null>(null);
   const [count, setCount] = useState<CheckInCountDto | null>(null);
+  const [nameSearch, setNameSearch] = useState(false);
   const nextGuestRef = useRef<HTMLButtonElement>(null);
+
+  function applyResult(body: CheckInScanDto) {
+    setResult(body);
+    setNameSearch(false);
+    playTone(body.result);
+    vibrateFor(body.result);
+    void refreshCount();
+    if (body.result === 'admit') {
+      window.setTimeout(() => {
+        setResult(null);
+        setToken('');
+      }, 1500);
+    }
+  }
 
   const refreshCount = useCallback(async () => {
     try {
@@ -130,17 +146,7 @@ export function ScanClient({
         setError(`Scan failed (${response.status}). Check you are still signed in.`);
         return;
       }
-      const body = (await response.json()) as CheckInScanDto;
-      setResult(body);
-      playTone(body.result);
-      vibrateFor(body.result);
-      void refreshCount();
-      if (body.result === 'admit') {
-        window.setTimeout(() => {
-          setResult(null);
-          setToken('');
-        }, 1500);
-      }
+      applyResult((await response.json()) as CheckInScanDto);
     } catch {
       setError('Could not reach the API. Check you are online, then try again.');
     } finally {
@@ -215,26 +221,39 @@ export function ScanClient({
           {eventName} · {doorName}. Point at the ticket&apos;s QR code. Until the camera lands,
           paste a ticket token to test online check-in.
         </p>
-        <form className={scanStyles.panel} onSubmit={(e) => void onScan(e)}>
-          <label htmlFor="token">Ticket token</label>
-          <textarea
-            id="token"
-            name="token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            required
-            spellCheck={false}
-            placeholder="Paste the QR token from a ticket"
+        {nameSearch ? (
+          <NameSearch
+            organisationId={organisationId}
+            eventId={eventId}
+            doorName={doorName}
+            onResult={applyResult}
+            onClose={() => setNameSearch(false)}
           />
-          {error ? (
-            <p className={styles.hint} role="alert">
-              {error}
-            </p>
-          ) : null}
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {busy ? 'Checking…' : 'Check in'}
-          </button>
-        </form>
+        ) : (
+          <form className={scanStyles.panel} onSubmit={(e) => void onScan(e)}>
+            <label htmlFor="token">Ticket token</label>
+            <textarea
+              id="token"
+              name="token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              required
+              spellCheck={false}
+              placeholder="Paste the QR token from a ticket"
+            />
+            {error ? (
+              <p className={styles.hint} role="alert">
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" className={styles.primary} disabled={busy}>
+              {busy ? 'Checking…' : 'Check in'}
+            </button>
+            <button type="button" className={styles.signOut} onClick={() => setNameSearch(true)}>
+              Find guest by name
+            </button>
+          </form>
+        )}
         <a href="/door" className={styles.signOut}>
           Change event or door
         </a>

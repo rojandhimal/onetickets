@@ -1,7 +1,20 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  checkInByNameBody,
   checkInScanBody,
+  type CheckInByNameBody,
   type CheckInCountDto,
+  type CheckInGuestListDto,
   type CheckInScanBody,
   type CheckInScanDto,
 } from '@onetickets/shared';
@@ -14,8 +27,8 @@ import {
 import { CheckInsService } from './check-ins.service.js';
 
 /**
- * Door check-in (S3-2 / S3-5 count). Owners, admins, finance and door_staff
- * (`scanTickets`). Behind FEATURE_CHECK_IN for scans.
+ * Door check-in (S3-2 / S3-4 name / S3-5 count). Owners, admins, finance and door_staff
+ * (`scanTickets`). Behind FEATURE_CHECK_IN for scans and name check-in.
  */
 @Controller('organisations/:organisationId/events/:eventId/check-ins')
 export class CheckInsController {
@@ -31,6 +44,17 @@ export class CheckInsController {
     return this.checkIns.count(organisation.id, eventId, request.auth!.userId);
   }
 
+  @Get('guests')
+  @OrganisationAccess('scanTickets')
+  async guests(
+    @Req() request: AppRequest,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Query('q') q?: string,
+  ): Promise<CheckInGuestListDto> {
+    const organisation = request.organisation as OrganisationContext;
+    return this.checkIns.searchGuests(organisation.id, eventId, request.auth!.userId, q ?? '');
+  }
+
   @Post()
   @HttpCode(200)
   @OrganisationAccess('scanTickets')
@@ -41,5 +65,17 @@ export class CheckInsController {
   ): Promise<CheckInScanDto> {
     const organisation = request.organisation as OrganisationContext;
     return this.checkIns.scan(organisation.id, eventId, request.auth!.userId, body);
+  }
+
+  @Post('by-name')
+  @HttpCode(200)
+  @OrganisationAccess('scanTickets')
+  async byName(
+    @Req() request: AppRequest,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body(new ZodBody(checkInByNameBody)) body: CheckInByNameBody,
+  ): Promise<CheckInScanDto> {
+    const organisation = request.organisation as OrganisationContext;
+    return this.checkIns.checkInByName(organisation.id, eventId, request.auth!.userId, body);
   }
 }
