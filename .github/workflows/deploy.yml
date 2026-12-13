@@ -1,11 +1,12 @@
 name: Deploy
 
-# After CI passes on main: build one image per app, deploy it to staging, then
-# promote the same images to production once someone approves the
-# `production` environment. Migrations run before each rollout.
+# After CI passes on main: check AWS deploy config, then (when ready) build one
+# image per app, deploy it to staging, and promote the same images to production
+# once someone approves the `production` environment. Migrations run before each
+# rollout.
 #
-# Off until the AWS accounts exist: set the repository variable
-# DEPLOY_ENABLED=true and each environment's AWS_DEPLOY_ROLE_ARN
+# If AWS config is missing, the workflow posts a warning and skips deploy
+# (green). Fill `.env.aws.example` → GitHub variables when accounts exist
 # (see infra/README.md).
 
 on:
@@ -29,18 +30,60 @@ env:
   APPS: api web
 
 jobs:
-  staging:
-    name: Build and deploy to staging
+  check-aws:
+    name: Check AWS deploy config
     # Only pushes to this repository's main, never a CI run from a pull request
     # (a fork's branch can also be called main), and manual runs only from main.
     if: >-
-      vars.DEPLOY_ENABLED == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-        (github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.event == 'push' &&
-         github.event.workflow_run.head_repository.full_name == github.repository)
-      )
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: |
+            infra/scripts
+            .env.aws.example
+
+      - name: Check for AWS deploy readiness
+        id: gate
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          # Repository-level role ARN is optional; staging job re-checks the
+          # environment-scoped value before assuming the role.
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+        run: |
+          chmod +x infra/scripts/check-aws-env.sh
+          # Soft mode: missing config → warning + READY=false, exit 0.
+          set +e
+          out="$(infra/scripts/check-aws-env.sh --soft)"
+          status=$?
+          set -e
+          printf '%s\n' "$out"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::check-aws-env.sh failed unexpectedly (exit $status)"
+            exit "$status"
+          fi
+          ready="$(printf '%s\n' "$out" | awk -F= '/^READY=/{print $2}' | tail -1)"
+          if [ "$ready" != "true" ]; then
+            echo "::warning title=AWS deploy skipped::AWS deploy config is not ready. Set repository variable DEPLOY_ENABLED=true and staging/production environment variables from .env.aws.example (AWS_DEPLOY_ROLE_ARN, APP_URL, …). Deploy bypassed until AWS keys/accounts are configured."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "AWS deploy config looks ready (DEPLOY_ENABLED=true)."
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  staging:
+    name: Build and deploy to staging
+    needs: check-aws
+    if: needs.check-aws.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -57,6 +100,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Confirm staging AWS role
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -z "$AWS_DEPLOY_ROLE_ARN" ]; then
+            echo "::error title=Missing AWS_DEPLOY_ROLE_ARN::Set AWS_DEPLOY_ROLE_ARN on the staging GitHub environment (terraform output deploy_role_arn). See .env.aws.example."
+            exit 1
+          fi
+          echo "Using deploy role $AWS_DEPLOY_ROLE_ARN"
 
       - name: Work out what to build
         id: meta
@@ -124,6 +177,21 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           sparse-checkout: infra/scripts
+
+      - name: Confirm production AWS role
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          STAGING_ACCOUNT_ID: ${{ vars.STAGING_ACCOUNT_ID }}
+        run: |
+          missing=()
+          [ -n "$AWS_DEPLOY_ROLE_ARN" ] || missing+=("AWS_DEPLOY_ROLE_ARN")
+          [ -n "$AWS_ACCOUNT_ID" ] || missing+=("AWS_ACCOUNT_ID")
+          [ -n "$STAGING_ACCOUNT_ID" ] || missing+=("STAGING_ACCOUNT_ID")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error title=Missing production AWS config::Set on the production GitHub environment: ${missing[*]}. See .env.aws.example."
+            exit 1
+          fi
 
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:

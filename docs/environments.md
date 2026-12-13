@@ -18,8 +18,14 @@ The Sprint 0 demo (an organiser signs up and lands on an empty organiser home) r
 
 ## CI
 
-The Deploy, Infra and Staging power workflows exist but do nothing until AWS is set up: deploys
-stay off until the repository variable `DEPLOY_ENABLED` is `true`.
+The Deploy, Infra and Staging power workflows exist but stay inert until AWS is set up. After CI
+passes on `main`, Deploy always runs a **Check AWS deploy config** job: if
+`DEPLOY_ENABLED` is not `true` (or the matching environment variables from
+[`.env.aws.example`](../.env.aws.example) are missing), it posts a warning and
+**skips** the rollout without failing the workflow. Set `DEPLOY_ENABLED=true` and
+the staging/production environment variables when the AWS accounts exist. Locally,
+`infra/scripts/auto-deploy.sh` does the same check against a gitignored `.env.aws`
+file.
 
 Two workflows run on every pull request and on pushes to `main`:
 

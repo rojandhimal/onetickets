@@ -2,7 +2,7 @@
 
 Terraform for OneTickets on AWS, in Sydney (`ap-southeast-2`).
 
-**Status: later.** For now OneTickets runs on the owner's computer with `docker compose up` (see [docs/local-development.md](../docs/local-development.md)). Nothing here has been applied, and none of it needs an AWS account to merge: CI only runs `terraform fmt` and `validate`, and the Deploy and Staging power workflows do nothing until the `DEPLOY_ENABLED` repository variable is `true`. Staging and production are set up from this folder when the AWS accounts exist.
+**Status: later.** For now OneTickets runs on the owner's computer with `docker compose up` (see [docs/local-development.md](../docs/local-development.md)). Nothing here has been applied, and none of it needs an AWS account to merge: CI only runs `terraform fmt` and `validate`. The Deploy workflow always checks AWS readiness after CI on `main`: when `DEPLOY_ENABLED` is not set (see [`.env.aws.example`](../.env.aws.example)), it warns and skips the rollout instead of failing. Staging and production are set up from this folder when the AWS accounts exist.
 
 ## Layout
 
@@ -20,6 +20,8 @@ Terraform for OneTickets on AWS, in Sydney (`ap-southeast-2`).
 | `modules/alarms/`             | Email alerts for API 5xx above 1%, API p95 above 300 ms, no healthy tasks, database CPU and storage, and the sign-in email cap being reached.                                                                 |
 | `modules/schedule/`           | Staging's out-of-hours schedule: stops the database and scales the services to zero overnight and at weekends.                                                                                                |
 | `scripts/deploy.sh`           | Runs migrations and `db-roles`, then rolls the services onto new images. Used by `.github/workflows/deploy.yml`.                                                                                              |
+| `scripts/check-aws-env.sh`    | Soft-checks `.env.aws` / deploy variables. Missing config → warning and `READY=false` (exit 0 with `--soft`).                                                                                                 |
+| `scripts/auto-deploy.sh`      | Local helper: calls `check-aws-env.sh`, then `deploy.sh` when ready; otherwise skips with an alert.                                                                                                           |
 | `scripts/power.sh`            | Wakes staging up (or puts it to sleep) outside the schedule. Used by the Staging power workflow and by `deploy.sh` when staging is asleep.                                                                    |
 
 What differs between environments:
