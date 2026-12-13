@@ -49,6 +49,12 @@ describe('attendee privacy headers', () => {
   });
 });
 
+describe('member invite privacy headers (SEC-7)', () => {
+  it.each(['/invite', '/invite/accept'])('sends no referrer from %s', async (path) => {
+    expect((await headersFor(path)).get('Referrer-Policy')).toBe('no-referrer');
+  });
+});
+
 describe('cspReportUri', () => {
   it('points CSP reports at the Sentry project from the DSN', () => {
     expect(cspReportUri(new URL('https://abc123@o42.ingest.sentry.io/4507'))).toBe(

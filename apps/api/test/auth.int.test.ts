@@ -151,22 +151,39 @@ describe('sign-in API (S0-3)', () => {
     ]);
   });
 
-  it('signs an invited staff member into the organisation that invited them', async () => {
-    const owner = await signIn(uniqueEmail('owner'), 'Inviting Org');
-    const orgId = owner.session.organisation.id;
-    const staff = uniqueEmail('door');
-    await post(
-      `/organisations/${orgId}/members`,
-      { email: staff, role: 'door_staff' },
-      {
-        cookie: owner.cookie,
-      },
-    ).expect(201);
+  it('adds invited staff to the organisation only after they accept', async () => {
+    process.env.FEATURE_MEMBER_INVITES = 'true';
+    try {
+      const owner = await signIn(uniqueEmail('owner'), 'Inviting Org');
+      const orgId = owner.session.organisation.id;
+      const staff = uniqueEmail('door');
+      const invited = await post(
+        `/organisations/${orgId}/members`,
+        { email: staff, role: 'door_staff' },
+        { cookie: owner.cookie },
+      ).expect(201);
+      expect(invited.body).toMatchObject({ status: 'invited', email: staff, role: 'door_staff' });
 
-    const { session } = await signIn(staff, 'Should Be Ignored');
-    expect(session.organisations).toEqual([
-      { id: orgId, name: 'Inviting Org', role: 'door_staff' },
-    ]);
+      const inviteMail = outbox.lastTo(staff)?.text ?? '';
+      const inviteToken = /\/invite#token=([\w-]+)/.exec(inviteMail)?.[1];
+      expect(inviteToken).toBeTruthy();
+
+      // Sign-in alone must not grant membership before accept (omit organiserName → no new org).
+      const before = await signIn(staff);
+      expect(before.session.organisations).toEqual([]);
+
+      await post('/invites/accept', { token: inviteToken }, { cookie: before.cookie }).expect(200);
+
+      const after = await request(app.getHttpServer())
+        .get('/me')
+        .set({ cookie: before.cookie, origin: WEB })
+        .expect(200);
+      expect(after.body.organisations).toEqual([
+        { id: orgId, name: 'Inviting Org', role: 'door_staff' },
+      ]);
+    } finally {
+      delete process.env.FEATURE_MEMBER_INVITES;
+    }
   });
 
   it('validates input with a field name', async () => {

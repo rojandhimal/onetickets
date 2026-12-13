@@ -12,6 +12,7 @@ import { AuthService } from './auth.service.js';
 import { GoogleOidc, OpenIdGoogleOidc } from './google-oidc.js';
 import { GoogleSignInService } from './google-sign-in.service.js';
 import { MagicLinksRepository } from './magic-links.repository.js';
+import { MemberInvitesRepository } from './member-invites.repository.js';
 import { MembershipsRepository } from './memberships.repository.js';
 import { MfaService } from './mfa.service.js';
 import { OrganisationsController } from './organisations.controller.js';
@@ -34,6 +35,7 @@ import { loadTurnstileSecret, Turnstile } from './turnstile.js';
     { provide: GoogleOidc, useClass: OpenIdGoogleOidc },
     GoogleSignInService,
     MagicLinksRepository,
+    MemberInvitesRepository,
     MembershipsRepository,
     MfaService,
     OrganisationsService,

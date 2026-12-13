@@ -2,6 +2,25 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor), SEC-7 merge prep
+
+- **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite
+  rate limits, `/invite` no-referrer, `ot_app` RLS int test). Resolving conflicts for tegs merge.
+- **Next:** CI green; Security re-review; merge.
+- **Blocked:** nothing.
+
+## 2026-12-13 (Cursor), SEC-7 member invite acceptance
+
+- **Done:** [#107](https://github.com/rojandhimal/onetickets/pull/107). Claimed SEC-7.
+  Pending invites behind `FEATURE_MEMBER_INVITES`: migration `0014_member_invites` (FORCE RLS,
+  soft-cancel, hashed token, `lookup_member_invite`), create/resend + email
+  `/invite#token=…` (rate-limited), `GET /members` returns `status: active|invited`, cancel,
+  preview/accept (session email must match; `ensure_user` only on accept). Updated
+  organisations.int + auth.int invited-staff flows. Seed helpers still insert memberships
+  directly; flag-off keeps legacy direct-add. Docs updated. Addressed Security changes_needed.
+- **Next:** Independent Security re-review, then QA. Frontend wires S3-1 / S6-6 UI later.
+- **Blocked:** Keep flag off for real users until Security passes.
+
 ## 2026-12-13 (Cursor), S3-2 reviews clear
 
 - **Done:** Design follow-up on #104 landed (`4c49d5a`). Security, Design, and QA all passed the online check-in slice.

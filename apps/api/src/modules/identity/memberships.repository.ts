@@ -35,7 +35,7 @@ export class MembershipsRepository {
   }
 
   async members(tx: pg.PoolClient, organisationId: string): Promise<MemberDto[]> {
-    const { rows } = await tx.query<MemberDto>(
+    const { rows } = await tx.query<Omit<MemberDto, 'status'>>(
       `select u.id as "userId", u.email, m.role, to_char(m.created_at at time zone 'UTC',
               'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "joinedAt"
          from identity.memberships m
@@ -44,7 +44,7 @@ export class MembershipsRepository {
         order by m.created_at`,
       [organisationId],
     );
-    return rows;
+    return rows.map((row) => ({ status: 'active' as const, ...row }));
   }
 
   /** Adds a member, creating their user if needed. Returns null if they are already a member. */
@@ -66,7 +66,7 @@ export class MembershipsRepository {
       [organisationId, userId, role],
     );
     if (!rows[0]) return null;
-    return { userId, email, role, joinedAt: rows[0].joinedAt };
+    return { status: 'active', userId, email, role, joinedAt: rows[0].joinedAt };
   }
 
   /** Records a change in the organisation's audit log (insert-only). */

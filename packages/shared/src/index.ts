@@ -5,13 +5,22 @@ export { formatAud } from './money.js';
 export type { Cents } from './money.js';
 export { can, canGrant, MFA_REQUIRED, OWNER_ONLY_GRANTS, PERMISSIONS, ROLES } from './roles.js';
 export type { Permission, Role } from './roles.js';
-export { addMemberRequest, createOrganisationRequest, roleSchema } from './api/organisations.js';
+export {
+  acceptInviteRequest,
+  addMemberRequest,
+  createOrganisationRequest,
+  roleSchema,
+} from './api/organisations.js';
 export type {
+  AcceptInviteRequest,
   AddMemberRequest,
   ApiErrorBody,
   CreateOrganisationRequest,
+  InvitePreviewDto,
   MemberDto,
   OrganisationDto,
+  OrganisationMemberDto,
+  PendingInviteDto,
 } from './api/organisations.js';
 export { magicLinkRequest, magicLinkVerify, mfaCode, organiserNameSchema } from './api/auth.js';
 export type {
