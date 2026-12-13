@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
       { source: '/tickets/:path*', headers: verifyPageHeaders },
       // SEC-4 reserves the attendee link landing path before the portal is enabled.
       { source: '/my-tickets/:path*', headers: verifyPageHeaders },
+      // SEC-7 reserves the member-invite fragment landing path before the accept UI ships.
+      { source: '/invite', headers: verifyPageHeaders },
+      { source: '/invite/:path*', headers: verifyPageHeaders },
     ];
   },
   async rewrites() {

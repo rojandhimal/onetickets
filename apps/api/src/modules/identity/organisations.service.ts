@@ -252,11 +252,12 @@ export class OrganisationsService {
     role: Role,
     ip: string,
   ): Promise<PendingInviteDto> {
+    // Per-email, per-IP and per-organisation before mail, then the shared SES hourly cap.
     await this.limiter.hit(
       { key: rateKey('invite:email', email), max: 5, windowMs: FIFTEEN_MINUTES },
       { key: rateKey('invite:ip', ip), max: 30, windowMs: FIFTEEN_MINUTES },
+      { key: rateKey('invite:org', organisationId), max: 30, windowMs: FIFTEEN_MINUTES },
     );
-    // Share the global sign-in mail budget so invite floods cannot burn SES separately.
     await this.limiter.hit({
       key: 'link:global',
       max: this.config.magicLinkHourlyCap,

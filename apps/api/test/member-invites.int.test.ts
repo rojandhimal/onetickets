@@ -10,12 +10,14 @@ import { AppModule } from '../src/app.module.js';
 import { configureTrustProxy } from '../src/http.js';
 import { type AppRequest } from '../src/modules/identity/index.js';
 import { Mailer, OutboxMailer } from '../src/modules/notifications/index.js';
-import { seedUser, uniqueEmail, withOwner } from './db.js';
+import { appDatabaseUrl, seedUser, uniqueEmail, withOwner } from './db.js';
+import pg from 'pg';
 
 describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
   let app: INestApplication;
   let outbox: OutboxMailer;
   let owner: string;
+  let appPool: pg.Pool;
 
   const clientIp = () =>
     `2001:db8::${randomInt(1, 0xffff).toString(16)}:${randomInt(1, 0xffff).toString(16)}`;
@@ -62,6 +64,7 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     });
     await app.init();
     outbox = app.get(Mailer) as OutboxMailer;
+    appPool = new pg.Pool({ connectionString: appDatabaseUrl() });
     owner = await seedUser(uniqueEmail('owner'));
   });
 
@@ -71,8 +74,27 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
 
   afterAll(async () => {
     delete process.env.FEATURE_MEMBER_INVITES;
+    await appPool.end();
     await app.close();
   });
+
+  async function asAppTenant<T>(
+    scope: { organisationId: string; userId?: string },
+    work: (client: pg.PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const client = await appPool.connect();
+    try {
+      await client.query('begin');
+      await client.query(
+        "select set_config('app.organisation_id', $1, true), set_config('app.user_id', $2, true)",
+        [scope.organisationId, scope.userId ?? ''],
+      );
+      return await work(client);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+  }
 
   it('creates a pending invite on GET members, then membership only after accept', async () => {
     const { body: org } = await as(owner)
@@ -186,7 +208,7 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
     expect(preview.body.code).toBe('invite_cancelled');
   });
 
-  it('keeps invites inside the organisation under RLS', async () => {
+  it('hides and refuses other organisations invites as ot_app under FORCE RLS', async () => {
     const { body: orgA } = await as(owner).post('/organisations', { name: 'Org A' }).expect(201);
     const email = uniqueEmail('rls');
     const { body: invite } = await as(owner, { mfa: true })
@@ -199,15 +221,72 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
       .expect(201);
 
     await as(otherOwner).get(`/organisations/${orgA.id}/members`).expect(404);
-    await as(otherOwner).delete(`/organisations/${orgB.id}/invites/${invite.id}`).expect(404);
 
-    const visible = await withOwner(async (client) => {
+    const asOrgA = await asAppTenant({ organisationId: orgA.id, userId: owner }, async (client) => {
       const { rows } = await client.query('select id from identity.member_invites where id = $1', [
         invite.id,
       ]);
       return rows;
     });
-    expect(visible).toHaveLength(1);
+    expect(asOrgA).toEqual([{ id: invite.id }]);
+
+    const asOrgB = await asAppTenant(
+      { organisationId: orgB.id, userId: otherOwner },
+      async (client) => {
+        const selected = await client.query(
+          'select id from identity.member_invites where id = $1',
+          [invite.id],
+        );
+        const updated = await client.query(
+          `update identity.member_invites set cancelled_at = now()
+            where id = $1 returning id`,
+          [invite.id],
+        );
+        return { selected: selected.rows, updated: updated.rows };
+      },
+    );
+    expect(asOrgB).toEqual({ selected: [], updated: [] });
+
+    // Soft-cancel through the wrong org's API path still 404s; row stays live for org A.
+    await as(otherOwner).delete(`/organisations/${orgB.id}/invites/${invite.id}`).expect(404);
+    const stillLive = await asAppTenant(
+      { organisationId: orgA.id, userId: owner },
+      async (client) => {
+        const { rows } = await client.query(
+          `select id from identity.member_invites
+          where id = $1 and cancelled_at is null and accepted_at is null`,
+          [invite.id],
+        );
+        return rows;
+      },
+    );
+    expect(stillLive).toEqual([{ id: invite.id }]);
+  });
+
+  it('rate-limits invite emails per address', async () => {
+    const { body: org } = await as(owner).post('/organisations', { name: 'Rate' }).expect(201);
+    const email = uniqueEmail('spam');
+    // Same client IP so per-email is what trips first (max 5 / 15 minutes).
+    const headers = {
+      'x-test-user': owner,
+      'x-test-mfa': 'true',
+      origin: 'http://localhost:3000',
+      'x-forwarded-for': clientIp(),
+    };
+    const server = app.getHttpServer();
+    for (let i = 0; i < 5; i++) {
+      await request(server)
+        .post(`/organisations/${org.id}/members`)
+        .set(headers)
+        .send({ email, role: 'door_staff' })
+        .expect(201);
+    }
+    const limited = await request(server)
+      .post(`/organisations/${org.id}/members`)
+      .set(headers)
+      .send({ email, role: 'door_staff' })
+      .expect(429);
+    expect(limited.body.code).toBe('rate_limited');
   });
 
   it('still requires MFA to invite owner or finance', async () => {
