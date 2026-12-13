@@ -204,3 +204,42 @@
 .readyCard strong {
   font-size: 1.05rem;
 }
+
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: #2a2a33;
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: #9fe870;
+  border-radius: inherit;
+}
+
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #b9b9c6;
+  font-size: 0.95rem;
+}
+
+.checklist li::before {
+  content: '○ ';
+  color: #7a7a88;
+}
+
+.checklist li[data-done='true'] {
+  color: #f4f4f7;
+}
+
+.checklist li[data-done='true']::before {
+  content: '✓ ';
+  color: #9fe870;
+}

@@ -9,11 +9,32 @@
   font-size: 0.85rem;
 }
 
+.badge[data-offline='true'] {
+  background: #3d2a08;
+}
+
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #9fe870;
+}
+
+.badge[data-offline='true'] .dot {
+  background: #f5c542;
+}
+
+.syncBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #3d2a08;
+  color: #f4f4f7;
+  font-size: 0.95rem;
 }
 
 .panel {

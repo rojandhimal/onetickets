@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-3 offline pack)
+
+**Done**
+
+- S3-3: `GET …/check-ins/pack` (keys, tickets, check-ins); IndexedDB store + queue; ready-screen
+  download checklist; scanner Online/Offline badge, offline verify, sync banner on reconnect.
+
+**Next**
+
+- Draft PR stacked on #112. Sprint S3 frontend stories all opened.
+
+**Blocked**
+
+- Organiser double-admit conflict cards fill after sync conflicts; still empty server-side until a
+  conflicts table lands (online INV-6 remains one row per ticket).
+
 ## 2026-12-14 (Cursor, S3-4 name search)
 
 **Done**

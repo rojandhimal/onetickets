@@ -161,4 +161,8 @@ export type {
   DoorEventDto,
   DoorEventListDto,
   DoorNamePreset,
+  OfflinePackCheckInDto,
+  OfflinePackDto,
+  OfflinePackKeyDto,
+  OfflinePackTicketDto,
 } from './api/check-in.js';
