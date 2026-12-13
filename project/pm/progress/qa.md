@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-12 (Claude, #95 e2e fixes)
+
+- **Done:**
+  - The 15 Nov acceptance pass was recorded while #95's e2e job failed 6 tests (3 My tickets tests at
+    both widths). Fixed all three causes, in test setup only:
+    - Row 4.2: the api checks `FEATURE_ATTENDEE_TICKETS` too, but only the e2e web server had it,
+      so the link request got 404. Set it on the api server in `playwright.config.ts`.
+    - Row 4.3: the token was 25 characters, so the api answered 422 and the page showed
+      "Verification failed". A well-formed unknown token gets 410 and the expired view this row
+      checks.
+    - Row 4.1: the mocked orders didn't match `OrderTicketsDto` (no venue address, `email` or
+      `organiser`). They match it now, and the test checks the venue line the page renders.
+  - Local e2e against Postgres 16: 64/64 passing.
+- **Next:** CI on #95. The unit test job also needs QA-4 (#101), and the axe 4.14 update needs
+  DES-11 (#102). The design handoff says My tickets rows show the suburb, but the merged page shows
+  venue name and address; asked Design to decide.
+- **Blocked:** None.
+
 ## 2026-11-15 (Gemini)
 
 - **Done:**

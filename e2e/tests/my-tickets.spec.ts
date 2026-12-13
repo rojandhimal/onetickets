@@ -31,19 +31,16 @@ test('signed-out visitor sees ticket lookup with anti-enumeration message (Row 4
 test('verify page immediately strips hash fragment from address bar (Row 4.3)', async ({
   page,
 }) => {
-  // Navigate with fragment token
-  await page.goto('/my-tickets/verify#token=test-fragment-token-12345');
+  // A well-formed token (43 base64url characters) that was never issued: the api answers 410, the
+  // same as a used or expired link. A malformed token gets 422 and the "Verification failed" view.
+  await page.goto(`/my-tickets/verify#token=${'A'.repeat(43)}`);
 
   // Row 4.3: Hash token is immediately stripped before verification to prevent Referer leaks
   await expect(page).not.toHaveURL(/#token=/);
   await expect(page).toHaveURL(/\/my-tickets\/verify$/);
 
-  // Expired / invalid token state renders gracefully
   await expect(
-    page.getByRole('heading', {
-      level: 1,
-      name: /That link doesn['’]t work|Link expired|Verification failed/,
-    }),
+    page.getByRole('heading', { level: 1, name: /That link doesn['’]t work any more/ }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Request a new link' })).toBeVisible();
 
@@ -108,23 +105,27 @@ test('signed-in attendee renders orders with upcoming and past tabs (Row 4.1)', 
   context,
 }) => {
   const futureYear = new Date().getFullYear() + 1;
+  // Shaped like the api's OrderTicketsDto (packages/shared/src/api/orders.ts).
   const mockOrders = [
     {
       orderId: '00000000-0000-4000-8000-000000000001',
-      totalCents: 0,
-      createdAt: '2026-11-10T10:00:00Z',
+      email: 'alex.attendee@example.test',
       event: {
-        id: 'evt_future',
         slug: 'sydney-design-night',
         name: 'Sydney Design Night',
         startsAt: `${futureYear}-12-15T18:00:00+11:00`,
         endsAt: `${futureYear}-12-15T21:00:00+11:00`,
         timeZone: 'Australia/Sydney',
+        organiser: { name: 'Design Collective' },
         venue: {
           kind: 'place',
+          placeId: 'place_powerhouse',
           name: 'Powerhouse Museum',
+          address: '500 Harris St, Ultimo NSW 2007',
           suburb: 'Ultimo',
           city: 'sydney',
+          lat: -33.8785,
+          lng: 151.1996,
         },
       },
       tickets: [
@@ -152,20 +153,23 @@ test('signed-in attendee renders orders with upcoming and past tabs (Row 4.1)', 
     },
     {
       orderId: '00000000-0000-4000-8000-000000000002',
-      totalCents: 0,
-      createdAt: '2025-01-10T10:00:00Z',
+      email: 'alex.attendee@example.test',
       event: {
-        id: 'evt_past',
         slug: 'pottery-basics-2025',
         name: 'Pottery Basics',
         startsAt: '2025-02-10T10:00:00+11:00',
         endsAt: '2025-02-10T13:00:00+11:00',
         timeZone: 'Australia/Sydney',
+        organiser: { name: 'Clay Club' },
         venue: {
           kind: 'place',
+          placeId: 'place_print_shed',
           name: 'The Print Shed',
+          address: '12 Example Lane, Marrickville NSW 2204',
           suburb: 'Marrickville',
           city: 'sydney',
+          lat: -33.9105,
+          lng: 151.1553,
         },
       },
       tickets: [
@@ -188,7 +192,8 @@ test('signed-in attendee renders orders with upcoming and past tabs (Row 4.1)', 
 
   // Row 4.1: Upcoming tab displays active order card
   await expect(page.getByRole('heading', { level: 2, name: 'Sydney Design Night' })).toBeVisible();
-  await expect(page.getByText('Ultimo · Powerhouse Museum')).toBeVisible();
+  // The row shows the venue line the ticket screen uses (venueLine in apps/web/src/lib/tickets.ts).
+  await expect(page.getByText('Powerhouse Museum, 500 Harris St, Ultimo NSW 2007')).toBeVisible();
   await expect(page.getByText('2 tickets')).toBeVisible();
 
   const showQrBtn = page.getByRole('link', { name: 'Show QR for Sydney Design Night' });
@@ -201,7 +206,9 @@ test('signed-in attendee renders orders with upcoming and past tabs (Row 4.1)', 
   await expect(pastTab).toHaveAttribute('aria-selected', 'true');
 
   await expect(page.getByRole('heading', { level: 2, name: 'Pottery Basics' })).toBeVisible();
-  await expect(page.getByText('Marrickville · The Print Shed')).toBeVisible();
+  await expect(
+    page.getByText('The Print Shed, 12 Example Lane, Marrickville NSW 2204'),
+  ).toBeVisible();
   await expect(page.getByText('1 ticket', { exact: true })).toBeVisible();
 
   await expectAccessible(page);
