@@ -84,8 +84,7 @@ function ScannerShell() {
     return () => window.clearInterval(id);
   }, [refreshCount]);
 
-  const countLabel =
-    count === null ? null : `${count.checkedIn} of ${count.issued} checked in`;
+  const countLabel = count === null ? null : `${count.checkedIn} of ${count.issued} checked in`;
 
   async function onScan(event: FormEvent) {
     event.preventDefault();

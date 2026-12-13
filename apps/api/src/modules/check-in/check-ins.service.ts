@@ -19,11 +19,7 @@ export class CheckInsService {
   ) {}
 
   /** Live tally for the scanner header / organiser check-in tab (S3-5). */
-  async count(
-    organisationId: string,
-    eventId: string,
-    userId: string,
-  ): Promise<CheckInCountDto> {
+  async count(organisationId: string, eventId: string, userId: string): Promise<CheckInCountDto> {
     return this.uow.run({ organisationId, userId }, async (tx) => {
       const counts = await this.checkIns.counts(tx, organisationId, eventId);
       return {

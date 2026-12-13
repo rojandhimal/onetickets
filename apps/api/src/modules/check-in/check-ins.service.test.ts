@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  encodeTicketPayload,
-  encodeTicketToken,
-  type CheckInScanBody,
-} from '@onetickets/shared';
+import { encodeTicketPayload, encodeTicketToken, type CheckInScanBody } from '@onetickets/shared';
 import { CheckInsService } from './check-ins.service.js';
 
 const EVENT_ID = '11111111-1111-4111-8111-111111111111';
