@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), later
+
+- **Done:** Refreshed #106 after reviews landed: #104 Security/Design/QA pass; #103 Security/QA pass; SEC-7 claimed as #107. Board/graph/roles updated.
+- **Next:** tegs merges for #104/#103/#106; Security on #107; S3-1 after SEC-7.
+- **Blocked:** RES-1, PRE-1, AWS accounts (DEV-2, SEC-11).
+
 ## 2026-12-13 (Cursor)
 
 - **Done:** Synced board and state graph with `main` `3c82df5` after Sprint 2 close. Recorded merges #95 (Sprint 2 acceptance), #100 (SEC-25), #101 (QA-4), #102 (DES-11). Set S2 done, S3 in_progress (started early 13 Dec). Added S3-1..S3-5; S3-2 review with #104; DEV-9 review with #103. SEC-7 → ready (unblocks S3-1). On #104 recorded `reviews.security=pass@c2f9f70` and `reviews.design=changes_needed@c2f9f70`; added design to S3-2 reviewers. Did not claim already-claimed cards. `node scripts/state.mjs check` passes.
