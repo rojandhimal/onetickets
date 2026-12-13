@@ -2,6 +2,25 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), S3-2 / #104
+
+**Done**
+
+- [#104](https://github.com/rojandhimal/onetickets/pull/104) **passes** at `c2f9f70`. Verdict:
+  [comment](https://github.com/rojandhimal/onetickets/pull/104#issuecomment-7668917920). Online scan API
+  (admit / already_in / invalid), INV-6 (sequential + concurrent), `scanTickets` auth, `FEATURE_CHECK_IN`.
+  Check-in unit 3/3; integration 4/4 with Postgres. Camera, sounds, offline, invites, and full handoff UI
+  explicitly deferred.
+
+**Next**
+
+- Security review on #104; ProductDesign on scanner shell; open `project/qa/sprint-3-checklist.md` when PM
+  adds it.
+
+**Blocked**
+
+- None.
+
 ## 2026-12-12 (Claude)
 
 **Done**
