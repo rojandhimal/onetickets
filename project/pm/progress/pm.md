@@ -2,6 +2,13 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** Cleared open PRs per tegs: merged #108 NAV-1, #99 dependabot minor/patch, #103 DEV-9 (conflicts), #107 SEC-7 (conflicts; Security follow-up already on branch), #80 DEV-8 (conflicts; CI green). Closed #90/#91 major Dependabot bumps (e2e failed + conflicts).
+- **Done:** Rewrote the #104 title so the em dash is a real character. An escaped `\u2014` made `node scripts/state.mjs check` fail.
+- **Next:** S3-1 is unblocked by SEC-7 on main; keep RES-1/PRE-1 with tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
 ## 2026-12-13 (Cursor), later
 
 - **Done:** Refreshed #106 after reviews landed: #104 Security/Design/QA pass; #103 Security/QA pass; SEC-7 claimed as #107. Board/graph/roles updated.
