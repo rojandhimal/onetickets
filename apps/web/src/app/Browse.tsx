@@ -14,7 +14,6 @@ import {
   browseHeading,
   browseHref,
   browseQueryString,
-  cardAriaLabel,
   cardPriceLabel,
   cardVenueLabel,
   resultCountStatus,
@@ -31,10 +30,13 @@ export function Browse({
   initialFilters,
   initialItems,
   showBanner,
+  showMyTickets = false,
 }: {
   initialFilters: BrowseFilters;
   initialItems: BrowseCardDto[];
   showBanner: boolean;
+  /** When FEATURE_ATTENDEE_TICKETS is on, link My tickets from the public header. */
+  showMyTickets?: boolean;
 }) {
   const [filters, setFilters] = useState<BrowseFilters>(initialFilters);
   const [items, setItems] = useState<BrowseCardDto[]>(initialItems);
@@ -91,7 +93,7 @@ export function Browse({
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <div className={styles.topRow}>
-            <span className="brand">
+            <a href="/" className={`brand ${styles.brandLink}`}>
               <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
                 <rect x="1" y="5" width="26" height="18" rx="5" fill="var(--marigold)" />
                 <circle cx="1" cy="14" r="3.5" fill="var(--ink)" />
@@ -99,17 +101,29 @@ export function Browse({
                 <path d="M14 9v10" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
               <span className="brand-name">OneTickets</span>
-            </span>
+            </a>
 
-            <button
-              type="button"
-              className={styles.cityTrigger}
-              aria-expanded={cityOpen}
-              aria-controls="city-picker"
-              onClick={() => setCityOpen((open) => !open)}
-            >
-              Near {CITY_LABELS[filters.city]} · <span className={styles.cityChange}>Change</span>
-            </button>
+            <div className={styles.headerActions}>
+              <nav className={styles.accountNav} aria-label="Account">
+                {showMyTickets && (
+                  <a href="/my-tickets" className={styles.accountLink}>
+                    My tickets
+                  </a>
+                )}
+                <a href="/signin" className={styles.accountLink}>
+                  Organiser sign in
+                </a>
+              </nav>
+              <button
+                type="button"
+                className={styles.cityTrigger}
+                aria-expanded={cityOpen}
+                aria-controls="city-picker"
+                onClick={() => setCityOpen((open) => !open)}
+              >
+                Near {CITY_LABELS[filters.city]} · <span className={styles.cityChange}>Change</span>
+              </button>
+            </div>
           </div>
 
           {cityOpen && (
@@ -187,11 +201,7 @@ export function Browse({
               const isFree = card.priceFromAllInCents === 0;
               return (
                 <li key={card.slug} className={styles.cardItem}>
-                  <a
-                    href={`/e/${encodeURIComponent(card.slug)}`}
-                    className={styles.card}
-                    aria-label={cardAriaLabel(card)}
-                  >
+                  <a href={`/e/${encodeURIComponent(card.slug)}`} className={styles.card}>
                     <div className={`${styles.cardMedia} ${banner ? '' : styles[card.template]}`}>
                       {banner ? (
                         <img
@@ -209,12 +219,21 @@ export function Browse({
                           {TEMPLATE_WORDS[card.template]}
                         </span>
                       )}
-                      {isFree && <span className={styles.freeBadge}>Free</span>}
+                      {isFree && (
+                        <span className={styles.freeBadge} aria-hidden="true">
+                          Free
+                        </span>
+                      )}
                     </div>
+                    {/* The link's name is this text in DOM order, so it must read title, date, place,
+                        price (row 5.5). The eyebrow is moved above the title in CSS. */}
                     <div className={styles.cardBody}>
-                      <span className={styles.cardEyebrow}>{date}</span>
                       <h2 className={styles.cardTitle}>{card.name}</h2>
-                      <span className={styles.cardVenue}>{where}</span>
+                      <span className="visually-hidden">, </span>
+                      <span className={styles.cardEyebrow}>{date}</span>
+                      {where && <span className="visually-hidden">, </span>}
+                      {where && <span className={styles.cardVenue}>{where}</span>}
+                      <span className="visually-hidden">, </span>
                       <span className={styles.cardPrice}>{price}</span>
                     </div>
                   </a>

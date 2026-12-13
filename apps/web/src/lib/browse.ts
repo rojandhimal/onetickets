@@ -6,8 +6,6 @@ import {
   type City,
   formatAud,
 } from '@onetickets/shared';
-import { eventEyebrow } from './zoned-time';
-
 // Wording and filter helpers for public browse (S1-5, design artboard 1, copy-s0-s2.md).
 
 export type BrowseWhen = (typeof BROWSE_WHEN)[number];
@@ -122,20 +120,4 @@ export function cardVenueLabel(
   if (card.online) return 'Online';
   if (card.suburb && card.venueName) return `${card.suburb} · ${card.venueName}`;
   return card.suburb ?? card.venueName ?? '';
-}
-
-/**
- * Reads all four card facts in one accessible label for the card link (row 5.5): title, date,
- * suburb · venue (or Online), and all-in price.
- */
-export function cardAriaLabel(
-  card: Pick<
-    BrowseCardDto,
-    'name' | 'startsAt' | 'timeZone' | 'online' | 'suburb' | 'venueName' | 'priceFromAllInCents'
-  >,
-): string {
-  const date = eventEyebrow(card.startsAt, card.timeZone);
-  const where = cardVenueLabel(card);
-  const price = cardPriceLabel(card.priceFromAllInCents);
-  return [card.name, date, where, price].filter(Boolean).join(', ');
 }

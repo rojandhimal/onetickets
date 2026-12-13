@@ -117,11 +117,12 @@ test('visitors can browse upcoming events, switch city, toggle filters and open 
   await expect(page.getByText(draftTitle)).toHaveCount(0);
   await expect(page.getByText(melbourneTitle)).toHaveCount(0);
 
-  // Row 5.5: Card is a single link whose aria-label reads all four facts.
+  // Row 5.5: Card is a single link whose name reads all four facts, title first. The name comes from
+  // the visible text, so it always contains it (WCAG 2.5.3); Chrome puts a space before each comma.
   const cardLink = page.getByRole('link', { name: new RegExp(sydneyTitle) });
-  await expect(cardLink).toHaveAttribute(
-    'aria-label',
-    new RegExp(`${sydneyTitle}, .+, Marrickville · Marrickville Town Hall, Free`),
+  await expect(cardLink).not.toHaveAttribute('aria-label');
+  await expect(cardLink).toHaveAccessibleName(
+    new RegExp(`^${sydneyTitle} ?, .+ ?, Marrickville · Marrickville Town Hall ?, Free$`),
   );
   await expect(cardLink.getByText('Workshop')).toBeVisible();
   await expect(cardLink.getByText('Marrickville · Marrickville Town Hall')).toBeVisible();

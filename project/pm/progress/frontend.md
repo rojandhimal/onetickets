@@ -2,6 +2,91 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor, NAV-1 role navigation)
+
+**Done**
+
+- NAV-1: documented every persona entry point in `docs/web/navigation.md` (guest, attendee,
+  owner/admin, finance, door staff, scanner stub, missing platform admin). Linked from README,
+  local-development, docs/web README and organisations API.
+- Public browse header: brand links home; **Organiser sign in**; **My tickets** when
+  `FEATURE_ATTENDEE_TICKETS` is on. Compose now forwards booking/tickets/attendee flags to web.
+- Organiser home shows the membership role; finance and door staff get distinct copy (door staff
+  are not told to become admins); door staff no longer see the paid-tickets ABN notice.
+- `scripts/seed-dev-roles.mjs` creates owner + admin/finance/door_staff via Mailpit for local checks.
+
+**Next**
+
+- CI green on #108 after Prettier fix on `project/pm/progress/pm.md` (blank line; file unchanged
+  vs main content). Ask QA / Design / Docs to review. Claim S3-1 when SEC-7 merges.
+
+**Blocked**
+
+- S3-1 still waits on SEC-7 (#107).
+
+## 2026-12-12 (Claude, DES-11 card link name)
+
+**Done**
+
+- DES-11: axe-core 4.14 (Dependabot #99) fails `label-content-name-mismatch` on the home and browse
+  pages. The card link's `aria-label` put the title first, while the visible text starts with the
+  Free badge and date; axe also counts the visible `aria-hidden` category word. Removed the
+  `aria-label`: the link's name now comes from its text, with the title first in the DOM, the date
+  moved above it with CSS `order`, visually hidden commas, and the Free badge `aria-hidden`. Same
+  layout, same spoken name. Removed the unused `cardAriaLabel` helper.
+- Local e2e on this branch: 56/56 with axe 4.10.2 and 56/56 with axe 4.14.1. Web unit tests pass
+  except the expired My tickets date test, fixed separately in QA-4 (#101).
+
+**Next**
+
+- Design and QA review. After merge, rebase #99 so its e2e job runs on the fix.
+
+**Blocked**
+
+- None.
+
+## 2026-11-07 (Gemini, S2-4 My tickets attendee portal)
+
+- **Done:** Implemented S2-4 attendee portal frontend:
+  1. Added `apps/web/src/lib/attendee.ts` client helpers for attendee magic link requests, token verification, session fetching, sign out, pagination, and date-based upcoming/past order partitioning.
+  2. Built `/my-tickets` with lookup form for signed-out users (Row 4.2: constant confirmation message preventing account enumeration) and portal view for signed-in attendees (Row 4.1: Upcoming and Past tabs, order cards with date eyebrow, venue, ticket count, and Show QR action; Row 4.7: empty states with link to Browse).
+  3. Built `/my-tickets/verify` (Row 4.3): extracts token from hash fragment, immediately strips hash with `history.replaceState` before verification, and redirects to `/my-tickets` or renders expired state.
+  4. Added `isAttendeeTicketsEnabled()` in `apps/web/src/lib/flags.ts` gating both server pages behind `FEATURE_ATTENDEE_TICKETS`.
+  5. Created `docs/web/my-tickets.md` and added 22 new tests across client helpers, server page gating, lookup, verification, and portal views.
+- **Next:** Push branch, open PR for S2-4, and request QA, Security, and ProductDesign reviews.
+- **Blocked:** None.
+
+## 2026-10-26 (Codex, S2-2 merge conflict resolution, #59)
+
+- **Done:** Merged current `main` into PR #59, preserving the held-versus-sold availability wording, checkout entry point, and both branches' progress history. Formatting, lint, type checks, graph validation and 31 event-page/checkout tests pass.
+- **Next:** CI and independent QA/Security re-reviews on the updated PR.
+- **Blocked:** QA and Security re-reviews remain pending.
+
+## 2026-10-26 (S2-2 checkout rework & QA/Security blocker resolution, #59)
+
+- **Done:** Addressed Claude QA's fail review and Security findings on PR #59:
+  1. Replaced unauthenticated `/tickets/:orderRef` lookup with 256-bit URL-safe ticket key passed in URL hash fragment (`/tickets/:orderId#key=...`) and stored as SHA-256 hash in `checkout.order_keys`. Unauthenticated public lookup dropped; read requires bearer token.
+  2. Replaced `orders_public_select` with strict RLS policies on `checkout.orders` (`orders_tenant` and `orders_buyer`).
+  3. Integrated with `stashConfirmedOrder` and `confirmationPath` from `@onetickets/shared` and PR #56's `/tickets/[orderId]` ticket screen.
+  4. Placed checkout page `/e/[slug]/tickets` behind `FEATURE_BOOKING` runtime flag.
+  5. Trimmed footnote copy per ProductDesign's review.
+  6. All 46 Playwright E2E tests, 146 integration tests against PostgreSQL, 200 web unit tests, 49 api unit tests, 43 shared tests pass with 0 axe violations.
+- **Next:** Push to `frontend/s2-2-free-checkout`, update PR #59, request QA and Security re-reviews for diff `3c2ff43..head`.
+- **Blocked:** None.
+
+## 2026-10-24 (Claude, SEC-10 Turnstile on sign-in)
+
+- **Done:**
+  - #74 (DES-9) merged.
+  - SEC-10 (#77) adds Cloudflare Turnstile to /signin, /signup and resend, behind `TURNSTILE_ENABLED` on both the web app and the api, off by default.
+  - The api checks the token with siteverify before it sends a link, and fails closed with 503 `challenge_unavailable` when Cloudflare can't answer. The per-IP limit is counted before the check, and the per-email limit only after it passes.
+  - The enforced CSP allows challenges.cloudflare.com only on the two sign-in pages with the flag on.
+  - Cloudflare's test keys are used in Docker and tests, and the api refuses them in production.
+  - Written up in ADR 0021.
+  - Checks: unit tests (api, web) and api integration tests pass. A real-browser run with a stand-in Cloudflare script showed no CSP violations at 375 or 1280 px, and the fail-closed message appeared.
+- **Next:** Security, QA and ProductDesign review. Then the ticket screen against the order API tegs keeps.
+- **Blocked:** Real Turnstile keys come from tegs at launch. Nothing blocks the PR.
+
 ## 2026-10-24 (Claude, DES-9 share-image fonts)
 
 - **Done:** #72 (SEC-16) merged. DES-9: the event share image now uses Bricolage Grotesque 800 and Figtree 700, as static WOFF cuts of the site's own latin subsets (42 KB together), read once per server. Render time and PNG size are unchanged (warm about 40 ms, 47 KB). Event page e2e checks the image renders.

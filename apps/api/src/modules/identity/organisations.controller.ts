@@ -1,15 +1,30 @@
-import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+} from '@nestjs/common';
+import {
+  acceptInviteRequest,
   addMemberRequest,
   createOrganisationRequest,
+  type AcceptInviteRequest,
   type AddMemberRequest,
   type CreateOrganisationRequest,
+  type InvitePreviewDto,
   type MemberDto,
   type OrganisationDto,
+  type OrganisationMemberDto,
+  type PendingInviteDto,
 } from '@onetickets/shared';
 import type { AppRequest, AuthContext, OrganisationContext } from './auth-context.js';
+import { OrganisationAccess, Public, SignedIn } from './access.js';
 import { notSignedIn } from './errors.js';
-import { OrganisationAccess, SignedIn } from './access.js';
 import { OrganisationsService } from './organisations.service.js';
 import { ZodBody } from './zod-body.pipe.js';
 
@@ -40,7 +55,7 @@ export class OrganisationsController {
 
   @Get('organisations/:organisationId/members')
   @OrganisationAccess('manageMembers')
-  async members(@Req() request: AppRequest): Promise<MemberDto[]> {
+  async members(@Req() request: AppRequest): Promise<OrganisationMemberDto[]> {
     const organisation = request.organisation as OrganisationContext;
     return this.organisations.members(organisation.id, signedIn(request).userId);
   }
@@ -51,13 +66,54 @@ export class OrganisationsController {
   async addMember(
     @Req() request: AppRequest,
     @Body(new ZodBody(addMemberRequest)) body: AddMemberRequest,
-  ): Promise<MemberDto> {
+  ): Promise<MemberDto | PendingInviteDto> {
     const organisation = request.organisation as OrganisationContext;
     return this.organisations.addMember(
       organisation.id,
       { ...signedIn(request), role: organisation.role },
       body.email,
       body.role,
+      request.ip ?? 'unknown',
+    );
+  }
+
+  @Delete('organisations/:organisationId/invites/:inviteId')
+  @HttpCode(204)
+  @OrganisationAccess('manageMembers')
+  async cancelInvite(
+    @Req() request: AppRequest,
+    @Param('inviteId', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) inviteId: string,
+  ): Promise<void> {
+    const organisation = request.organisation as OrganisationContext;
+    await this.organisations.cancelInvite(
+      organisation.id,
+      { ...signedIn(request), role: organisation.role },
+      inviteId,
+    );
+  }
+
+  /** Token in the JSON body (from the email fragment), never in the URL. */
+  @Post('invites/preview')
+  @HttpCode(200)
+  @Public()
+  async previewInvite(
+    @Req() request: AppRequest,
+    @Body(new ZodBody(acceptInviteRequest)) body: AcceptInviteRequest,
+  ): Promise<InvitePreviewDto> {
+    return this.organisations.previewInvite(body.token, request.ip ?? 'unknown');
+  }
+
+  @Post('invites/accept')
+  @HttpCode(200)
+  @SignedIn()
+  async acceptInvite(
+    @Req() request: AppRequest,
+    @Body(new ZodBody(acceptInviteRequest)) body: AcceptInviteRequest,
+  ): Promise<MemberDto> {
+    return this.organisations.acceptInvite(
+      body.token,
+      signedIn(request).userId,
+      request.ip ?? 'unknown',
     );
   }
 }

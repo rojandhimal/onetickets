@@ -2,6 +2,18 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor)
+
+- **Done:** DEV-9 — Deploy soft-gates on AWS env config. Added `.env.aws.example` with the required keys, `infra/scripts/check-aws-env.sh` and `auto-deploy.sh`, and a Check AWS deploy config job in `.github/workflows/deploy.yml`. When `DEPLOY_ENABLED` is not true, the workflow warns and skips the rollout (stays green). Docs: `docs/environments.md`, `infra/README.md`. Nothing applied to AWS. CI failed `format:check` on Prettier padding in `infra/README.md` (layout table); fixed in `83d6300`; lint job and full CI green on #103.
+- **Next:** Security and QA review. Wire GitHub variables from `.env.aws.example` once tegs has AWS accounts.
+- **Blocked:** DEV-2 still waits on tegs's AWS accounts.
+
+## 2026-10-24 (Claude, later)
+
+- Done: #71 (SEC-23, nodemailer 10.1.7) merged. Opened draft #75 for SEC-24: jsdom ^30.1.3 in apps/web, so undici is 8.12.3 (was 8.11.2, one high and two moderate advisories). Full `pnpm audit` clean. Format, lint, typecheck and unit tests pass.
+- Next: #75 merged 15:11 UTC after Security and QA passed it. Next DevOps card from PM.
+- Blocked: nothing. DEV-2 still waits on tegs' AWS accounts.
+
 ## 2026-10-24 (Claude)
 
 - Done: #63 (DEV-7) merged. Opened #71 for SEC-23, which bumps nodemailer from 10.0.10 to 10.1.7 for three moderate addressparser advisories. Unit, integration and lint checks pass. A sign-in email reached Mailpit locally and its link signed in.

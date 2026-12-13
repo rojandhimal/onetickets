@@ -1,19 +1,21 @@
 # OneTickets sprint board
 
 Owner: PM thread ([PM](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefNqxFMiFUjcXL1ZifQpfAfY)). Source plan: [OneTickets MVP Sprint Backlog](https://claude.ai/code/artifact/908caae3-7868-4e89-9a10-4da3f5d376ae).
-Last updated: 24 Oct 2026, 15:00 UTC, by Claude PM (tegs merged #71 (SEC-23), #72 (SEC-16) and PM sync #73. Ready: SEC-24 for DevOps and BE-7 for BackendDev. FrontendDev has built DES-9 and opens it from main next. The S2-2 order API choice between #58's reference build and #59 is still with tegs). Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
+Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 and #103 review-complete (ready for tegs). SEC-7 #107 in review. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
 
 ## Where we are
 
-**Phase:** Sprint 1 closed 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md)). Sprint 2 is in progress. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away, without waiting for the planned date.
-**Health:** 🟢 Sprint 1 is complete and merged to main. Sprint 2 foundations are in: S2-1 (#50) free ticket holds & inventory and SEC-14 (#52) site-wide CSP have both merged to main. All prerequisites for free checkout are met. S2-2 (One-screen free checkout) is in progress.
-**Next milestone:** Sprint 2 (Free tickets: S2-2 free checkout, S2-3 signed offline QR tickets, S2-4 My tickets attendee portal).
+**Phase:** Sprint 2 closed ([#95](https://github.com/rojandhimal/onetickets/pull/95), [QA acceptance](/project/qa/sprint-2-acceptance.md)); Sprint 3 started early 13 Dec. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away.
+**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan ([#104](https://github.com/rojandhimal/onetickets/pull/104)) has Security/Design/QA pass; DEV-9 ([#103](https://github.com/rojandhimal/onetickets/pull/103)) has Security/QA pass. SEC-7 [#107](https://github.com/rojandhimal/onetickets/pull/107) in review (unblocks S3-1).
+**Next milestone:** Sprint 3 Check-in (tegs merge #104/#103; SEC-7; then S3-1/S3-3/S3-4/S3-5).
 
-**Merge queue for tegs:**
+**Merge queue for tegs:** [#104](https://github.com/rojandhimal/onetickets/pull/104) and [#103](https://github.com/rojandhimal/onetickets/pull/103) are review-complete. [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft; [#107](https://github.com/rojandhimal/onetickets/pull/107) (SEC-7) awaits Security re-review.
 
-- _(No open PRs in queue)_
+**Review follow-up:**
 
-**Review follow-up:** #42 QA-3 post-merge review completed with explicit verdict `QA: pass at 532c207` ([comment](https://github.com/rojandhimal/onetickets/pull/42#issuecomment-6236214571)). All open PRs now have explicit independent QA and Security verdicts.
+- #59 merged at `7f12317` with seven green checks at head `d3bed8a`. The author reports fixes for the earlier privacy/RLS findings, but GitHub has no independent QA/Security re-review of `3c2ff43..d3bed8a`. Design's approval is also at `3c2ff43`; confirm the changed confirmation flow. Keep the historical verdicts in the graph; do not treat CI or this PM check as acceptance.
+- #77 merged at `d7e6553`: Security passed `334d233`, Design approved `61f18af`, and seven checks passed at `61f18af`. No QA verdict is recorded; Security follow-up covers the final UI changes. The real Turnstile challenge/layout check stays deferred to staging before enabling the flag.
+- #64 post-merge reviews are complete: [QA](https://github.com/rojandhimal/onetickets/pull/64#issuecomment-6385936970) checked `ee6a085` and confirmed equivalence to `dcb79dc` in #78; Security passed `dcb79dc` on `ee6a085`.
 
 **Local branch reconciliation:** the unfinished `codex/frontend-s1-ticket-editor` work predates #31/#35 and is preserved separately. Its editor must not replace the merged implementation. BE-5 tracks evaluating its safe-create-retry idea against current main; the old migration number 0007 is already used by #34. Its earlier local test results are not evidence for current main or Sprint 1 acceptance.
 
@@ -35,23 +37,23 @@ Last updated: 24 Oct 2026, 15:00 UTC, by Claude PM (tegs merged #71 (SEC-23), #7
 
 ## Sprint calendar
 
-| Sprint                     | Planned dates (we move on early once QA accepts) | Goal                                                    | Status                                                               |
-| -------------------------- | ------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Pre-sprint                 | 8 Oct 2026                                       | Designs, research plan and decisions ready for Sprint 0 | 🟢 Done                                                              |
-| 0 Foundations              | 8 Oct to 13 Nov (started early)                  | Repo, CI, environments, sign-up, roles, observability   | 🟢 Done 15 Oct ([QA acceptance](/project/qa/sprint-0-acceptance.md)) |
-| 1 Publish and browse       | 16 to 27 Nov (started 10 Oct)                    | Event wizard, free ticket types, event page, browse     | 🟢 Done 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md)) |
-| 2 Free tickets             | 30 Nov to 11 Dec                                 | Holds, free checkout, signed QR tickets, My tickets     | 🟡 In progress                                                       |
-| Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | ⚪                                                                   |
-| Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪                                                                   |
-| 3 Check-in                 | 4 to 15 Jan 2027                                 | Door scanner, offline mode, live count                  | ⚪                                                                   |
-| 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                   |
-| 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                   |
-| 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                   |
-| 7 Get paid                 | 1 to 12 Mar                                      | Payouts, settlement, reconciliation, admin              | ⚪                                                                   |
-| 8 Wallet and accessibility | 15 to 26 Mar                                     | Wallet passes, share kit, Companion Card, WCAG audit    | ⚪                                                                   |
-| 9 Big night                | 29 Mar to 9 Apr                                  | Waiting room, bot protection, load test, runbook        | ⚪                                                                   |
-| 10 Launch readiness        | 12 to 23 Apr                                     | Pen test, legal, restore drill, onboarding, go/no-go    | ⚪                                                                   |
-| Launch                     | May 2027                                         | Public launch, Sydney and Melbourne                     | ⚪                                                                   |
+| Sprint                     | Planned dates (we move on early once QA accepts) | Goal                                                    | Status                                                                                                               |
+| -------------------------- | ------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Pre-sprint                 | 8 Oct 2026                                       | Designs, research plan and decisions ready for Sprint 0 | 🟢 Done                                                                                                              |
+| 0 Foundations              | 8 Oct to 13 Nov (started early)                  | Repo, CI, environments, sign-up, roles, observability   | 🟢 Done 15 Oct ([QA acceptance](/project/qa/sprint-0-acceptance.md))                                                 |
+| 1 Publish and browse       | 16 to 27 Nov (started 10 Oct)                    | Event wizard, free ticket types, event page, browse     | 🟢 Done 18 Oct ([QA acceptance](/project/qa/sprint-1-acceptance.md))                                                 |
+| 2 Free tickets             | 30 Nov to 11 Dec (closed 13 Dec)                 | Holds, free checkout, signed QR tickets, My tickets     | 🟢 Done ([#95](https://github.com/rojandhimal/onetickets/pull/95), [acceptance](/project/qa/sprint-2-acceptance.md)) |
+| Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | 🟡 Parallel with S3 (RES-1 still tegs)                                                                               |
+| Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪ Optional — development continues                                                                                  |
+| 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟡 In progress (S3-2 review [#104](https://github.com/rojandhimal/onetickets/pull/104))                              |
+| 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                                                                   |
+| 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                                                                   |
+| 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                                                                   |
+| 7 Get paid                 | 1 to 12 Mar                                      | Payouts, settlement, reconciliation, admin              | ⚪                                                                                                                   |
+| 8 Wallet and accessibility | 15 to 26 Mar                                     | Wallet passes, share kit, Companion Card, WCAG audit    | ⚪                                                                                                                   |
+| 9 Big night                | 29 Mar to 9 Apr                                  | Waiting room, bot protection, load test, runbook        | ⚪                                                                                                                   |
+| 10 Launch readiness        | 12 to 23 Apr                                     | Pen test, legal, restore drill, onboarding, go/no-go    | ⚪                                                                                                                   |
+| Launch                     | May 2027                                         | Public launch, Sydney and Melbourne                     | ⚪                                                                                                                   |
 
 ## Board: Sprint 1 and follow-ups
 
@@ -66,8 +68,6 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 - QA-3 Post-merge DEV-4 review (QA): verify #42 at `532c207` against the Docker-image CI criteria and record an explicit verdict. Security/DevOps passes and seven successful checks are present; they do not replace the required QA review
 - BE-5 Ticket-create retry hardening evaluation (BackendDev with FrontendDev; QA and Security review): compare current main's per-tab queue with a lost successful POST response or two tabs replaying a kept new type (ADR 0016). Reproduce before proposing a narrow fix; evaluate the preserved local idempotency receipt approach without importing its duplicate UI. Use a fresh migration number and current-main tests if adopted. This is a follow-up, not a new Sprint 1 acceptance blocker
 
-- DES-9 Optional #23 follow-up (FrontendDev): bundle Bricolage Grotesque in the share image if cheap; no new service or cost is authorised. Same design review; not a Sprint 1 blocker. FrontendDev (Claude) built it on 24 Oct: static WOFF cuts of Bricolage 800 and Figtree 700, read once per server, render time and PNG size unchanged; PR opens from main next
-- SEC-20 Contact-email default, part 2 (BackendDev and FrontendDev; QA, Security and ProductDesign review; before Sprint 2 sends attendee emails): part 1 merged in #41, removing the silent publisher-email fallback. Publishing without an email is still allowed. Complete the agreed saved-email publish check (`contact_email` in `missing`, checklist item "Contact email for attendees"), visible editable prefill with the signed-in user's email and Review's "Replies from attendees go to {email} · Change". No backfill for existing drafts
 - SEC-17 Optional hardening from #16 / #19 (BackendDev, Security review): use column-scoped update grants so `ot_app` cannot change `ticket_types.event_id`, and document how owner backfills work under FORCE RLS. [Security notes](/project/pm/progress/security.md); not a Sprint 1 blocker
 - ARCH-1 Blocking fix: Stripe charges use on_behalf_of so the organiser is the seller. Fold into S4-3 acceptance criteria before Sprint 4 planning ([architecture review](https://claude.ai/code/artifact/01a2857b-b93c-4784-bffa-af9f6962663f))
 - ARCH-2 Blocking fix: waiting room must not show "sold out" while tickets are only held. Fold into S9-1 acceptance criteria
@@ -75,10 +75,9 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 - SEC-2 S4-4: verify Stripe webhook signature on raw body and re-fetch the PaymentIntent before fulfilling
 - SEC-3 S1-1/S1-3: sanitise event descriptions server-side, CSP on the event page
 - SEC-4 S2-4: buyer ticket magic link is read-only, longer-lived, never logged or leaked in Referer
-- SEC-7 Before S3-1/S6-6 reach real users: member invites become pending invites that need acceptance (BackendDev)
+- SEC-7 moved to **Ready** (unblocks S3-1; see Ready column)
 - SEC-8 Before S7 payouts: user-level security log (audit log is per organisation) that emails and logs recovery-code use and MFA reset. The MFA-enabled email already shipped in #10 (BackendDev)
 - SEC-9 Before launch: scheduled cleanup of spent magic links (they hold emails, so Privacy Act retention), OAuth states, rate-limit rows and expired sessions (BackendDev)
-- SEC-10 Before public launch: Turnstile on sign-in (FrontendDev). The MAGIC_LINK_HOURLY_CAP setting and its alarm are in [PR #21](https://github.com/rojandhimal/onetickets/pull/21) (DevOps). The Cloudflare rate limits and sentry-trace stripping moved to SEC-5
 - SEC-11 First staging deploy: QA checks that a spoofed X-Forwarded-For through the ALB still gets a 429 (QA)
 - SEC-13 Later: forwarded "Ask the organiser" contact form with rate limits, no email disclosure, abuse reporting (Security shapes; FrontendDev, BackendDev). Attendee confirmation emails carry the organiser's address in Reply-To only
 - SEC-14 Must-have before Sprint 2 free checkout ships: enforce CSP across the whole site, not only /e/:slug, and review 'unsafe-inline' styles (ADR 0018) (FrontendDev, Security)
@@ -93,23 +92,40 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 
 ### Ready
 
-- `[unassigned]` SEC-24 Bump `undici` to 8.12.2 or later in the web app's dev tools (DevOps; Security and QA review). Found on #71: the full `pnpm audit` lists `undici` 8.11.2 through `apps/web` > `jsdom`, one high (GHSA-xjj6-f33q-929c) and two moderate (GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472). It is a dev dependency, so the production audit and CI stay green. Bump `jsdom`, or add a pnpm override if no `jsdom` release carries the fix
-- `[unassigned]` BE-7 Event `spotsLeft` counts only on-sale ticket types, like `soldOut` (BackendDev; QA review). From QA on #66: `toPublicDto` works out `soldOut` over on-sale types but sums `spotsLeft` over every type, so an event whose only on-sale type is full of holds, with another type not on sale yet, shows "N spots left" and Get tickets
+- `[unassigned]` **SEC-7 Member invites need acceptance** (BackendDev; Security review). Ready after Design fixes land on #104; unblocks S3-1.
 
 ### In progress
 
-- `[codex]` **S2-2 One-screen free checkout** (FrontendDev in the other tool, with ProductDesign and QA review): single checkout screen at `/e/:slug/tickets` with hold notice (`role="status"`), ticket stepper per type, attendee details (name, email), opt-in, summary, and idempotency key (INV-5). [Draft PR #59](https://github.com/rojandhimal/onetickets/pull/59), behind `FEATURE_BOOKING`, has the checkout screen (Design approved) and its own order API, which Claude QA failed and Claude Security sent back at `3c2ff43`: the 40-bit order ref in the URL exposes the buyer's name and email, and the public select policies let any organiser read other organisers' orders. The Claude BackendDev built a second order API (`563a3a6`, since cut out of [draft PR #58](https://github.com/rojandhimal/onetickets/pull/58) and kept as a patch) built to Security's rules (`POST /public/orders`, then `GET /public/orders/:orderId/tickets` with the ticket key as a bearer header, never in a URL). Both add `0009_orders.sql`, so one goes. **tegs is choosing;** PM recommends keeping the Claude order API, with #59 keeping only the checkout screen and sending buyers to `confirmationPath(orderId, ticketKey)`
-- `[unassigned]`, blocked on the order API choice: **S2-3 Signed QR tickets and confirmation** (Claude BackendDev and FrontendDev; QA, Security and ProductDesign review). On main since 23 Oct: the ticket stub (artboard 4) with the QR, pager, offline copy, Wake Lock note and Add to calendar, behind `FEATURE_TICKETS` ([#56](https://github.com/rojandhimal/onetickets/pull/56), `da8d689`), and the ticket token codec, an Ed25519 signer behind an interface (local key in dev and CI only, AWS KMS later per R6), ticket keys in the redactor and ADR 0011 Accepted with one signing key per environment ([#58](https://github.com/rojandhimal/onetickets/pull/58), `0a4ce89`). Still to do: issuing and signing tickets, and the confirmation email (row 3.7), on whichever order API tegs keeps
-- `[claude]` **BE-6 S3 banner adapter for `BANNER_STORAGE=s3`** (BackendDev; QA and Security review), [draft PR #64](https://github.com/rojandhimal/onetickets/pull/64). The api side of DEV-5, needed before the first AWS staging
 - (tegs) RES-1 Recruit 8 organisers and 6 attendees for discovery interviews: tegs (pack ready; fill in screener and video links)
 - `[unassigned]`, blocked: PRE-1 UI design canvas: waiting on tegs about the banner on the event page ([UI design](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefGvsnZc76CTuXRbT6sWV6aW))
+- Sprint 3 backlog (not started): S3-1 (deps SEC-7), S3-3 / S3-4 / S3-5 (deps S3-2)
 
 ### Review
 
-_(No items currently in review)_
+- `[cursor]` **SEC-7 Member invites need acceptance** ([#107](https://github.com/rojandhimal/onetickets/pull/107), BackendDev; Security review).
+- `[cursor]` **S3-2 Online QR check-in** (Security/Design/QA pass — ready for tegs) ([draft #104](https://github.com/rojandhimal/onetickets/pull/104), BackendDev; QA, Security, ProductDesign). Security `pass@c2f9f70`. Design/QA/Security pass on #104 (result icons, focus to Scan next guest, sound/vibration, textarea focus ring) → Backend fix before QA. Camera/offline deferred.
+- `[cursor]` **DEV-9 Auto-deploy soft-gate (Security+QA pass — ready for tegs) on AWS env config** ([draft #103](https://github.com/rojandhimal/onetickets/pull/103), DevOps; Security and QA). Still needs Security and QA. Written only; no AWS apply.
+- `[claude]` **DEV-8** Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA). Written infrastructure only, never applied.
 
 ### Done
 
+- Sprint 2 QA integrated acceptance ([#95](https://github.com/rojandhimal/onetickets/pull/95)), merged 13 Dec as `34af4ed`. Attendee e2e coverage and checklist sign-off; evidence in [sprint-2-acceptance.md](/project/qa/sprint-2-acceptance.md).
+- DES-11 Event card links pass axe label-in-name ([#102](https://github.com/rojandhimal/onetickets/pull/102)), merged 13 Dec as `3c82df5`. Unblocks Dependabot npm groups.
+- SEC-25 Weekly secret scan ignores DEV-8 KMS key spec false positive ([#100](https://github.com/rojandhimal/onetickets/pull/100)), merged 13 Dec as `6ef114e`.
+- QA-4 My tickets unit test date rollover ([#101](https://github.com/rojandhimal/onetickets/pull/101)), merged 13 Dec.
+- S2-4 My tickets attendee portal ([#87](https://github.com/rojandhimal/onetickets/pull/87)), merged 15 Nov as `02da61e`.
+- SEC-4 Buyer ticket magic link: read-only, scoped, never logged or leaked in Referer ([#84](https://github.com/rojandhimal/onetickets/pull/84)), merged 28 Oct as `de6f71f`. Backend foundation for attendee session tokens and order retrieval.
+- S2-3 Signed offline QR tickets, confirmation screen and email ([#56](https://github.com/rojandhimal/onetickets/pull/56), [#58](https://github.com/rojandhimal/onetickets/pull/58), [#83](https://github.com/rojandhimal/onetickets/pull/83)), merged 27 Oct as `25b1119`. Sends transactional email with Reply-To to organiser, event details, cancellation policy, scoped ticket links.
+- PM-1 Merge reconciliation and S2-3 handoff ([#81](https://github.com/rojandhimal/onetickets/pull/81)), merged 27 Oct as `2b475a0`.
+- S2-2 / S2-2-API Free checkout and order API ([#59](https://github.com/rojandhimal/onetickets/pull/59)), merged 26 Oct as `7f12317`. Includes ticket issuance and local signing; behind `FEATURE_BOOKING`. Independent re-review remains outstanding as described above; this records the merge, not Sprint 2 acceptance.
+- BE-7 Availability counts only on-sale ticket types ([#79](https://github.com/rojandhimal/onetickets/pull/79)), merged 26 Oct as `6a7e6b8`. QA passed `0dc9c73`; final head `4619e57` merges main.
+- SEC-10 Turnstile sign-in ([#77](https://github.com/rojandhimal/onetickets/pull/77)), merged 25 Oct as `d7e6553`, behind `TURNSTILE_ENABLED` (off by default). Review and staging follow-ups above remain open.
+- PM sync ([#78](https://github.com/rojandhimal/onetickets/pull/78)), merged 25 Oct as `4866b05`; QA passed `c589e81`.
+
+- BE-6 S3 banner adapter for `BANNER_STORAGE=s3` ([#64](https://github.com/rojandhimal/onetickets/pull/64)), merged 24 Oct as `ee6a085`. The api side of DEV-5: banners at `banners/<key>` in the uploads bucket when `BANNER_STORAGE=s3`. Post-merge QA and Security reviews passed; see the review follow-up above
+- SEC-24 `jsdom` 30.1.3, so `undici` is 8.12.3 ([#75](https://github.com/rojandhimal/onetickets/pull/75)), merged 24 Oct as `f85c097`; Security pass (`afeac8f`), QA pass (`44fc332`). The full `pnpm audit`, dev dependencies included, is clean
+- DES-9 Share image uses the page's fonts ([#74](https://github.com/rojandhimal/onetickets/pull/74)), merged 24 Oct as `d59771a`; ProductDesign and QA pass (`f9ade3b`). Static WOFF cuts of Bricolage 800 and Figtree 700 (42 KB), read once per server; render time and PNG size unchanged
+- PM sync recording #71 to #73 ([#76](https://github.com/rojandhimal/onetickets/pull/76)), merged 24 Oct as `f911a01`; QA pass (`d72531b`)
 - SEC-16 Sign out on the organiser dashboard ([#72](https://github.com/rojandhimal/onetickets/pull/72)), merged 24 Oct as `970aefc`; Security and ProductDesign pass (`d018f02`), QA pass (`bde4678`). "Sign out" next to "View site" calls `POST /auth/sign-out` and clears the device drafts either way. A failed sign-out stays on the page with "We couldn't sign you out. Check your connection and try again."
 - SEC-23 `nodemailer` 10.1.7 ([#71](https://github.com/rojandhimal/onetickets/pull/71)), merged 24 Oct as `185c3b6`; Security pass (`f388e02`), QA pass (`4a8e85c`)
 - PM sync with the meta-line fix ([#73](https://github.com/rojandhimal/onetickets/pull/73)), merged 24 Oct as `06cf06d`; QA pass (`5eb3b88`). `state.mjs` edits no longer rewrite the graph's first line, so role PRs stop conflicting on it
@@ -122,7 +138,7 @@ _(No items currently in review)_
 - DEV-7 CI check that the api image carries the RDS CA bundle ([#63](https://github.com/rojandhimal/onetickets/pull/63)), merged 23 Oct as `bcded67`; QA and Security pass (`184d4f9`). CI fails if the certificate `sslrootcert` names is missing from the image or differs from `apps/api/certs`
 - S2-4a Remove from this device and expiring saved tickets ([#62](https://github.com/rojandhimal/onetickets/pull/62)), merged 23 Oct as `f11ab57`; QA, Security and ProductDesign pass (`d99df5f`), 7 CI checks green. "Remove tickets from this device" on the ticket screen deletes the saved order, its page and the tab's key, and a saved order is never served more than 7 days after its event ends. This meets Security's ADR 0020 condition for turning `FEATURE_TICKETS` on
 - D19 agent assignment rule and PM sync ([#60](https://github.com/rojandhimal/onetickets/pull/60)), merged 23 Oct as `2787073`: every task names its agent, one task at a time per agent and role, `next`, `claim` and `release` in `scripts/state.mjs`, and PM releases claims idle for more than 5 days. QA pass at the merged head `b4bc226`, which added S2-4a to the graph
-- S2-3 parts 1 and 2: ticket screen ([#56](https://github.com/rojandhimal/onetickets/pull/56), `da8d689`; QA, Security and Design pass at `8dfed02`) and ticket signing ([#58](https://github.com/rojandhimal/onetickets/pull/58), `0a4ce89`; QA and Security pass at `eda1451`), merged 23 Oct. The story stays in progress for issuing and the email
+- S2-3 parts 1 and 2: ticket screen ([#56](https://github.com/rojandhimal/onetickets/pull/56), `da8d689`; QA, Security and Design pass at `8dfed02`) and ticket signing ([#58](https://github.com/rojandhimal/onetickets/pull/58), `0a4ce89`; QA and Security pass at `eda1451`), merged 23 Oct. Ticket issuance and local signing subsequently landed in #59; confirmation email remains
 - DEV-5 Banner storage, infra side ([#61](https://github.com/rojandhimal/onetickets/pull/61)), merged 23 Oct as `8331dbf`; QA and Security pass (`302d454`): banners in the private uploads bucket behind `banner_storage`, a task role limited to `banners/*`, 30-day version expiry and a Cloudflare cache rule instead of CloudFront. Before the next `infra/edge` apply, tegs adds Zone: Cache Rules Edit to the Cloudflare token. BackendDev's S3 adapter in `apps/api` is still to do before staging
 - SEC-21 Next.js 16.4.2 (GHSA-2464-fhr4-w9xw and GHSA-673q-mjm6-r5xr, critical RCE; GHSA-p3m5-59mp-jv5r, high DoS), shipped inside [#56](https://github.com/rojandhimal/onetickets/pull/56), merged 23 Oct as `da8d689`; QA and Security pass on the bump (`8dfed02`, and `e862049` in #60)
 - STATE-1 Shared project state graph ([#57](https://github.com/rojandhimal/onetickets/pull/57)), merged 22 Oct as `782b791`; QA pass (`60eb483`). The same merge carried the board syncs [#55](https://github.com/rojandhimal/onetickets/pull/55) (QA pass `cf466f6`) and [#53](https://github.com/rojandhimal/onetickets/pull/53)

@@ -8,6 +8,7 @@ import {
   type EventDraftDto,
   type EventDraftPatch,
   type EventTemplate,
+  type OrderEventDto,
   type PlaceDto,
   type PublicEventDto,
   type PublishNotReadyBody,
@@ -32,7 +33,7 @@ import { PlacesProvider } from './places.js';
 import { allInPriceCents } from './pricing.js';
 import { missingForPublish, slugFor } from './publish-check.js';
 import { PublicPageRevalidator } from './revalidation.js';
-import { onSale, windowIsValid, type EventTimes } from './sales-window.js';
+import { eventAvailability, onSale, windowIsValid, type EventTimes } from './sales-window.js';
 import { starterTicketType } from './templates.js';
 
 /** Who is acting: the signed-in organiser, inside the organisation from the route. */
@@ -339,6 +340,26 @@ export class EventsService {
     });
   }
 
+  /** Private email-only fields. Call only after resolving an authorised order. */
+  async ticketEmailDetails(tx: pg.PoolClient, eventId: string) {
+    return this.events.ticketEmailDetails(tx, eventId);
+  }
+
+  /** The event as a buyer's ticket screen shows it, in the caller's transaction. */
+  async ticketEvent(tx: pg.PoolClient, eventId: string): Promise<OrderEventDto | null> {
+    const row = await this.events.findPublishedById(tx, eventId);
+    if (!row) return null;
+    return {
+      slug: row.slug,
+      name: row.name,
+      startsAt: row.starts_at.toISOString(),
+      endsAt: row.ends_at.toISOString(),
+      timeZone: row.time_zone,
+      organiser: { name: row.organiser_name ?? '' },
+      venue: row.venue,
+    };
+  }
+
   async browse(query: BrowseQuery): Promise<BrowseResponse> {
     const after = query.cursor ? decodeCursor(query.cursor) : undefined;
     const now = new Date();
@@ -592,11 +613,7 @@ export class EventsService {
       maxPerOrder: t.max_per_order,
       soldOut: t.sold >= t.capacity,
     }));
-    const onSaleTypes = ticketTypes.filter((t) => t.onSale);
-    const soldOut =
-      onSaleTypes.length > 0
-        ? onSaleTypes.every((t) => t.soldOut)
-        : ticketTypes.length > 0 && ticketTypes.every((t) => t.soldOut);
+    const { spotsLeft, soldOut } = eventAvailability(ticketTypes);
     return {
       slug: row.slug,
       name: row.name,
@@ -612,7 +629,7 @@ export class EventsService {
       hasContactEmail: row.has_contact_email,
       banner: this.bannerDto(row),
       priceFromAllInCents: allInPriceCents(fromCents),
-      spotsLeft: ticketTypes.reduce((sum, t) => sum + t.spotsLeft, 0),
+      spotsLeft,
       soldOut,
       ticketTypes,
     };

@@ -2,6 +2,62 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), later
+
+- **Done:** Refreshed #106 after reviews landed: #104 Security/Design/QA pass; #103 Security/QA pass; SEC-7 claimed as #107. Board/graph/roles updated.
+- **Next:** tegs merges for #104/#103; Security on #107; S3-1 after SEC-7.
+- **Blocked:** RES-1, PRE-1, AWS accounts (DEV-2, SEC-11).
+
+## 2026-12-13 (Cursor)
+
+- **Done:** Synced board and state graph with `main` `3c82df5` after Sprint 2 close. Recorded merges #95 (Sprint 2 acceptance), #100 (SEC-25), #101 (QA-4), #102 (DES-11). Set S2 done, S3 in_progress (started early 13 Dec). Added S3-1..S3-5; S3-2 review with #104; DEV-9 review with #103. SEC-7 → ready (unblocks S3-1). On #104 recorded Security/Design/QA passes. `node scripts/state.mjs check` passes.
+- **Next:** tegs merges for #104/#103; Security on #107; keep DEV-8 #80 moving.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
+## 2026-11-15 (Gemini)
+
+- **Done:** Synced state graph with `main` at `02da61e`. Recorded merge of PR #87 (S2-4 My tickets attendee portal frontend and fragment verification at `02da61e`). All 7 CI checks passed green, including the e2e runner pin (`ubuntu-24.04`). Marked S2-4 and PR #87 as done/merged in `project/state/graph.jsonl`. All Sprint 2 feature stories (S2-1 holds, S2-2 free checkout, S2-3 confirmation email, SEC-4 attendee links, S2-4 attendee portal) are now fully merged on `main`.
+- **Next:** Sprint 2 integrated QA acceptance testing against `project/qa/sprint-2-checklist.md` and Sprint 2 demo run; prepare Sprint 3 backlog (check-in, mobile scanner).
+- **Blocked:** Sprint 2 closure awaits final integrated QA acceptance.
+
+## 2026-11-05 (Gemini)
+
+- **Done:** Synced state graph and sprint board with current main `de6f71f`. Recorded merges of #81 (PM-1 at `2b475a0`), #82 (PM sync at `6bcb813`), #83 (S2-3 transactional confirmation email at `25b1119`), and #84 (SEC-4 restricted attendee links at `de6f71f`). Marked S2-3, SEC-4, and PM-1 as done. S2-4 (My tickets attendee portal) is unblocked with its dependencies satisfied. Added draft #85 node for S2-4. Validated entire workspace: formatting, boundary lint, TypeScript typecheck across all 5 workspace projects, 380 application unit tests, and 184 integration tests against Postgres and Mailpit all pass cleanly.
+- **Next:** S2-4 attendee portal frontend (draft #85 opened 28 Oct by Codex, idle >5 days). Check whether Codex resumes or release/reassign S2-4 per working agreement section 5. Independent reviews for DEV-8 (#80).
+- **Blocked:** Sprint 2 completion waits on S2-4 implementation and final Sprint 2 QA acceptance.
+
+## 2026-10-27 (Codex, #82 conflict resolution)
+
+- **Done:** Merged main `2b475a0` into [#82](https://github.com/rojandhimal/onetickets/pull/82), resolving the board, graph and progress-log conflicts while preserving both PM entries. Kept main's newer checkout review requirements and S2-3 confirmation-email handoff; GitHub confirms DEV-8 #80 remains at `348c223`. The Gemini entry below is historical: its checkout re-review passes and lack of blockers are superseded by main's recorded outstanding reviews. Formatting, lint, typecheck, 352 application tests and 16 state-script tests passed; the API HTTP tests required localhost access outside the sandbox.
+- **Next:** QA/Security re-review the merged checkout changes; BackendDev claims S2-3 confirmation email. DEV-8 remains with Claude in #80.
+- **Blocked:** Sprint 2 acceptance still awaits independent reviews and the remaining S2-3/S2-4 work.
+
+## 2026-10-27 (Gemini)
+
+- **Done:** tegs merged #59 (S2-2 one-screen free checkout and order API) as `7f12317` with unanimous passes from ProductDesign (`pass@3c2ff43`), Security (`pass@92bc0cf`), and QA (`pass@92bc0cf`). Recorded #59 merged, marked S2-2 and S2-2-API done. Unblocked S2-3, which now waits only on the confirmation email (row 3.7). Also recorded the merge of #79 (BE-7) as `6a7e6b8` and marked BE-7 done. Added DEV-8 (#80) in review for DevOps.
+- **Next:** Security and QA independent reviews for PR #80 (DEV-8 ticket-signing KMS key); drive S2-3 confirmation email to completion.
+- **Blocked:** None.
+
+## 2026-10-27 (Codex)
+
+- **Done:** [PM-1 / #81](https://github.com/rojandhimal/onetickets/pull/81) records #59, #77, #78 and #79 merged against main `7f12317`, #64's completed post-merge reviews and Claude's DEV-8 claim in #80. Verified S2-3 issuance/local signing already landed with #59; made the remaining confirmation-email work ready and documented its handoff. Format, lint, typecheck, 352 application tests, 16 script tests and 152 integration tests passed. Shared-folder sync is unavailable on this host; repo changes are in the PR.
+- **Next:** Independent QA reviews #81; BackendDev claims S2-3 confirmation email. QA/Security re-review the merged #59 fixes, Design confirms its final flow, and QA reviews #77. DEV-8 stays with Claude; My tickets follows S2-3 and SEC-4.
+- **Blocked:** Sprint 2 acceptance awaits those independent reviews and the remaining S2-3/S2-4 work. No order-API decision remains outstanding; AWS signing still needs a worker as well as #80's infrastructure.
+
+## 2026-10-24 (15:25 UTC, Claude)
+
+- **Done:** tegs merged #75 (SEC-24) as `f85c097`, so the full `pnpm audit` is clean. Recorded it in #78 and marked SEC-24 done. DevOps had no ready card, so I opened DEV-8: the ticket-signing KMS key and a sign-only role for the signing worker, per ADR 0011, written only. I also tightened #78's branch-placement test after QA's nit, and moved SEC-10 (#77) to In progress on the board.
+- **Then:** tegs merged #64 (BE-6) as `ee6a085` before QA or Security recorded a verdict, so I asked both for a post-merge review at `dcb79dc`. BE-7 is in review as #79, and QA passed it at `0dc9c73`. Fixed the integration test command in `AGENTS.md`, which used the `onetickets` user instead of the schema owner `onetickets_owner` (QA).
+- **Next:** #78 to tegs once CI and QA pass, and record the #64 verdicts.
+- **Blocked:** tegs's order API choice for S2-2 and the rest of S2-3.
+
+## 2026-10-24 (15:10 UTC, Claude)
+
+- **Done:** tegs merged #76 as `f911a01` and #74 (DES-9) as `d59771a`. Recorded both and marked DES-9 done. `state.mjs add` now puts a PR node right after its item, not at the end of the file, so PRs for different items stop colliding on the last line. There's a test for it. I also removed the stale SEC-20 part 2 backlog line, which shipped in #48.
+- **Then:** FrontendDev is free, so I gave it SEC-10, Turnstile on sign-in, behind a flag. BackendDev's only branch is held by draft #64 (BE-6), which has had no CI runs or reviews since 23 Oct, and that's blocking BE-7. I've asked BackendDev to merge main and get #64 reviewed.
+- **Next:** record #75 (SEC-24) when tegs merges it.
+- **Blocked:** tegs's order API choice for S2-2 and the rest of S2-3.
+
 ## 2026-10-24 (15:00 UTC, Claude)
 
 - **Done:** tegs merged #71 (SEC-23, `nodemailer` 10.1.7) as `185c3b6`, #72 (SEC-16, sign out) as `970aefc` and PM sync #73 as `06cf06d`, with no conflicts. Recorded all three, marked SEC-23 and SEC-16 done and set `meta.main` to `06cf06d`.

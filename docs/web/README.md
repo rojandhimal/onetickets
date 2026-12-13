@@ -16,36 +16,43 @@ The api must be running on `API_URL` for sign-up to work. Without it, sign-up sh
 
 ## Environment variables
 
-| Variable                                            | Where it's read         | What it does                                                                                                                                                           |
-| --------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `API_URL`                                           | build time and server   | Where Next forwards `/api/*` and where server components call the api. Baked into the rewrites at build time.                                                          |
-| `FEATURE_EVENT_WIZARD`                              | server, at request time | `true` turns on the create-event wizard and makes the templates on `/organiser` into links. Anything else shows them as "Coming soon" and the wizard pages return 404. |
-| `FEATURE_EVENT_BANNER`                              | server, at request time | Event pages and browse cards show the organiser's banner unless this is `false`, which shows the template colour instead (design 2 `showBanner`).                      |
-| `FEATURE_BOOKING`                                   | server, at request time | `true` turns "Tickets open soon" on event pages into a Get tickets link. Off until booking ships in Sprint 2.                                                          |
-| `FEATURE_TICKETS`                                   | server, at request time | `true` turns on the ticket screen at `/tickets/{orderId}` (S2-3). Anything else returns 404 there.                                                                     |
-| `WEB_URL`                                           | server, at request time | Public address of the site, used for absolute share-image links in event link previews.                                                                                |
-| `REVALIDATE_SECRET`                                 | server, at request time | Bearer secret the api sends to `POST /internal/revalidate`. Unset turns the route off (404).                                                                           |
-| `APP_ENV`                                           | server, at request time | Sentry environment for server errors (`development`, `staging`, `production`).                                                                                         |
-| `NEXT_PUBLIC_SENTRY_DSN`                            | build time              | Turns Sentry on. Empty keeps it off, which is the default for local dev and tests.                                                                                     |
-| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`             | build time              | Share of requests traced, `0` to `1`. Defaults to `0.1`.                                                                                                               |
-| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | build time only         | Upload source maps to Sentry. Without a token, source maps aren't uploaded.                                                                                            |
+| Variable                                            | Where it's read         | What it does                                                                                                                                                                           |
+| --------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_URL`                                           | build time and server   | Where Next forwards `/api/*` and where server components call the api. Baked into the rewrites at build time.                                                                          |
+| `FEATURE_EVENT_WIZARD`                              | server, at request time | `true` turns on the create-event wizard and makes the templates on `/organiser` into links. Anything else shows them as "Coming soon" and the wizard pages return 404.                 |
+| `FEATURE_EVENT_BANNER`                              | server, at request time | Event pages and browse cards show the organiser's banner unless this is `false`, which shows the template colour instead (design 2 `showBanner`).                                      |
+| `FEATURE_BOOKING`                                   | server, at request time | `true` turns "Tickets open soon" on event pages into a Get tickets link. Off until booking ships in Sprint 2.                                                                          |
+| `FEATURE_TICKETS`                                   | server, at request time | `true` turns on the ticket screen at `/tickets/{orderId}` (S2-3). Anything else returns 404 there.                                                                                     |
+| `FEATURE_ATTENDEE_TICKETS`                          | server, at request time | `true` turns on `/my-tickets` and `/my-tickets/verify` (S2-4). Turn on the api's matching flag with it.                                                                                |
+| `TURNSTILE_ENABLED`, `TURNSTILE_SITE_KEY`           | server, at request time | `true` and a site key put the Cloudflare Turnstile widget on `/signin` and `/signup` and let Cloudflare into those pages' CSP (SEC-10). Turn on the api's `TURNSTILE_ENABLED` with it. |
+| `WEB_URL`                                           | server, at request time | Public address of the site, used for absolute share-image links in event link previews.                                                                                                |
+| `REVALIDATE_SECRET`                                 | server, at request time | Bearer secret the api sends to `POST /internal/revalidate`. Unset turns the route off (404).                                                                                           |
+| `APP_ENV`                                           | server, at request time | Sentry environment for server errors (`development`, `staging`, `production`).                                                                                                         |
+| `NEXT_PUBLIC_SENTRY_DSN`                            | build time              | Turns Sentry on. Empty keeps it off, which is the default for local dev and tests.                                                                                                     |
+| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`             | build time              | Share of requests traced, `0` to `1`. Defaults to `0.1`.                                                                                                                               |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | build time only         | Upload source maps to Sentry. Without a token, source maps aren't uploaded.                                                                                                            |
 
 ## Pages
 
-| Route                                                           | What it does                                                                                                                                                               |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                                                             | Public browse of upcoming published events in Sydney and Melbourne (`GET /public/events`), with deselectable When and Price chips (S1-5, artboard 1).                      |
-| `/e/{slug}`                                                     | Public event page and 1200 × 630 Open Graph share image (`GET /public/events/:slug`), served under an enforced per-request nonce CSP (S1-3, artboards 2 and 2b).           |
-| `/signup`                                                       | Email-only sign-up, or continue with Google. Signed-in organisers are sent to `/organiser`.                                                                                |
-| `/signin`                                                       | The same form with returning-organiser copy.                                                                                                                               |
-| `/auth/verify`                                                  | Landing page for the magic link. Exchanges the token and goes to `/organiser`.                                                                                             |
-| `/organiser/setup`                                              | Asks a new organiser to name their organisation (`POST /organisations`).                                                                                                   |
-| `/organiser`                                                    | Organiser home. Signed out goes to `/signin`; no organisation goes to `/organiser/setup`. With the wizard on, `?view=upcoming` or `?view=drafts` picks the events segment. |
-| `/organiser/events/new`                                         | Creates a draft from `?template=` (workshop, gig, school-night, meetup; none means blank) and opens the wizard. Behind `FEATURE_EVENT_WIZARD`.                             |
-| `/organiser/events/new/{basics,tickets,details,review}?draft=…` | The create-event wizard. Steps switch without a page load; reopening a draft resumes on its last step.                                                                     |
-| `/tickets/{orderId}#key=…`                                      | The confirmation after booking and the attendee's ticket stubs, which work offline after the first visit (S2-3, artboard 4). Behind `FEATURE_TICKETS`.                     |
-| `/csp-report`                                                   | Receives CSP violation reports, scrubs them and forwards them to Sentry.                                                                                                   |
-| `/healthz`                                                      | Returns `{"status":"ok"}` for the container health check.                                                                                                                  |
+| Route                                                           | What it does                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                             | Public browse of upcoming published events in Sydney and Melbourne (`GET /public/events`), with deselectable When and Price chips (S1-5, artboard 1). Header links to organiser sign-in and, when the attendee flag is on, My tickets.                                    |
+| `/e/{slug}`                                                     | Public event page and 1200 × 630 Open Graph share image (`GET /public/events/:slug`), served under an enforced per-request nonce CSP (S1-3, artboards 2 and 2b).                                                                                                          |
+| `/e/{slug}/tickets`                                             | One-screen free checkout (S2-2). Behind `FEATURE_BOOKING`.                                                                                                                                                                                                                |
+| `/signup`                                                       | Email-only sign-up, or continue with Google. Signed-in organisers are sent to `/organiser`.                                                                                                                                                                               |
+| `/signin`                                                       | The same form with returning-organiser copy.                                                                                                                                                                                                                              |
+| `/auth/verify`                                                  | Landing page for the magic link. Exchanges the token and goes to `/organiser`.                                                                                                                                                                                            |
+| `/organiser/setup`                                              | Asks a new organiser to name their organisation (`POST /organisations`).                                                                                                                                                                                                  |
+| `/organiser`                                                    | Organiser home. Signed out goes to `/signin`; no organisation goes to `/organiser/setup`. With the wizard on, `?view=upcoming` or `?view=drafts` picks the events segment. Shows the membership role; finance and door staff get role-specific copy instead of templates. |
+| `/organiser/events/new`                                         | Creates a draft from `?template=` (workshop, gig, school-night, meetup; none means blank) and opens the wizard. Behind `FEATURE_EVENT_WIZARD`.                                                                                                                            |
+| `/organiser/events/new/{basics,tickets,details,review}?draft=…` | The create-event wizard. Steps switch without a page load; reopening a draft resumes on its last step.                                                                                                                                                                    |
+| `/tickets/{orderId}#key=…`                                      | The confirmation after booking and the attendee's ticket stubs, which work offline after the first visit (S2-3, artboard 4). Behind `FEATURE_TICKETS`.                                                                                                                    |
+| `/my-tickets`, `/my-tickets/verify`                             | Attendee portal and magic-link landing (S2-4). Behind `FEATURE_ATTENDEE_TICKETS`. See [my-tickets.md](my-tickets.md).                                                                                                                                                     |
+| `/csp-report`                                                   | Receives CSP violation reports, scrubs them and forwards them to Sentry.                                                                                                                                                                                                  |
+| `/healthz`                                                      | Returns `{"status":"ok"}` for the container health check.                                                                                                                                                                                                                 |
+
+How to open each surface as guest, attendee, owner, admin, finance or door staff — including the
+local seed script — is in [navigation.md](navigation.md).
 
 ## Sign-in flow
 
@@ -56,6 +63,11 @@ The api must be running on `API_URL` for sign-up to work. Without it, sign-up sh
    ([ADR 0001](../adr/0001-magic-link-token-in-url-fragment.md)). The api sets an HttpOnly session cookie.
 3. `/organiser` calls `GET /me` on the server with that cookie. An organiser with no organisation is sent
    to `/organiser/setup` first.
+
+With Turnstile on ([ADR 0021](../adr/0021-turnstile-on-magic-link-requests.md)), step 1 first asks the
+widget (`src/components/Turnstile.tsx`) for a token and sends it as `turnstileToken`. The widget runs only
+then and shows itself only when Cloudflare wants an interaction. Resending from "Check your email" gets a
+fresh token. If the check fails or the api can't reach Cloudflare, the form says so and nothing is sent.
 
 Google sign-in starts at `/api/auth/google/start` and returns to `/organiser`. When it fails, the api redirects back to `/signin`
 with `?error=google`, `google_unverified` or `google_unavailable`, and the form shows the matching message.
@@ -150,8 +162,10 @@ The wizard's e2e spec (`e2e/tests/wizard.spec.ts`) signs up through the real api
 sign-in link from the api's console mail, which `e2e/playwright.config.ts` keeps in
 `e2e/.logs/api.log`. It needs the events api from S1.
 
-Finance and door staff see "Only owners and admins can create events" on the organiser home instead
-of the templates, and the wizard pages return 404 for them.
+Finance and door staff see role-specific copy on the organiser home instead of the templates (finance:
+money screens later; door staff: Sprint 3 check-in, do not ask to become an admin), and the wizard
+pages return 404 for them. The home header shows the membership role next to the organisation name.
+Door staff never see the paid-tickets ABN notice.
 
 Request and response shapes are in `packages/shared/src/api/events.ts`. The rules behind the checklist
 and the stepper ticks are in `src/lib/wizard-model.ts`.
@@ -170,7 +184,8 @@ has no capacity) with a grey "Sold out" label in place of Get tickets, and the p
 out; spots that are released go back on sale here." When `spotsLeft` is 0 but nothing is sold out,
 checkout holds have the tickets for now: the bar reads "All taken right now", the price row "All
 taken right now. Check back in a few minutes." and Get tickets stays, so checkout can report what's
-left.
+left. With `FEATURE_BOOKING=true`, Get tickets opens the one-screen checkout at
+`/e/{slug}/tickets`, including while other checkouts temporarily hold all remaining tickets.
 
 Organiser text is plain text and is rendered as text only (SEC-3). The map tile is drawn, not a map
 provider's tile, and links to Google Maps, which opens the phone's maps app. The link preview image
@@ -221,9 +236,15 @@ for 60 seconds under the `browse` tag) using the URL query parameters (`?city=`,
   there is no banner or `FEATURE_EVENT_BANNER` is `false`), a `Free` badge when the all-in from
   price is zero, the date eyebrow in the event's time zone, the title, `suburb · venue` (or
   `Online`), and the API's all-in from price (`Free` or `From A$… all-in`, never recomputed in the
-  web app). Every card is a single plain `<a href="/e/{slug}">` whose `aria-label` reads all four
-  facts; plain anchors ensure clicking a card triggers a full document navigation that loads the
-  event page's enforced nonce CSP ([ADR 0018](../adr/0018-enforced-nonce-csp-on-event-pages.md)).
+  web app). Every card is a single plain `<a href="/e/{slug}">`; plain anchors ensure clicking a
+  card triggers a full document navigation that loads the event page's enforced nonce CSP
+  ([ADR 0018](../adr/0018-enforced-nonce-csp-on-event-pages.md)). The link has no `aria-label`: its
+  name is its own text, so it reads "title, date, suburb · venue, price" and always contains what
+  is on screen (WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`). The DOM puts the title
+  first and CSS moves the date eyebrow above it; visually hidden commas separate the facts. The
+  `Free` badge and the category word are `aria-hidden` because the price line already says `Free`.
+  Don't add an `aria-label` back: axe also counts visible `aria-hidden` text, so any label would
+  have to repeat the category word and badge.
 - **Empty state**: when no events match, the page shows `Nothing on for that yet. Try Next 7 days.`
 
 ## Ticket screen (S2-3)
@@ -298,6 +319,8 @@ someone else opens the wizard or the organiser signs out, and they expire after 
 - `Content-Security-Policy-Report-Only` (report-only until Next's inline scripts get nonces)
 - On `/e/{slug}` only, an enforced `Content-Security-Policy` with a per-request script nonce
   ([ADR 0018](../adr/0018-enforced-nonce-csp-on-event-pages.md))
+- With Turnstile on, `/signin` and `/signup` alone add `https://challenges.cloudflare.com` to
+  `script-src` and `frame-src` in the enforced policy (`src/proxy.ts`, ADR 0021)
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS, `Permissions-Policy`
 - `Referrer-Policy: strict-origin-when-cross-origin`, and `no-referrer` on `/auth/verify` and
   `/tickets/*`

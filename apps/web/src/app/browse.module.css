@@ -44,6 +44,43 @@
   flex-wrap: wrap;
 }
 
+.brandLink {
+  text-decoration: none;
+  color: inherit;
+}
+
+.brandLink:hover .brand-name {
+  text-decoration: underline;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.accountNav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.accountLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.accountLink:hover {
+  text-decoration: underline;
+}
+
 .cityTrigger {
   min-height: 44px;
   padding: 0 14px;
@@ -262,6 +299,7 @@
 }
 
 .cardEyebrow {
+  order: -1;
   font-size: 13px;
   font-weight: 700;
   color: var(--indigo);
