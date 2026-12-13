@@ -4,7 +4,7 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-13 (Cursor)
 
-- **Done:** DEV-9 — Deploy soft-gates on AWS env config. Added `.env.aws.example` with the required keys, `infra/scripts/check-aws-env.sh` and `auto-deploy.sh`, and a Check AWS deploy config job in `.github/workflows/deploy.yml`. When `DEPLOY_ENABLED` is not true, the workflow warns and skips the rollout (stays green). Docs: `docs/environments.md`, `infra/README.md`. Nothing applied to AWS.
+- **Done:** DEV-9 — Deploy soft-gates on AWS env config. Added `.env.aws.example` with the required keys, `infra/scripts/check-aws-env.sh` and `auto-deploy.sh`, and a Check AWS deploy config job in `.github/workflows/deploy.yml`. When `DEPLOY_ENABLED` is not true, the workflow warns and skips the rollout (stays green). Docs: `docs/environments.md`, `infra/README.md`. Nothing applied to AWS. CI failed `format:check` on Prettier padding in `infra/README.md` (layout table); fixed in `83d6300`; lint job and full CI green on #103.
 - **Next:** Security and QA review. Wire GitHub variables from `.env.aws.example` once tegs has AWS accounts.
 - **Blocked:** DEV-2 still waits on tegs's AWS accounts.
 
