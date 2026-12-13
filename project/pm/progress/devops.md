@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor, DEV-8 CI)
+
+- **Done:** DEV-8 #80 lint failed because the merge of main stored the S3-2 title em dash in `project/state/graph.jsonl` as `\u2014`. `node scripts/state.mjs check` requires `JSON.stringify` form, so that line is rewritten with the character. DevOps role line now says the PR is in review.
+- **Next:** CI on #80, then Security and QA.
+- **Blocked:** DEV-2 still waits on tegs's AWS accounts.
+
 ## 2026-12-13 (Cursor)
 
 - **Done:** DEV-9 — Deploy soft-gates on AWS env config. Added `.env.aws.example` with the required keys, `infra/scripts/check-aws-env.sh` and `auto-deploy.sh`, and a Check AWS deploy config job in `.github/workflows/deploy.yml`. When `DEPLOY_ENABLED` is not true, the workflow warns and skips the rollout (stays green). Docs: `docs/environments.md`, `infra/README.md`. Nothing applied to AWS. CI failed `format:check` on Prettier padding in `infra/README.md` (layout table); fixed in `83d6300`; lint job and full CI green on #103.
