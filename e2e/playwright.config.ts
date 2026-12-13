@@ -49,6 +49,8 @@ export default defineConfig({
         SESSION_COOKIE_SECURE: 'false',
         MAIL_TRANSPORT: 'console',
         TRUST_PROXY_HOPS: '0',
+        // The api checks this flag too (attendee links, S2-4), not only the web app.
+        FEATURE_ATTENDEE_TICKETS: 'true',
         // A fixed test-only key: 32 bytes, base64.
         MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       },
@@ -64,6 +66,7 @@ export default defineConfig({
         FEATURE_EVENT_WIZARD: 'true',
         FEATURE_BOOKING: 'true',
         FEATURE_TICKETS: 'true',
+        FEATURE_ATTENDEE_TICKETS: 'true',
         REVALIDATE_SECRET: revalidateSecret,
       },
     },
