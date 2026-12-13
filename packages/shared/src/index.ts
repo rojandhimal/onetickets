@@ -127,3 +127,15 @@ export type {
   AttendeeSession,
   AttendeeOrdersDto,
 } from './api/attendee.js';
+
+export { CHECK_IN_INVALID_REASONS, CHECK_IN_RESULTS, checkInScanBody } from './api/check-in.js';
+export type {
+  CheckInAdmitDto,
+  CheckInAlreadyInDto,
+  CheckInCountDto,
+  CheckInInvalidDto,
+  CheckInInvalidReason,
+  CheckInResultKind,
+  CheckInScanBody,
+  CheckInScanDto,
+} from './api/check-in.js';

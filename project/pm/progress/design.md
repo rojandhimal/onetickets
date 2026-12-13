@@ -2,6 +2,18 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor) — re-review
+
+- **Done:** Re-reviewed #104 at 4c49d5a. Verdict: pass. Prior must-fixes present (icons, focus to Scan next guest, sound/vibration, textarea focus + 16px, name/type hierarchy, 2px halo, 44px targets, count placeholder). Camera/offline still deferred. Graph: `reviews.design=pass@4c49d5a`.
+- **Next:** S2-4 / other UI PRs when they open; camera+offline when S3-3 lands.
+- **Blocked:** nothing.
+
+## 2026-12-13 (Cursor)
+
+- **Done:** Reviewed #104 S3-2 scanner shell vs handoff-s3. Verdict: changes needed (icons, focus to Scan next guest, sound/vibration, textarea focus ring). Posted on PR.
+- **Next:** Re-review #104 after Backend pushes UX fixes.
+- **Blocked:** nothing.
+
 ## 2026-10-24 (Claude)
 
 - **Done:** Approved [#70](https://github.com/rojandhimal/onetickets/pull/70) (DES-8) at d396981: event page Back and Share now line up with the 1040 px column from 768 px; top stays 16 px.

@@ -6,10 +6,10 @@ Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 an
 ## Where we are
 
 **Phase:** Sprint 2 closed ([#95](https://github.com/rojandhimal/onetickets/pull/95), [QA acceptance](/project/qa/sprint-2-acceptance.md)); Sprint 3 started early 13 Dec. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away.
-**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan in review ([#104](https://github.com/rojandhimal/onetickets/pull/104)); DEV-9 deploy soft-gate ([#103](https://github.com/rojandhimal/onetickets/pull/103)). Security passed #104 at `c2f9f70`; Design `changes_needed` at same head. SEC-7 is ready — S3-1 door staff sign-in depends on it.
-**Next milestone:** Sprint 3 Check-in (Backend Design fix on #104 → SEC-7 → S3-1; then S3-3/S3-4/S3-5).
+**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan ([#104](https://github.com/rojandhimal/onetickets/pull/104)) has Security/Design/QA pass; DEV-9 ([#103](https://github.com/rojandhimal/onetickets/pull/103)) has Security/QA pass. SEC-7 [#107](https://github.com/rojandhimal/onetickets/pull/107) in review (unblocks S3-1).
+**Next milestone:** Sprint 3 Check-in (tegs merge #104/#103; SEC-7; then S3-1/S3-3/S3-4/S3-5).
 
-**Merge queue for tegs:** empty until Design re-pass and QA on [#104](https://github.com/rojandhimal/onetickets/pull/104), and Security/QA on [#103](https://github.com/rojandhimal/onetickets/pull/103). [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft.
+**Merge queue for tegs:** [#104](https://github.com/rojandhimal/onetickets/pull/104) and [#103](https://github.com/rojandhimal/onetickets/pull/103) are review-complete. [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft; [#107](https://github.com/rojandhimal/onetickets/pull/107) (SEC-7) awaits Security re-review.
 
 **Review follow-up:**
 

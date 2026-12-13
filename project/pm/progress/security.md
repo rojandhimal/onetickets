@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor)
+
+- **Done:** Passed #104 S3-2 online check-in at c2f9f70 (RLS FORCE, scanTickets authz, timingSafeEqual, FEATURE_CHECK_IN on POST, INV-6 unique). Non-blocking: GET count flag parity, cross-tenant check_ins RLS case, S3-3 clientCheckInId 23505 handling.
+- **Next:** Review #103 DEV-9 soft-gate deploy.
+- **Blocked:** nothing.
+
 ## 2026-12-12 (Claude)
 
 **Done**

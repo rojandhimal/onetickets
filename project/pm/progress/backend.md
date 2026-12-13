@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor), S3-2 reviews clear
+
+- **Done:** Design follow-up on #104 landed (`4c49d5a`). Security, Design, and QA all passed the online check-in slice.
+- **Next:** Wait for CI green on tip; tegs merge. Claim SEC-7 (ready) for member invite acceptance.
+- **Blocked:** nothing.
+
+## 2026-12-13 (Cursor), S3-2 Design follow-up
+
+- **Done:** Addressing ProductDesign changes_needed on #104: result icons (tick/!/cross), focus to Scan next guest on amber/red, sound+vibration patterns, textarea focus-visible + 16px fields, name/type hierarchy, 44px tap targets, 2px focus halo.
+- **Next:** Push fix; Design/QA re-review. Then claim SEC-7 (ready) for invite acceptance.
+- **Blocked:** nothing.
+
+## 2026-12-13 (Cursor), S3-2 online check-in
+
+- **Done:** Started Sprint 3 early (no wait for the Jan window). S3-2: `ticketing.check_ins` migration (INV-6 unique per ticket), shared scan contract, `POST .../check-ins` behind `FEATURE_CHECK_IN` for `scanTickets` roles, scanner dark-theme shell with token paste until camera lands. Unit tests for feature-off / bad token / wrong event.
+- **Next:** Integration test green; QA/Security review. SEC-7 before S3-1 invites. Offline pack API for S3-3.
+- **Blocked:** nothing.
+
 ## 2026-10-27 (Codex), SEC-4 attendee access
 
 - **Done:** [#84](https://github.com/rojandhimal/onetickets/pull/84) adds 15-minute single-use attendee links, separate hashed sessions/cookies, revocation, send limits and email-scoped ticket reads. Migration 0012 uses SELECT-only attendee policies rather than the order scope that permits signing. Added confidential mail, privacy headers, pagination, runtime flag and API/frontend handoff docs. Passed format, lint/boundaries, typecheck, 364 application unit tests, 16 script tests, 184 integration tests, production builds and 56 browser/axe/CSP tests on isolated ports. All 17 mutation probes were caught (expiry, replay, session limits/revocation/rotation, scope reset, runtime flag, send/verify caps, confidential mail and order/ticket RLS); guards restored.

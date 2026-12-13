@@ -5,6 +5,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { DatabaseModule } from './database/database.module.js';
 import { noStoreByDefault } from './http.js';
 import { CatalogueModule } from './modules/catalogue/index.js';
+import { CheckInModule } from './modules/check-in/index.js';
 import { CheckoutModule } from './modules/checkout/index.js';
 import { HealthModule } from './modules/health/index.js';
 import { IdentityModule } from './modules/identity/index.js';
@@ -24,6 +25,7 @@ import { loggerParams } from './observability/logging.js';
     InventoryModule,
     TicketingModule,
     CheckoutModule,
+    CheckInModule,
   ],
   // Reports unexpected errors to Sentry; ApiError and other HttpExceptions are expected and skipped.
   providers: [{ provide: APP_FILTER, useClass: SentryGlobalFilter }],

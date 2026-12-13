@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-13 (Cursor)
+
+- **Done:** Passed #104 S3-2 / INV-6 at afe8106. Acceptance: admit/already_in/invalid, unique check-in, FEATURE_CHECK_IN, scanTickets 401/404, shared contract, scanner UX online slice (icons/focus/sound/vibration). Unit 3/3 local; integration via CI (no local Postgres). CI 7/7 green. Graph: `reviews.qa=pass@afe8106`.
+- **Next:** Sprint 2/3 acceptance; other review cards when ready.
+- **Blocked:** nothing.
+
 ## 2026-12-12 (Claude)
 
 **Done**
