@@ -51,6 +51,9 @@ export default defineConfig({
         TRUST_PROXY_HOPS: '0',
         // The api checks this flag too (attendee links, S2-4), not only the web app.
         FEATURE_ATTENDEE_TICKETS: 'true',
+        // S3 door check-in + SEC-7 invites (pair with web FEATURE_DOOR_CHECK_IN).
+        FEATURE_CHECK_IN: 'true',
+        FEATURE_MEMBER_INVITES: 'true',
         // A fixed test-only key: 32 bytes, base64.
         MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       },
@@ -67,6 +70,8 @@ export default defineConfig({
         FEATURE_BOOKING: 'true',
         FEATURE_TICKETS: 'true',
         FEATURE_ATTENDEE_TICKETS: 'true',
+        FEATURE_DOOR_CHECK_IN: 'true',
+        FEATURE_MEMBER_INVITES: 'true',
         REVALIDATE_SECRET: revalidateSecret,
       },
     },
