@@ -84,8 +84,11 @@ const REQUIREMENT_NOUN: Record<Requirement, string> = {
   payouts: 'payouts set up with Stripe',
 };
 
-/** "Add a venue to publish." or "Add an event name and a venue to publish." */
+/** "Add a venue to publish." Handoff-s4: payouts alone uses the Finish setting up… line. */
 export function missingMessage(missing: Requirement[]): string {
+  if (missing.length === 1 && missing[0] === 'payouts') {
+    return 'Finish setting up payouts to publish paid tickets.';
+  }
   const nouns = missing.map((r) => REQUIREMENT_NOUN[r]);
   const list =
     nouns.length <= 1
@@ -160,7 +163,9 @@ export function publishChecklist(
   return rows.map((row) => ({
     ...row,
     done: !missing.has(row.requirement),
-    value: missing.has(row.requirement) ? 'Not added yet' : row.value,
+    // Payouts pending keeps the handoff copy ("Stripe still needs your ID"), not "Not added yet".
+    value:
+      missing.has(row.requirement) && row.requirement !== 'payouts' ? 'Not added yet' : row.value,
   }));
 }
 

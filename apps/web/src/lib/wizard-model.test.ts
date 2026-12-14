@@ -73,7 +73,15 @@ describe('wizard model', () => {
     expect(missingRequirements(paid, { featureEnabled: true, chargesEnabled: false })).toEqual([
       'payouts',
     ]);
-    expect(missingMessage(['payouts'])).toBe('Add payouts set up with Stripe to publish.');
+    expect(missingMessage(['payouts'])).toBe('Finish setting up payouts to publish paid tickets.');
+    const payoutsRow = publishChecklist(paid, {
+      featureEnabled: true,
+      chargesEnabled: false,
+    }).find((r) => r.requirement === 'payouts');
+    expect(payoutsRow).toMatchObject({
+      value: 'Stripe still needs your ID',
+      done: false,
+    });
   });
 
   it('moves between steps', () => {
