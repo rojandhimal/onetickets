@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — review #114
+
+- **Done:** Reviewed #114 at 2cf2556 against handoff-s3 S3-3/S3-4. Verdict: changes needed. Must-fix: Find guest by name must search the downloaded offline pack (and check in offline), not only the network API. Notes: Start scanning without signing key; sync conflict copy could name the other door. Graph: `reviews.design=changes_needed@2cf2556a820e9d78ff5c9571817e73b413e01e61`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683706443
+- **Next:** Re-review #114 after Frontend fixes offline name search.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — re-review #110
 
 - **Done:** Re-reviewed #110 at 79b9964. Verdict: pass. Prior blockers fixed: `/invite` uses 9a dark door tokens + inverted focus rings; `invitedByEmail` in lead and details; **Email me a sign-in link** on the preview step. Graph: `reviews.design=pass@79b99646`.
