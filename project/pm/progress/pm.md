@@ -2,7 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Sprint 3 accepted
+
+- **Done:** QA accepted Sprint 3 on `main` at `feca210` (checklist + acceptance note). S3 →
+  `done`. Non-blocking follow-ups noted: conflict "Mark as checked", signing-key start gate,
+  staging camera/VoiceOver demo.
+- **Next:** Sprint 4 planning / next ready items; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
 ## 2026-12-14 (Cursor)
+
+- **Done:** #115 merged (`feca210`). All S3-1..S3-5 story items done on main. Routed QA to
+  Sprint 3 acceptance (`meta.main=feca210`).
+- **Next:** Sprint 3 acceptance; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
+## 2026-12-14 (Cursor) — earlier
 
 - **Done:** Recorded tegs merge of #114 (S3-3 + S3-4) at `cc4f6d8`. S3-3/S3-4 → done;
   `meta.main=cc4f6d8`. Open story PRs: none.
