@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S4-1 QA copy fix
+
+- **Done:** Fixed handoff-s4 Review payouts copy on #130 (`3270890`): keep "Stripe still needs your ID"; publish message "Finish setting up payouts to publish paid tickets."
+- **Next:** QA/Security/Design re-review; then S4-2 after merge.
+- **Blocked:** tegs Stripe platform + R4/R5 before live Connect (flag stays off).
+
 ## 2026-12-14 (Cursor), SEC-7 merge prep
 
 - **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite
