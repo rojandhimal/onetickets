@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   decodeTicketToken,
   type CheckInByNameBody,
@@ -9,9 +9,11 @@ import {
   type CheckInScanDto,
   type DoorEventDto,
   type DoorEventListDto,
+  type OfflinePackDto,
   type VenueInput,
 } from '@onetickets/shared';
 import { UnitOfWork } from '../../database/database.module.js';
+import { TICKET_SIGNER, type TicketSigner } from '../ticketing/index.js';
 import { CheckInsRepository } from './check-ins.repository.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -21,6 +23,7 @@ export class CheckInsService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly checkIns: CheckInsRepository,
+    @Inject(TICKET_SIGNER) private readonly signer: TicketSigner | null,
   ) {}
 
   /** Published upcoming events for the door pick screen (S3-1). */
@@ -63,6 +66,47 @@ export class CheckInsService {
         }),
         // Double-admits appear after offline sync (S3-3); online path keeps one row per ticket.
         conflicts: [],
+      };
+    });
+  }
+
+  /** Offline download pack for the door phone (S3-3 / ADR 0011). */
+  async offlinePack(
+    organisationId: string,
+    eventId: string,
+    userId: string,
+  ): Promise<OfflinePackDto> {
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const keys: OfflinePackDto['keys'] = [];
+      if (this.signer) {
+        const publicKey = await this.signer.publicKey();
+        keys.push({
+          keyId: this.signer.keyId,
+          publicKey: Buffer.from(publicKey).toString('base64url'),
+        });
+      }
+      const tickets = await this.checkIns.packTickets(tx, organisationId, eventId);
+      const checkIns = await this.checkIns.packCheckIns(tx, organisationId, eventId);
+      return {
+        organisationId,
+        eventId,
+        downloadedAt: new Date().toISOString(),
+        keys,
+        tickets: tickets.map((row) => ({
+          ticketId: row.ticket_id,
+          ref: row.ref,
+          holderName: row.holder_name,
+          maskedEmail: maskEmail(row.buyer_email),
+          ticketTypeName: row.ticket_type_name,
+          keyId: row.key_id,
+          signature: row.signature ? Buffer.from(row.signature).toString('base64url') : null,
+          revoked: Boolean(row.revoked_at),
+        })),
+        checkIns: checkIns.map((row) => ({
+          ticketId: row.ticket_id,
+          doorName: row.door_name,
+          scannedAt: row.scanned_at.toISOString(),
+        })),
       };
     });
   }

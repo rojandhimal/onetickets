@@ -139,3 +139,38 @@ export interface DoorEventListDto {
 /** Suggested door labels on the pick screen (S3-1). "Other…" is free text. */
 export const DOOR_NAME_PRESETS = ['Main door', 'Side gate', 'Box office'] as const;
 export type DoorNamePreset = (typeof DOOR_NAME_PRESETS)[number];
+
+/** Public key the door app verifies offline tickets with (S3-3 / ADR 0011). */
+export interface OfflinePackKeyDto {
+  keyId: string;
+  /** Raw 32-byte Ed25519 public key, base64url. */
+  publicKey: string;
+}
+
+export interface OfflinePackTicketDto {
+  ticketId: string;
+  ref: string;
+  holderName: string;
+  maskedEmail: string;
+  ticketTypeName: string;
+  keyId: string | null;
+  /** Ed25519 signature over the ticket payload, base64url; null if unsigned. */
+  signature: string | null;
+  revoked: boolean;
+}
+
+export interface OfflinePackCheckInDto {
+  ticketId: string;
+  doorName: string;
+  scannedAt: string;
+}
+
+/** Download before doors (S3-3). Kept on-device until sign-out. */
+export interface OfflinePackDto {
+  organisationId: string;
+  eventId: string;
+  downloadedAt: string;
+  keys: OfflinePackKeyDto[];
+  tickets: OfflinePackTicketDto[];
+  checkIns: OfflinePackCheckInDto[];
+}
