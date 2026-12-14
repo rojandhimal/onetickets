@@ -1,6 +1,6 @@
 import { Controller, Headers, HttpCode, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { Public } from '../identity/access.js';
+import { Public } from '../identity/index.js';
 import { ConnectService } from './connect.service.js';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };

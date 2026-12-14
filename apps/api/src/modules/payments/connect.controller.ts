@@ -5,9 +5,12 @@ import {
   type ConnectAccountLinkDto,
   type ConnectStatusDto,
 } from '@onetickets/shared';
-import type { AppRequest, OrganisationContext } from '../identity/auth-context.js';
-import { OrganisationAccess } from '../identity/access.js';
-import { ZodBody } from '../identity/zod-body.pipe.js';
+import {
+  OrganisationAccess,
+  ZodBody,
+  type AppRequest,
+  type OrganisationContext,
+} from '../identity/index.js';
 import { ConnectService } from './connect.service.js';
 
 /**

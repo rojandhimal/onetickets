@@ -18,7 +18,7 @@ import {
 import type pg from 'pg';
 import { UnitOfWork } from '../../database/database.module.js';
 import { ApiError, recordAudit } from '../identity/index.js';
-import { ConnectRepository } from '../payments/connect.repository.js';
+import { ConnectRepository } from '../payments/index.js';
 import { processBanner, UnsupportedImageError } from './banner-image.js';
 import { BannerStorage, ogKeyFor } from './banner-storage.js';
 import { CATALOGUE_CONFIG, type CatalogueConfig } from './catalogue.config.js';

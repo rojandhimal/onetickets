@@ -6,8 +6,7 @@ import type {
   ConnectStatusDto,
 } from '@onetickets/shared';
 import { UnitOfWork } from '../../database/database.module.js';
-import { recordAudit } from '../identity/audit.js';
-import { ApiError } from '../identity/errors.js';
+import { ApiError, recordAudit } from '../identity/index.js';
 import { ConnectRepository } from './connect.repository.js';
 import { PAYMENTS_CONFIG, type PaymentsConfig } from './payments.config.js';
 import {

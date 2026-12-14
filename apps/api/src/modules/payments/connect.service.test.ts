@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../identity/audit.js', () => ({
-  recordAudit: vi.fn().mockResolvedValue(undefined),
-}));
+vi.mock('../identity/index.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../identity/index.js')>();
+  return {
+    ...actual,
+    recordAudit: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 import { ConnectService } from './connect.service.js';
 import { FakeStripeConnectGateway } from './stripe-connect.gateway.js';
