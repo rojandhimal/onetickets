@@ -9,6 +9,7 @@ import { getEventDraft } from '@/lib/events-server';
 import { getSession } from '@/lib/session';
 import { eventEyebrow } from '@/lib/zoned-time';
 import { InviteStaffForm } from './InviteStaffForm';
+import { LiveCount } from './LiveCount';
 import styles from '../../../organiser.module.css';
 
 export const metadata: Metadata = { title: 'Check-in · OneTickets' };
@@ -59,6 +60,7 @@ export default async function EventCheckInPage(props: Props) {
         </div>
       </header>
       <main className={screen.main}>
+        <LiveCount organisationId={organisation.id} eventId={eventId} />
         <section className={styles.intro} aria-labelledby="invite-staff">
           <h2 id="invite-staff">Invite door staff</h2>
           <p className={screen.text}>

@@ -42,10 +42,25 @@ export class CheckInsService {
   async count(organisationId: string, eventId: string, userId: string): Promise<CheckInCountDto> {
     return this.uow.run({ organisationId, userId }, async (tx) => {
       const counts = await this.checkIns.counts(tx, organisationId, eventId);
+      const doorRows = await this.checkIns.doorStats(tx, organisationId, eventId);
+      const now = Date.now();
       return {
         checkedIn: counts.checkedIn,
         issued: counts.issued,
         lastAt: counts.lastAt ? counts.lastAt.toISOString() : null,
+        doors: doorRows.map((row) => {
+          const lastMs = row.last_at ? row.last_at.getTime() : 0;
+          return {
+            doorName: row.door_name,
+            admitted: Number(row.admitted),
+            lastAt: row.last_at ? row.last_at.toISOString() : null,
+            staffEmails: row.staff_emails ?? [],
+            presence: now - lastMs < 120_000 ? ('active' as const) : ('idle' as const),
+            pendingSync: 0,
+          };
+        }),
+        // Double-admits appear after offline sync (S3-3); online path keeps one row per ticket.
+        conflicts: [],
       };
     });
   }

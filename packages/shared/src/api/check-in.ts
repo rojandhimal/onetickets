@@ -55,12 +55,44 @@ export interface CheckInInvalidDto {
 
 export type CheckInScanDto = CheckInAdmitDto | CheckInAlreadyInDto | CheckInInvalidDto;
 
-/** Live door header / organiser tally (S3-5 first slice). */
+/** Per-door row on the organiser Check-in tab (S3-5). */
+export interface CheckInDoorStatDto {
+  doorName: string;
+  admitted: number;
+  lastAt: string | null;
+  /** Distinct staff emails who scanned at this door (organiser view). */
+  staffEmails: string[];
+  /**
+   * Heuristic until offline presence (S3-3): `active` if a scan landed in the last two minutes,
+   * otherwise `idle`. Offline-with-pending-sync appears after S3-3.
+   */
+  presence: 'active' | 'idle';
+  /** Queued offline scans for this door; always 0 until S3-3. */
+  pendingSync: number;
+}
+
+/**
+ * Double-admit after offline sync (S3-3). Empty while only online check-in is live:
+ * the DB still enforces one row per ticket.
+ */
+export interface CheckInConflictDto {
+  ticketId: string;
+  /** Short stub code when known; otherwise the ticket id prefix. */
+  ticketRef: string;
+  holderName: string;
+  doors: { doorName: string; scannedAt: string }[];
+}
+
+/** Live door header / organiser tally (S3-5). */
 export interface CheckInCountDto {
   checkedIn: number;
   issued: number;
   /** ISO timestamp of the most recent check-in, or null if none yet. */
   lastAt: string | null;
+  /** Doors that have admitted at least one guest, highest count first. */
+  doors: CheckInDoorStatDto[];
+  /** Offline double-admits awaiting organiser review. */
+  conflicts: CheckInConflictDto[];
 }
 
 /**

@@ -28,11 +28,28 @@ Newest first. Format: date, Done, Next, Blocked.
 
 **Next**
 
-- CI green on #110; QA re-review; rebase #111–#113.
+- CI green on #110; QA re-review; stack #111–#113.
 
 **Blocked**
 
 - QA pass on #110.
+
+## 2026-12-14 (Cursor, S3-5 live check-in count)
+
+**Done**
+
+- S3-5: `GET …/check-ins` now returns `doors[]` (admitted, staff emails, active/idle presence)
+  and empty `conflicts[]` (filled after offline sync in S3-3).
+- Organiser Check-in tab: big live count, progress bar, last-at, doors list (polls every 10 s).
+- Door scanner header already showed `{n} of {m}`; shares the same DTO.
+
+**Next**
+
+- Draft PR stacked on S3-1 (#110). Then S3-4 name search / S3-3 offline pack.
+
+**Blocked**
+
+- Conflicts UI stays empty until S3-3 offline sync can flag double admits.
 
 ## 2026-12-14 (Cursor, S3-1 QA e2e fix)
 

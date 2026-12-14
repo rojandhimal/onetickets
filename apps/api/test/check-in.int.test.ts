@@ -129,8 +129,16 @@ describe('check-in (S3-2, INV-6)', () => {
     expect(second.body.previousScannedAt).toBeTruthy();
 
     const { body: tally } = await as(doorStaff).get(path).expect(200);
-    expect(tally).toMatchObject({ checkedIn: 1, issued: 1 });
+    expect(tally).toMatchObject({ checkedIn: 1, issued: 1, conflicts: [] });
     expect(tally.lastAt).toBeTruthy();
+    expect(tally.doors).toEqual([
+      expect.objectContaining({
+        doorName: 'Main door',
+        admitted: 1,
+        pendingSync: 0,
+        staffEmails: expect.arrayContaining([expect.stringMatching(/@example\.test$/)]),
+      }),
+    ]);
   });
 
   it('rejects a token for a different event', async () => {
