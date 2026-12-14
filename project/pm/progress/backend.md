@@ -2,6 +2,13 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor), SEC-26 ready for tegs
+
+- **Done:** CI green on #124 head `ad5da42`. Security pass@`c2d9250`. Marked PR ready for
+  review. Graph: `#124` reviews.security=pass, ci=green; SEC-26 status=review, noted ready for tegs.
+- **Next:** tegs merge #124.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor), SEC-26 check-in GET hardening
 
 - **Done:** Claimed **SEC-26**. Gated `GET …/check-ins/pack` and `GET …/guests` behind
