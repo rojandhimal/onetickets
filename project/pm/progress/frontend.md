@@ -2,6 +2,25 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S3-7 QA unblock (e2e signing key)
+
+**Done**
+
+- Wired a fixed test-only `TICKET_SIGNING_KEY` (32-byte base64) into Playwright API
+  `webServer` env plus `NODE_ENV=development` so the local Ed25519 signer loads (ADR 0011).
+  Same placeholder on docker compose api; documented in `apps/api/.env.example` and
+  `docs/backend/environment.md`.
+- Local `door.spec` mobile+desktop: 8/8 green (Signing key checklist + Start scanning).
+  Web unit 275 and api signer tests green. UX gate unchanged (Design pass@e76d1aa).
+
+**Next**
+
+- QA re-review on [#128](https://github.com/rojandhimal/onetickets/pull/128).
+
+**Blocked**
+
+- nothing.
+
 ## 2026-12-14 (Cursor) — S3-7 signing-key gate
 
 **Done**
