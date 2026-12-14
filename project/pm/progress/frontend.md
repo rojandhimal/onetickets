@@ -2,6 +2,20 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+**Done**
+
+- #114 merged to main at `cc4f6d8` — S3-3 offline pack + S3-4 name search shipped.
+
+**Next**
+
+- S3 follow-ups / next ready item.
+
+**Blocked**
+
+- nothing.
+
 ## 2026-12-14 (Cursor, #114 format)
 
 **Done**
