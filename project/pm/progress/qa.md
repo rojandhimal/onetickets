@@ -4,8 +4,8 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
-- **Done:** Re-reviewed #110 at 79b9964 (scope `e25a51b..HEAD`). Prior blockers: `invitedByEmail` + migration 0015 + dark `/invite` are fixed (member-invites int 6/6; unit organisations.service 4/4). New invite→`/door` e2e exists but **fails**: `getByRole('link', { name: 'Check-in' })` matches both header "Door check-in" and the event Check-in action (strict mode). Did not retest unchanged door pick. Graph: `reviews.qa=changes_needed@79b9964`.
-- **Next:** Re-review #110 after e2e locator fix.
+- **Done:** Passed #110 S3-1 at c67cdbb. Re-review `79b9964..c67cdbb`: invite→door e2e locators (event id Check-in, invite lead copy), MAGIC_LINK_IP_CAP in Playwright, organiser `connection()` for door flag. Local invite e2e (mobile) passed; CI 7/7 green. Graph: `reviews.qa=pass@c67cdbb`.
+- **Next:** Sprint 2/3 acceptance; review #111–#113 when ready.
 - **Blocked:** nothing.
 
 ## 2026-12-13 (Cursor)
