@@ -41,6 +41,15 @@ describe('publish checklist', () => {
     expect(missingForPublish({ ...ready, endsAt: ready.startsAt }, now)).toEqual(['date_time']);
     expect(missingForPublish(ready, new Date('2026-11-15T00:00:00Z'))).toEqual(['date_time']);
   });
+
+  it('requires charge-ready payouts when the event has paid ticket types (S4-1)', () => {
+    expect(
+      missingForPublish({ ...ready, hasPaidTicketTypes: true, chargesEnabled: false }, now),
+    ).toEqual(['payouts']);
+    expect(
+      missingForPublish({ ...ready, hasPaidTicketTypes: true, chargesEnabled: true }, now),
+    ).toEqual([]);
+  });
 });
 
 describe('slugFor', () => {

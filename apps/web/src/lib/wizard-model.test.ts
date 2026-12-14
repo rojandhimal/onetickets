@@ -60,6 +60,22 @@ describe('wizard model', () => {
     expect(missingMessage(['contact_email'])).toBe('Add a contact email to publish.');
   });
 
+  it('requires payouts only when paid tickets and Connect is not charge-ready (S4-1)', () => {
+    const paid = readyEvent({
+      ticketTypes: [
+        {
+          ...readyEvent().ticketTypes[0]!,
+          priceCents: 5000,
+        },
+      ],
+    });
+    expect(missingRequirements(paid)).toEqual([]);
+    expect(missingRequirements(paid, { featureEnabled: true, chargesEnabled: false })).toEqual([
+      'payouts',
+    ]);
+    expect(missingMessage(['payouts'])).toBe('Add payouts set up with Stripe to publish.');
+  });
+
   it('moves between steps', () => {
     expect(previousStep('basics')).toBeNull();
     expect(previousStep('tickets')).toBe('basics');

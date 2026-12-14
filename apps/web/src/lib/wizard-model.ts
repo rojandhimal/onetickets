@@ -35,8 +35,18 @@ export function nextStep(step: WizardStep): WizardStep | null {
   return WIZARD_STEPS[WIZARD_STEPS.indexOf(step) + 1] ?? null;
 }
 
+/** Optional Stripe Connect status for the S4-1 payouts publish row. */
+export type ConnectPublishHint = {
+  featureEnabled: boolean;
+  chargesEnabled: boolean;
+};
+
 /** What publishing still needs, in checklist order. Mirrors the api's `not_ready` check. */
-export function missingRequirements(event: EventDraftDto): Requirement[] {
+export function missingRequirements(
+  event: EventDraftDto,
+  connect?: ConnectPublishHint,
+): Requirement[] {
+  const hasPaid = event.ticketTypes.some((t) => t.priceCents > 0);
   const has: Record<Requirement, boolean> = {
     name: !!event.name?.trim(),
     date_time:
@@ -44,6 +54,8 @@ export function missingRequirements(event: EventDraftDto): Requirement[] {
     venue: !!event.venue,
     ticket_type: event.ticketTypes.length > 0,
     contact_email: !!event.contactEmail?.trim(),
+    // Free-only events, or paid tickets still off, never need Connect.
+    payouts: !hasPaid || !connect?.featureEnabled || connect.chargesEnabled,
   };
   return PUBLISH_REQUIREMENTS.filter((r) => !has[r]);
 }
@@ -69,6 +81,7 @@ const REQUIREMENT_NOUN: Record<Requirement, string> = {
   venue: 'a venue',
   ticket_type: 'a ticket type',
   contact_email: 'a contact email',
+  payouts: 'payouts set up with Stripe',
 };
 
 /** "Add a venue to publish." or "Add an event name and a venue to publish." */
@@ -89,10 +102,14 @@ export type ChecklistRow = {
   step: WizardStep;
 };
 
-export function publishChecklist(event: EventDraftDto): ChecklistRow[] {
-  const missing = new Set(missingRequirements(event));
+export function publishChecklist(
+  event: EventDraftDto,
+  connect?: ConnectPublishHint & { bankLast4?: string | null; bankName?: string | null },
+): ChecklistRow[] {
+  const missing = new Set(missingRequirements(event, connect));
   const first = event.ticketTypes[0];
   const venue = event.venue;
+  const hasPaid = event.ticketTypes.some((t) => t.priceCents > 0);
   const rows: Omit<ChecklistRow, 'done'>[] = [
     { requirement: 'name', label: 'Event name', value: event.name ?? '', step: 'basics' },
     {
@@ -128,6 +145,18 @@ export function publishChecklist(event: EventDraftDto): ChecklistRow[] {
       step: 'details',
     },
   ];
+  if (connect?.featureEnabled && hasPaid) {
+    rows.push({
+      requirement: 'payouts',
+      label: 'Payouts set up',
+      value: connect.chargesEnabled
+        ? connect.bankLast4
+          ? `••• ${connect.bankLast4}${connect.bankName ? `, ${connect.bankName}` : ''}`
+          : 'Ready'
+        : 'Stripe still needs your ID',
+      step: 'tickets',
+    });
+  }
   return rows.map((row) => ({
     ...row,
     done: !missing.has(row.requirement),

@@ -18,6 +18,7 @@ import {
 import type pg from 'pg';
 import { UnitOfWork } from '../../database/database.module.js';
 import { ApiError, recordAudit } from '../identity/index.js';
+import { ConnectRepository } from '../payments/connect.repository.js';
 import { processBanner, UnsupportedImageError } from './banner-image.js';
 import { BannerStorage, ogKeyFor } from './banner-storage.js';
 import { CATALOGUE_CONFIG, type CatalogueConfig } from './catalogue.config.js';
@@ -67,6 +68,7 @@ export class EventsService {
     private readonly storage: BannerStorage,
     private readonly places: PlacesProvider,
     private readonly revalidator: PublicPageRevalidator,
+    private readonly connect: ConnectRepository,
     @Inject(CATALOGUE_CONFIG) private readonly config: CatalogueConfig,
   ) {}
 
@@ -287,6 +289,10 @@ export class EventsService {
       const event = await this.lockedEvent(tx, actor, eventId);
       if (event.status === 'published') return this.draftDto(tx, actor, eventId);
       const types = await this.events.ticketTypes(tx, [eventId]);
+      const hasPaidTicketTypes = types.some((t) => t.price_cents > 0);
+      const chargesEnabled = hasPaidTicketTypes
+        ? await this.connect.chargesEnabled(tx, actor.organisationId)
+        : true;
       const missing = missingForPublish(
         {
           name: event.name,
@@ -295,6 +301,8 @@ export class EventsService {
           hasVenue: event.venue !== null,
           ticketTypeCount: types.length,
           contactEmail: event.contact_email,
+          hasPaidTicketTypes,
+          chargesEnabled,
         },
         new Date(),
       );
