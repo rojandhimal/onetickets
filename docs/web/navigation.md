@@ -35,7 +35,7 @@ env where noted) when you want the full guest → ticket journey:
 | `FEATURE_ATTENDEE_TICKETS=true` | web **and** api  | `/my-tickets` portal and attendee magic links       |
 | `FEATURE_DOOR_CHECK_IN=true`    | web              | `/invite`, `/door`, organiser Check-in invite       |
 | `FEATURE_MEMBER_INVITES=true`   | api (+ web hint) | Pending invites that must be accepted (SEC-7)       |
-| `FEATURE_CHECK_IN=true`         | api              | Online QR scan `POST …/check-ins`                   |
+| `FEATURE_CHECK_IN=true`         | api              | Check-in APIs: scan, pack, guests, by-name, count   |
 
 Compose forwards these from a root `.env` when set. Or run web/api from source with `.env.local` /
 `apps/api/.env`.
@@ -88,17 +88,21 @@ Same sign-in as organisers. Role is `finance`.
 
 ## Door staff
 
-Same organiser cookie, role `door_staff`. Design: invite → pick → ready → scan
+Same organiser cookie, role `door_staff`. Sprint 3 check-in is shipped on `main`
+([QA acceptance](../../project/qa/sprint-3-acceptance.md)). Design: invite → pick → ready → scan
 ([handoff-s3](../../project/design/handoff-s3.md)). They must not see organiser nav, sales or money.
 
 With flags on (`FEATURE_DOOR_CHECK_IN`, api `FEATURE_MEMBER_INVITES`, api `FEATURE_CHECK_IN`):
 
-1. Owner/admin opens a live event → **Check-in** → invites by email (default Door staff).
+1. Owner/admin opens a live event → **Check-in** → invites by email (default Door staff); the same
+   tab shows live count, doors and conflicts.
 2. Invitee opens `/invite#token=` from Mailpit → Accept (or Email me a sign-in link first).
-3. Lands on `/door`: pick event + door name → **Start scanning** → `/door/scan`.
+3. Lands on `/door`: pick event + door name → download the offline pack on the ready screen →
+   **Start scanning** → `/door/scan` (QR admit, name search, Online/Offline badge, sync on reconnect).
 4. Signing in as door staff from `/signin` also redirects `/organiser` → `/door`.
 
-Offline download pack is **S3-3**. Camera continuous scan still uses token paste until that ships.
+Local and CI door e2e use the paste/token path. Continuous camera scan on a real phone is a staging
+demo, not asserted in CI.
 
 ## Platform admin
 
@@ -150,13 +154,15 @@ owner path for local finance members, or complete MFA first.
 | `/organiser/events/new…`             | wizard + `manageEvents`                   | Owner, admin                                                        |
 | `/organiser/events/:id/check-in`     | `FEATURE_DOOR_CHECK_IN` + `manageMembers` | Live count + doors (S3-5); owner/admin invite tab                   |
 | `/invite`                            | `FEATURE_DOOR_CHECK_IN`                   | Invitee (SEC-7 token in fragment)                                   |
-| `/door`, `/door/scan`                | `FEATURE_DOOR_CHECK_IN` + `scanTickets`   | Door staff / scanning roles                                         |
+| `/door`, `/door/scan`                | `FEATURE_DOOR_CHECK_IN` + `scanTickets`   | Door staff / scanning roles (online + offline pack)                 |
 | Scanner `:3002`                      | separate app                              | Redirects to web `/door`                                            |
 
 ## Related docs
 
 - [Web app README](README.md) — pages, wizard, browse, ticket screen
 - [My tickets](my-tickets.md) — attendee portal detail
+- [Check-in API](../api/check-in.md) — scan, pack, guests, count
 - [Organisations API](../api/organisations.md) — roles and `POST …/members`
 - [Auth API](../api/auth.md) — magic link and cookies
+- [Sprint 3 acceptance](../../project/qa/sprint-3-acceptance.md) — QA sign-off for door check-in
 - [Sprint 3 design](../../project/design/handoff-s3.md) — door staff screens
