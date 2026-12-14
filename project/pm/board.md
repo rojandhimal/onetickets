@@ -1,15 +1,26 @@
 # OneTickets sprint board
 
 Owner: PM thread ([PM](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefNqxFMiFUjcXL1ZifQpfAfY)). Source plan: [OneTickets MVP Sprint Backlog](https://claude.ai/code/artifact/908caae3-7868-4e89-9a10-4da3f5d376ae).
-Last updated: 14 Dec 2026, by Cursor PM. Graph matches `main` `dfda181`. Sprint 4 rolling kickoff. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
+Last updated: 14 Dec 2026, by Cursor PM. Graph matches `main` `9e803b7`. S3 deliverable follow-ups for tegs. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
 
 ## Where we are
 
-**Phase:** Sprint 4 kicked off (rolling after S3 acceptance). Stories S4-1..S4-4 + SEC-1/SEC-2/ARCH-1 are **ready**. S3 follow-ups run in parallel ([#124](https://github.com/rojandhimal/onetickets/pull/124)–[#128](https://github.com/rojandhimal/onetickets/pull/128)).
-**Health:** 🟢 Sprint 3 accepted; Sprint 4 in progress. Backend should claim **S4-1** (Stripe Connect). Frontend finishes S3-6/S3-7 first.
-**Next milestone:** S4-1 Connect onboarding on a draft PR. tegs still: Stripe Connect platform, R4 (payout hold), R5 (GST on processing fee), RES-1, PRE-1.
+**Phase:** Sprint 3 core accepted ([#116](https://github.com/rojandhimal/onetickets/pull/116)); Sprint 4 rolling in parallel. Docs [#123](https://github.com/rojandhimal/onetickets/pull/123) and design AC [#122](https://github.com/rojandhimal/onetickets/pull/122) merged. Remaining S3 follow-ups in review: [#124](https://github.com/rojandhimal/onetickets/pull/124) SEC-26, [#126](https://github.com/rojandhimal/onetickets/pull/126) SEC-13 (+ stacked [#132](https://github.com/rojandhimal/onetickets/pull/132)), [#128](https://github.com/rojandhimal/onetickets/pull/128) S3-7, [#125](https://github.com/rojandhimal/onetickets/pull/125) S3-6. SEC-27 still backlog (Frontend claiming).
+**Health:** 🟢 S3 core done. 🟡 Follow-ups #124/#125/#126/#128 need clean rebase onto main before merge (dirty/conflicts until rebase agents finish). #130 S4-1 open in parallel.
+**Next milestone:** tegs merges the S3 follow-up queue below once each PR is mergeable + CI green. Still tegs: **D-SEC-13-ABUSE**, RES-1, PRE-1, AWS accounts (DEV-2 / SEC-11), R4/R5, Stripe Connect platform.
 
-**Merge queue for tegs:** parallel follow-ups first when green (#121 state activate; #124 SEC-26; #125 S3-6; #126 SEC-13; #128 S3-7). Then S4 story PRs as they open.
+**Merge queue for tegs (S3 deliverable — agents never merge):**
+
+1. [#131](https://github.com/rojandhimal/onetickets/pull/131) this PM state/board (merge order + graph) — first when green
+2. [#124](https://github.com/rojandhimal/onetickets/pull/124) SEC-26 — after rebase clean
+3. [#126](https://github.com/rojandhimal/onetickets/pull/126) SEC-13 API — after rebase clean (unblocks #132)
+4. [#132](https://github.com/rojandhimal/onetickets/pull/132) SEC-13-UI — after #126; retarget `main` then merge
+5. [#128](https://github.com/rojandhimal/onetickets/pull/128) S3-7 — after rebase clean
+6. [#125](https://github.com/rojandhimal/onetickets/pull/125) S3-6 — after rebase clean (#122 design AC already on main)
+
+**Parallel (not on the S3 stack):** [#130](https://github.com/rojandhimal/onetickets/pull/130) S4-1 when review-complete and green.
+
+**Already merged this wave:** #123 docs → #122 design AC.
 
 **Review follow-up:**
 

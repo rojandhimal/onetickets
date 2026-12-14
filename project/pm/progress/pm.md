@@ -2,10 +2,16 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S3 deliverable merge order
+
+- **Done:** #122 and #123 landed on main. Updated #131 as the S3 deliverable coordination PR: merge order for tegs, follow-ups `status=review` with `prs+=`, board + graph synced to `9e803b7`. SEC-27 stays backlog.
+- **Next (tegs, after clean rebases):** #131 → #124 → #126 → #132 → #128 → #125. #130 S4-1 parallel. Do not merge conflicting heads.
+- **Blocked:** D-SEC-13-ABUSE still tegs; RES-1 / PRE-1 / AWS (DEV-2, SEC-11) still tegs; R4/R5/Stripe platform.
+
 ## 2026-12-14 (Cursor) — merge-queue tidy
 
 - **Done:** Closed #121 (conflicts; superseded by #131) and #127 (folded SEC-13-UI + D-SEC-13-ABUSE into #131). All story PRs CI green; #130 QA/Security/Design pass.
-- **Next:** tegs merge #131 then #122–#126/#128/#130. Frontend: SEC-13-UI behind flag.
+- **Next:** tegs merge #131 then remaining follow-ups; #122/#123 since merged.
 - **Blocked:** R4/R5, Stripe platform, RES-1, PRE-1, D-SEC-13-ABUSE.
 
 ## 2026-12-14 (Cursor) — follow-ups
