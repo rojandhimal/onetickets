@@ -2,6 +2,16 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — #128 S3-7
+
+- **Done:** Reviewed #128 at `e76d1aa`. Verdict: **changes needed**. Gate requires
+  `pack.key` and incomplete key correctly blocks Start scanning (locked status + Retry). Docs
+  OK. Blocker: e2e API webServer lacks `TICKET_SIGNING_KEY`, so pack keys stay empty and door
+  ready e2e fails the new Signing key / Start scanning assertions (CI will too). Graph:
+  `reviews.qa=changes_needed@e76d1aaa469e07f2afd8bb1f6eb4197352a30bfa`.
+- **Next:** Re-review #128 when e2e sets a test signing key and door.spec is green.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** #116 merged at `53a533d`. Sprint 3 acceptance is on main.
