@@ -12,7 +12,7 @@ Newest first. Format: date, Done, Next, Blocked.
 
 **Next**
 
-- Draft PR for S3-7; QA + Design review.
+- QA + Design review on draft [#128](https://github.com/rojandhimal/onetickets/pull/128).
 
 **Blocked**
 
