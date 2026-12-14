@@ -92,20 +92,19 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 
 ### Ready
 
-- `[unassigned]` **SEC-7 Member invites need acceptance** (BackendDev; Security review). Ready after Design fixes land on #104; unblocks S3-1.
+- S4-2 / S4-3 / S4-4 / SEC-1 / SEC-2 / ARCH-1 (see graph). SEC-27 wipe packs at event end still **backlog** (Frontend claiming).
 
 ### In progress
 
-- (tegs) RES-1 Recruit 8 organisers and 6 attendees for discovery interviews: tegs (pack ready; fill in screener and video links)
-- `[unassigned]`, blocked: PRE-1 UI design canvas: waiting on tegs about the banner on the event page ([UI design](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefGvsnZc76CTuXRbT6sWV6aW))
-- Sprint 3 backlog (not started): S3-1 (deps SEC-7), S3-3 / S3-4 / S3-5 (deps S3-2)
+- (tegs) RES-1 discovery interviews; PRE-1 event-page banner; AWS accounts (DEV-2 / SEC-11); D-SEC-13-ABUSE; R4/R5 / Stripe Connect platform
 
 ### Review
 
-- `[cursor]` **SEC-7 Member invites need acceptance** ([#107](https://github.com/rojandhimal/onetickets/pull/107), BackendDev; Security review).
-- `[cursor]` **S3-2 Online QR check-in** (Security/Design/QA pass — ready for tegs) ([draft #104](https://github.com/rojandhimal/onetickets/pull/104), BackendDev; QA, Security, ProductDesign). Security `pass@c2f9f70`. Design/QA/Security pass on #104 (result icons, focus to Scan next guest, sound/vibration, textarea focus ring) → Backend fix before QA. Camera/offline deferred.
-- `[cursor]` **DEV-9 Auto-deploy soft-gate (Security+QA pass — ready for tegs) on AWS env config** ([draft #103](https://github.com/rojandhimal/onetickets/pull/103), DevOps; Security and QA). Still needs Security and QA. Written only; no AWS apply.
-- `[claude]` **DEV-8** Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA). Written infrastructure only, never applied.
+- `[cursor]` **SEC-26** [#124](https://github.com/rojandhimal/onetickets/pull/124) — rebase then tegs
+- `[cursor]` **SEC-13** [#126](https://github.com/rojandhimal/onetickets/pull/126) → **SEC-13-UI** [#132](https://github.com/rojandhimal/onetickets/pull/132) (stacked)
+- `[cursor]` **S3-7** [#128](https://github.com/rojandhimal/onetickets/pull/128); **S3-6** [#125](https://github.com/rojandhimal/onetickets/pull/125) (design AC #122 merged)
+- `[cursor]` **S4-1** [#130](https://github.com/rojandhimal/onetickets/pull/130) parallel
+- `[cursor]` **PM S3 deliverable** [#131](https://github.com/rojandhimal/onetickets/pull/131) — this merge-order card
 
 ### Done
 
