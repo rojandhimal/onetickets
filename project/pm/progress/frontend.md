@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — SEC-13-UI #132
+
+- **Done:** #132 Ask the organiser on `/e/{slug}` behind `FEATURE_ASK_ORGANISER` (stacked on #126). CI green; undrafted.
+- **Next:** QA/Design/Security reviews.
+- **Blocked:** #126 merge (or keep stack).
+
 ## 2026-12-14 (Cursor)
 
 **Done**

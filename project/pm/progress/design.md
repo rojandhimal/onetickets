@@ -2,11 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+<<<<<<< HEAD
+
+## 2026-12-14 (Cursor) — S4-1 Design pass
+
+- **Done:** Design pass #130 @3270890 (Connect payouts card + Review row copy vs handoff-s4).
+- **Next:** S4 paid ticket UI (S4-2/S4-3) when backend lands.
+- **Blocked:** nothing.
+  \=======
+
 ## 2026-12-14 (Cursor) — S3-6 Mark as checked AC
 
 - **Done:** Added S3-6 interaction states to [handoff-s3.md](../../design/handoff-s3.md) (default, pressed, dismissed, empty conflicts) so Frontend/QA have AC for the organiser conflict dismiss control. Branch `design/s3-6-mark-checked-spec`.
 - **Next:** Design-review the Frontend S3-6 PR when it opens; stand by for S3-7.
 - **Blocked on tegs (Sprint 4):** handoff-s4.md is drafted, but open **design** questions for PM/tegs: R4 Stripe hold length; R5 fee GST; ADR 0010 merchant-of-record wording for ARCH-1. Until those land, treat handoff-s4 as ready draft for build that does not invent fee/GST/hold policy.
+
+> > > > > > > origin/main
 
 ## 2026-12-14 (Cursor) — re-review #114
 

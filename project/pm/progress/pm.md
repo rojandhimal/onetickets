@@ -2,6 +2,18 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — merge-queue tidy
+
+- **Done:** Closed #121 (conflicts; superseded by #131) and #127 (folded SEC-13-UI + D-SEC-13-ABUSE into #131). All story PRs CI green; #130 QA/Security/Design pass.
+- **Next:** tegs merge #131 then #122–#126/#128/#130. Frontend: SEC-13-UI behind flag.
+- **Blocked:** R4/R5, Stripe platform, RES-1, PRE-1, D-SEC-13-ABUSE.
+
+## 2026-12-14 (Cursor) — follow-ups
+
+- **Done:** #129 merged at `b7e2b1a` (S4 kickoff on main). #130 S4-1 Connect draft→ready after boundary-lint fix. Fixed Prettier on #122/#123. QA reviewing #124/#125/#128.
+- **Next:** Merge queue for green S3 follow-ups; tegs Stripe keys for live Connect.
+- **Blocked:** RES-1, PRE-1, R4, R5, Stripe platform.
+
 ## 2026-12-14 (Cursor) — Sprint 4 kickoff
 
 - **Done:** Rolling kickoff of Sprint 4 after S3 acceptance (tegs: start next sprint when

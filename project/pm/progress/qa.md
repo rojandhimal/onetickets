@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — SEC-13-UI #132
+
+- **Done:** QA pass #132 @24ac8a1 (Ask organiser form; flag gating; no email disclosure). CI green; unit 19/19.
+- **Next:** Await Design/Security on #132; merge queue otherwise unchanged.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — S4-1 re-review
+
+- **Done:** QA pass #130 @3270890 (prior copy blockers fixed). Security follow-up (re-fetch Account) pushed after this pass — re-check that diff only.
+- **Next:** Confirm Security pass on webhook re-fetch; merge queue for tegs.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — S3 follow-ups
+
+- **Done:** QA pass #124 SEC-26 @9038247, #125 S3-6 @b34f96c, #128 S3-7 @ae87a9d (CI green; local/unit exercised by review agents). #126 already had QA pass.
+- **Next:** QA #130 S4-1; then merge queue for tegs on #121/#124–#128.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** #116 merged at `53a533d`. Sprint 3 acceptance is on main.
