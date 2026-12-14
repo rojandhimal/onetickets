@@ -142,11 +142,13 @@ export {
   CHECK_IN_INVALID_REASONS,
   CHECK_IN_RESULTS,
   DOOR_NAME_PRESETS,
+  acknowledgeCheckInConflictParams,
   checkInByNameBody,
   checkInGuestsQuery,
   checkInScanBody,
 } from './api/check-in.js';
 export type {
+  AcknowledgeCheckInConflictParams,
   CheckInAdmitDto,
   CheckInAlreadyInDto,
   CheckInByNameBody,
