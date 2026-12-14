@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — SEC-13-UI #132
+
+- **Done:** QA pass #132 @24ac8a1 (Ask organiser form; flag gating; no email disclosure). CI green; unit 19/19.
+- **Next:** Await Design/Security on #132; merge queue otherwise unchanged.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — S4-1 re-review
 
 - **Done:** QA pass #130 @3270890 (prior copy blockers fixed). Security follow-up (re-fetch Account) pushed after this pass — re-check that diff only.
