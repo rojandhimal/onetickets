@@ -2,6 +2,32 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor), SEC-26 rebase onto main
+
+- **Done:** Rebased `backend/sec-26-check-in-get-hardening` onto `origin/main` (`b7e2b1a` Sprint 4
+  kickoff). Resolved `graph.jsonl` role conflicts (kept main S4 pm/frontend/qa/design; kept SEC-26
+  backend/security/#124 nodes). Format/lint/typecheck + check-in unit (11) and API integration
+  suite green. Force-with-lease push for tegs mergeability.
+- **Next:** tegs merge #124.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor), SEC-26 ready for tegs
+
+- **Done:** CI green on #124 head `ad5da42`. Security pass@`c2d9250`. Marked PR ready for
+  review. Graph: `#124` reviews.security=pass, ci=green; SEC-26 status=review, noted ready for tegs.
+- **Next:** tegs merge #124.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor), SEC-26 check-in GET hardening
+
+- **Done:** Claimed **SEC-26**. Gated `GET …/check-ins/pack` and `GET …/guests` behind
+  `FEATURE_CHECK_IN` (404 `not_found` when off; POSTs keep soft `feature_off`). Capped guests
+  `q` at 100 (Zod + service; wildcard escape unchanged). Audit-logged pack downloads as
+  `check_in.pack_downloaded` with `eventId` only (org/actor on the audit row). Unit +
+  integration tests; `docs/api/check-in.md` updated. Draft PR for Security review.
+- **Next:** Security (and QA) review; address feedback.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor), SEC-7 merge prep
 
 - **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite

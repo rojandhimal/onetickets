@@ -4,41 +4,11 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
-- **Done:** Rebased #126 SEC-13 onto `origin/main` (cleared dirty mergeable_state). Kept
-  `FEATURE_ASK_ORGANISER`, rate limits, and no organiser-email disclosure. Prettier/eslint/
-  typecheck + unit tests for touched paths green. Graph notes #132 may need retarget/rebase
-  after this lands. Ready for tegs.
-- **Next:** Tegs merge #126; FrontendDev rebase #132; tegs on D-SEC-13-ABUSE; next review.
-- **Blocked:** abuse-reporting scope needs tegs (non-blocking for #126).
-
-## 2026-12-14 (Cursor) — earlier
-
-- **Done:** #126 SEC-13 ready for tegs: CI green on head `5c4c772` (product SHA still
-  `f52a918`; later commits are graph/progress only). Undrafted. Graph: `#126` `ci=green`,
-  QA+Security `pass@f52a918`. Non-blocking: `D-SEC-13-ABUSE` for tegs; FrontendDev form
-  (SEC-13-UI) separate.
-- **Next:** FrontendDev form; tegs on D-SEC-13-ABUSE; next security review.
-- **Blocked:** abuse-reporting scope needs tegs (non-blocking for #126).
-
-## 2026-12-14 (Cursor) — earlier
-
-- **Done:** Security review #126 SEC-13 at `f52a918`: pass (authz/Origin, feature flag default
-  off, same 202 for known/unknown/no-contact, rate limits + trusted proxy, no organiser email
-  disclosure, hashed rate keys, no PII in failure logs, email forwarding safety, tests/docs).
-  Graph: `reviews.security=pass@f52a918`; open decision `D-SEC-13-ABUSE` for tegs (non-blocking).
-  Left draft for author.
-- **Next:** FrontendDev form; tegs on D-SEC-13-ABUSE; next security review.
-- **Blocked:** abuse-reporting scope needs tegs (non-blocking for #126).
-
-## 2026-12-14 (Cursor) — earlier
-
-- **Done:** SEC-13 Ask the organiser API-first: `POST /public/events/:slug/contact` behind
-  `FEATURE_ASK_ORGANISER`, forwards to organiser contact with Reply-To only, same `202 accepted`
-  for known/unknown/no-contact, per-email/per-IP/global rate limits, plain-text validation, no
-  message storage, privacy notes + API/threat-model docs. Abuse reporting left as tegs decision.
-  Shared `askOrganiserBody` for FrontendDev. UI deferred.
-- **Next:** Land draft PR; FrontendDev wires form; review SEC-26/27 when ready.
-- **Blocked:** tegs decision on abuse-reporting recipient/scope (documented in privacy-notes).
+- **Done:** Passed #124 SEC-26 at `c2d925045d9b3691c5cf91c0d2d403ff54ddb6e5`
+  (pack/guests FEATURE_CHECK_IN 404, q max 100, pack audit without PII). Graph:
+  `reviews.security=pass@c2d9250…`. SEC-13 still held in backlog.
+- **Next:** Hold SEC-13; review next security PR.
+- **Blocked:** nothing.
 
 ## 2026-12-14 (Cursor) — earlier
 
