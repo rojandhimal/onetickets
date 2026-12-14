@@ -1,7 +1,17 @@
 'use client';
 
-import type { CheckInGuestDto, CheckInScanDto } from '@onetickets/shared';
+import type {
+  CheckInGuestDto,
+  CheckInScanDto,
+  OfflinePackDto,
+} from '@onetickets/shared';
 import { useEffect, useState } from 'react';
+import {
+  checkInGuestOffline,
+  enqueueScan,
+  saveOfflinePack,
+  searchGuestsInPack,
+} from '@/lib/offline-pack';
 import styles from '../door.module.css';
 import scanStyles from './scan.module.css';
 
@@ -9,12 +19,20 @@ export function NameSearch({
   organisationId,
   eventId,
   doorName,
+  online,
+  pack,
+  onPackChange,
+  onPendingSync,
   onResult,
   onClose,
 }: {
   organisationId: string;
   eventId: string;
   doorName: string;
+  online: boolean;
+  pack: OfflinePackDto | null;
+  onPackChange: (pack: OfflinePackDto) => void;
+  onPendingSync: () => void;
   onResult: (result: CheckInScanDto) => void;
   onClose: () => void;
 }) {
@@ -24,15 +42,28 @@ export function NameSearch({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
+    const q = query.trim();
+    if (q.length < 2) {
       setItems([]);
       return;
     }
+
+    if (!online) {
+      if (!pack) {
+        setItems([]);
+        setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+        return;
+      }
+      setItems(searchGuestsInPack(pack, q));
+      setError(null);
+      return;
+    }
+
     const handle = window.setTimeout(() => {
       void (async () => {
         try {
           const response = await fetch(
-            `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/guests?q=${encodeURIComponent(query.trim())}`,
+            `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/guests?q=${encodeURIComponent(q)}`,
             { cache: 'no-store' },
           );
           if (!response.ok) {
@@ -43,17 +74,56 @@ export function NameSearch({
           setItems(body.items);
           setError(null);
         } catch {
+          if (pack) {
+            setItems(searchGuestsInPack(pack, q));
+            setError(null);
+            return;
+          }
           setError('Could not reach the API.');
         }
       })();
     }, 250);
     return () => window.clearTimeout(handle);
-  }, [query, organisationId, eventId]);
+  }, [query, organisationId, eventId, online, pack]);
 
   async function checkIn(guest: CheckInGuestDto) {
     setBusy(true);
     setError(null);
     try {
+      if (!online) {
+        const localPack = pack;
+        if (!localPack) {
+          setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+          return;
+        }
+        const body = checkInGuestOffline(localPack, guest.ticketId, doorName);
+        if (body.result === 'admit') {
+          const clientCheckInId = crypto.randomUUID();
+          const nextPack: OfflinePackDto = {
+            ...localPack,
+            checkIns: [
+              ...localPack.checkIns,
+              { ticketId: body.ticketId, doorName, scannedAt: body.scannedAt },
+            ],
+          };
+          await saveOfflinePack(nextPack);
+          onPackChange(nextPack);
+          await enqueueScan({
+            id: clientCheckInId,
+            kind: 'name_search',
+            organisationId,
+            eventId,
+            ticketId: guest.ticketId,
+            doorName,
+            clientCheckInId,
+            queuedAt: new Date().toISOString(),
+          });
+          onPendingSync();
+        }
+        onResult(body);
+        return;
+      }
+
       const response = await fetch(
         `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/by-name`,
         {
@@ -91,6 +161,9 @@ export function NameSearch({
         spellCheck={false}
         placeholder="At least 2 characters"
       />
+      {!online ? (
+        <p className={styles.hint}>Searching the list downloaded on this phone.</p>
+      ) : null}
       {error ? (
         <p className={styles.hint} role="alert">
           {error}

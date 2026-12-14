@@ -137,20 +137,35 @@ export function ScanClient({
     if (queued.length === 0 || !navigator.onLine) return;
     let synced = 0;
     let conflict = 0;
+    const conflictDoors = new Set<string>();
     for (const item of queued) {
       try {
-        const response = await fetch(
-          `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins`,
-          {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              token: item.token,
-              doorName: item.doorName,
-              clientCheckInId: item.clientCheckInId,
-            }),
-          },
-        );
+        const response =
+          item.kind === 'name_search'
+            ? await fetch(
+                `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/by-name`,
+                {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({
+                    ticketId: item.ticketId,
+                    doorName: item.doorName,
+                    clientCheckInId: item.clientCheckInId,
+                  }),
+                },
+              )
+            : await fetch(
+                `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins`,
+                {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({
+                    token: item.token,
+                    doorName: item.doorName,
+                    clientCheckInId: item.clientCheckInId,
+                  }),
+                },
+              );
         if (!response.ok) continue;
         const body = (await response.json()) as CheckInScanDto;
         await removeQueuedScan(item.id);
@@ -161,6 +176,7 @@ export function ScanClient({
           body.previousDoorName !== item.doorName
         ) {
           conflict += 1;
+          conflictDoors.add(body.previousDoorName);
         }
       } catch {
         break;
@@ -171,8 +187,10 @@ export function ScanClient({
     if (synced > 0) {
       const parts = [`Synced ${synced} scan${synced === 1 ? '' : 's'}.`];
       if (conflict > 0) {
+        const doorLabel =
+          conflictDoors.size === 1 ? [...conflictDoors][0]! : 'another door';
         parts.push(
-          `${conflict} ticket${conflict === 1 ? ' was' : 's were'} also admitted at another door while offline; flagged for the organiser.`,
+          `${conflict} ticket${conflict === 1 ? ' was' : 's were'} also admitted at ${doorLabel} while offline; flagged for the organiser.`,
         );
       }
       setSyncBanner(parts.join(' '));
@@ -357,6 +375,10 @@ export function ScanClient({
             organisationId={organisationId}
             eventId={eventId}
             doorName={doorName}
+            online={online}
+            pack={pack}
+            onPackChange={setPack}
+            onPendingSync={() => setPendingSync((n) => n + 1)}
             onResult={applyResult}
             onClose={() => setNameSearch(false)}
           />

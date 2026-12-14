@@ -77,7 +77,7 @@ export function DoorClient({
           checkIns: true,
           error:
             downloaded.keys.length === 0
-              ? 'No signing key on this API yet — online scan still works.'
+              ? 'Online only until a signing key is available — offline QR verify needs the key.'
               : null,
         });
       })

@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, #114 Design fix)
+
+**Done**
+
+- Offline name search: filter downloaded pack, local admit + queue `by-name` sync.
+  Sync banner names the other door when known; clearer signing-key ready hint.
+
+**Next**
+
+- Design re-review #114; wait on QA/Security.
+
+**Blocked**
+
+- Reviews on #114.
+
 ## 2026-12-14 (Cursor, S3-3/S3-4 to main)
 
 **Done**

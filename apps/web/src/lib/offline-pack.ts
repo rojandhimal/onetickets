@@ -1,19 +1,24 @@
-import type { OfflinePackDto } from '@onetickets/shared';
+import type {
+  CheckInGuestDto,
+  CheckInScanDto,
+  OfflinePackDto,
+  OfflinePackTicketDto,
+} from '@onetickets/shared';
 
 const DB_NAME = 'onetickets-door';
 const DB_VERSION = 1;
 const PACK_STORE = 'packs';
 const QUEUE_STORE = 'queue';
 
+/** Queued offline admit: QR token sync or name-search by ticket id. */
 export type QueuedScan = {
   id: string;
   organisationId: string;
   eventId: string;
-  token: string;
   doorName: string;
   clientCheckInId: string;
   queuedAt: string;
-};
+} & ({ kind?: 'scan'; token: string } | { kind: 'name_search'; ticketId: string });
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -98,4 +103,65 @@ export async function fetchOfflinePack(
   const pack = (await response.json()) as OfflinePackDto;
   await saveOfflinePack(pack);
   return pack;
+}
+
+function guestFromPackTicket(
+  ticket: OfflinePackTicketDto,
+  pack: OfflinePackDto,
+): CheckInGuestDto {
+  const previous = pack.checkIns.find((row) => row.ticketId === ticket.ticketId);
+  return {
+    ticketId: ticket.ticketId,
+    holderName: ticket.holderName,
+    ticketTypeName: ticket.ticketTypeName,
+    maskedEmail: ticket.maskedEmail,
+    checkedInAt: previous?.scannedAt ?? null,
+    checkedInDoorName: previous?.doorName ?? null,
+  };
+}
+
+/** Name search over the downloaded pack (S3-4 offline). Excludes revoked tickets. */
+export function searchGuestsInPack(pack: OfflinePackDto, query: string): CheckInGuestDto[] {
+  const needle = query.trim().toLowerCase();
+  if (needle.length < 2) return [];
+  return pack.tickets
+    .filter(
+      (ticket) =>
+        !ticket.revoked &&
+        (ticket.holderName.toLowerCase().includes(needle) ||
+          ticket.ref.toLowerCase().includes(needle)),
+    )
+    .slice(0, 25)
+    .map((ticket) => guestFromPackTicket(ticket, pack));
+}
+
+/**
+ * Offline name-search admit against the pack. Mutates nothing; caller updates pack + queue.
+ */
+export function checkInGuestOffline(
+  pack: OfflinePackDto,
+  ticketId: string,
+  doorName: string,
+): CheckInScanDto {
+  const ticket = pack.tickets.find((row) => row.ticketId === ticketId);
+  if (!ticket || ticket.revoked) return { result: 'invalid', reason: 'revoked' };
+  const previous = pack.checkIns.find((row) => row.ticketId === ticketId);
+  if (previous) {
+    return {
+      result: 'already_in',
+      ticketId,
+      holderName: ticket.holderName,
+      ticketTypeName: ticket.ticketTypeName,
+      previousDoorName: previous.doorName,
+      previousScannedAt: previous.scannedAt,
+    };
+  }
+  return {
+    result: 'admit',
+    ticketId,
+    holderName: ticket.holderName,
+    ticketTypeName: ticket.ticketTypeName,
+    doorName,
+    scannedAt: new Date().toISOString(),
+  };
 }
