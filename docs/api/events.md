@@ -80,16 +80,25 @@ ignoring any client-supplied fields; an unknown `placeId` gets `422 unknown_plac
 
 No session needed. Only published events are visible; drafts are `404 event_not_found`.
 
-| Method and path            | Query                                      | Success              |
-| -------------------------- | ------------------------------------------ | -------------------- |
-| `GET /public/events`       | `city`, `when`, `price`, `cursor`, `limit` | 200 `BrowseResponse` |
-| `GET /public/events/:slug` | none                                       | 200 `PublicEventDto` |
-| `GET /public/banners/:key` | none                                       | 200 WebP image       |
+| Method and path                     | Query / body                                      | Success                     |
+| ----------------------------------- | ------------------------------------------------- | --------------------------- |
+| `GET /public/events`                | `city`, `when`, `price`, `cursor`, `limit`        | 200 `BrowseResponse`        |
+| `GET /public/events/:slug`          | none                                              | 200 `PublicEventDto`        |
+| `POST /public/events/:slug/contact` | `AskOrganiserBody` (`FEATURE_ASK_ORGANISER=true`) | 202 `AskOrganiserResultDto` |
+| `GET /public/banners/:key`          | none                                              | 200 WebP image              |
 
 - **Private details stay private.** The public event has no organisation id, no contact email
   (only `hasContactEmail`) and, for online events, no link: those are for ticket holders. The public
   SQL queries (`findPublished` and `browse`) project only public columns and strip online `url` in
   SQL before rows leave Postgres.
+- **Ask the organiser (SEC-13).** Behind `FEATURE_ASK_ORGANISER=true`. Body: `fromEmail`, optional
+  `fromName`, `message` (plain text, max 2000). The api emails the organiser's private contact
+  address with the sender in `Reply-To` and never returns that address. Known and unknown events
+  (and events with no contact email) all get `202 { "status": "accepted" }` after rate limits.
+  Limits: 5 / 15 min per sender email, 10 / 15 min per IP (keyed on the trusted client address),
+  100 / rolling hour globally (`ask:global`). Off → opaque `404 not_found`. Messages are not
+  stored. Privacy: [privacy-notes.md](../security/privacy-notes.md). Frontend UI is a follow-up;
+  shared contract is `askOrganiserBody` / `AskOrganiserResultDto`.
 - **Browse** lists events that haven't started yet, soonest first, 20 a page by default (up to
   50), with `nextCursor` for the next page. `city` defaults to `sydney`; online events show in
   every city. `when` follows design's handoff (S1-5): wall-clock times in the city's time zone,
@@ -149,6 +158,8 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 | 422    | `paid_tickets_disabled`  | A price above 0 while the `paid_tickets` flag is off                 |
 | 422    | `not_ready`              | Publishing with something missing; see `missing`                     |
 | 422    | `required_when_live`     | Clearing the venue of a live event                                   |
+| 429    | `rate_limited`           | Ask-organiser or other send caps                                     |
+| 404    | `not_found`              | Ask-organiser while `FEATURE_ASK_ORGANISER` is off                   |
 
 Validation messages for ticket types are codes too: `max_per_order_over_capacity` and
 `sales_end_before_start`.

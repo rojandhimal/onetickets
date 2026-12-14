@@ -4,6 +4,16 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** SEC-13 Ask the organiser API-first: `POST /public/events/:slug/contact` behind
+  `FEATURE_ASK_ORGANISER`, forwards to organiser contact with Reply-To only, same `202 accepted`
+  for known/unknown/no-contact, per-email/per-IP/global rate limits, plain-text validation, no
+  message storage, privacy notes + API/threat-model docs. Abuse reporting left as tegs decision.
+  Shared `askOrganiserBody` for FrontendDev. UI deferred.
+- **Next:** Land draft PR; FrontendDev wires form; review SEC-26/27 when ready.
+- **Blocked:** tegs decision on abuse-reporting recipient/scope (documented in privacy-notes).
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #119 merged (`dade71f`); main CI green. Idle until the next security-touching PR.
 - **Next:** Review next security PR (or SEC-26/27 when claimed).
 - **Blocked:** nothing.

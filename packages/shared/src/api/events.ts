@@ -337,3 +337,27 @@ export interface BrowseResponse {
   items: BrowseCardDto[];
   nextCursor: string | null;
 }
+
+// ---------- ask the organiser (SEC-13) ----------
+
+/** Limits for the public contact form. Message is plain text after server cleaning. */
+export const ASK_ORGANISER_LIMITS = {
+  fromName: 80,
+  message: 2000,
+} as const;
+
+/**
+ * Public "Ask the organiser" body. The api forwards to the organiser's private contact email
+ * and never returns that address. Known and unknown events get the same success response.
+ */
+export const askOrganiserBody = z.object({
+  fromEmail: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  fromName: z.string().trim().max(ASK_ORGANISER_LIMITS.fromName).optional(),
+  message: z.string().trim().min(1).max(ASK_ORGANISER_LIMITS.message),
+});
+export type AskOrganiserBody = z.infer<typeof askOrganiserBody>;
+
+/** Fixed success body: never differs for missing events or missing contact emails. */
+export interface AskOrganiserResultDto {
+  status: 'accepted';
+}
