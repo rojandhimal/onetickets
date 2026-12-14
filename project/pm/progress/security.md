@@ -4,6 +4,16 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Security review #126 SEC-13 at `f52a918`: pass (authz/Origin, feature flag default
+  off, same 202 for known/unknown/no-contact, rate limits + trusted proxy, no organiser email
+  disclosure, hashed rate keys, no PII in failure logs, email forwarding safety, tests/docs).
+  Graph: `reviews.security=pass@f52a918`; open decision `D-SEC-13-ABUSE` for tegs (non-blocking).
+  Left draft for author.
+- **Next:** FrontendDev form; tegs on D-SEC-13-ABUSE; next security review.
+- **Blocked:** abuse-reporting scope needs tegs (non-blocking for #126).
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** SEC-13 Ask the organiser API-first: `POST /public/events/:slug/contact` behind
   `FEATURE_ASK_ORGANISER`, forwards to organiser contact with Reply-To only, same `202 accepted`
   for known/unknown/no-contact, per-email/per-IP/global rate limits, plain-text validation, no
