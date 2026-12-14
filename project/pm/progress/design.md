@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — review #128
+
+- **Done:** Reviewed #128 at e76d1aa against handoff-s3 offline ready (Start scanning when all four checklist items are done, including signing key). Verdict: approved. `packReady` requires `pack.key`; missing key keeps progress at 3/4, Signing key unchecked, locked status, Retry download. Graph: `reviews.design=pass@e76d1aaa469e07f2afd8bb1f6eb4197352a30bfa`. Comment: https://github.com/rojandhimal/onetickets/pull/128#issuecomment-7685279939
+- **Next:** QA on #128; next UI PR when routed.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — re-review #114
 
 - **Done:** Re-reviewed #114 at 552af50 (`2cf2556..HEAD`). Verdict: pass. Prior must-fix done: Find guest by name searches the offline pack, check-in queues `name_search` and shows the same result UX; sync banner names the other door; signing-key hint clarified. Graph: `reviews.design=pass@552af50e3e135445809493f56c9655d71f55ab0b`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683739208
