@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #116 merged at `53a533d` (Sprint 3 acceptance). Sprint 3 closed. Graph:
+  `meta.main=53a533d`. Idle until the next security-touching PR.
+- **Next:** Review next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #114 merged to main at `cc4f6d8` (S3-3 + S3-4). Graph: PR merged, S3-3/S3-4 done,
   `meta.main=cc4f6d8`. Idle until the next security-touching PR.
 - **Next:** Review next security PR.
