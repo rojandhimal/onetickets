@@ -2,6 +2,15 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor), SEC-26 rebase onto main
+
+- **Done:** Rebased `backend/sec-26-check-in-get-hardening` onto `origin/main` (`b7e2b1a` Sprint 4
+  kickoff). Resolved `graph.jsonl` role conflicts (kept main S4 pm/frontend/qa/design; kept SEC-26
+  backend/security/#124 nodes). Format/lint/typecheck + check-in unit (11) and API integration
+  suite green. Force-with-lease push for tegs mergeability.
+- **Next:** tegs merge #124.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor), SEC-26 ready for tegs
 
 - **Done:** CI green on #124 head `ad5da42`. Security pass@`c2d9250`. Marked PR ready for
