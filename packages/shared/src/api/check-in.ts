@@ -115,6 +115,18 @@ export interface CheckInConflictDto {
   doors: { doorName: string; scannedAt: string }[];
 }
 
+/**
+ * Organiser acknowledgement of a double-admit conflict (S3-6 / handoff 9c).
+ * Does not undo either check-in — clears the conflict from organiser review only.
+ *
+ * `POST …/check-ins/conflicts/:ticketId/acknowledge` → 204.
+ * Backend: persist when a conflicts table exists; until then the web app dismisses locally.
+ */
+export const acknowledgeCheckInConflictParams = z.object({
+  ticketId: z.string().uuid(),
+});
+export type AcknowledgeCheckInConflictParams = z.infer<typeof acknowledgeCheckInConflictParams>;
+
 /** Live door header / organiser tally (S3-5). */
 export interface CheckInCountDto {
   checkedIn: number;

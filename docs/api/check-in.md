@@ -2,14 +2,15 @@
 
 Module: `apps/api/src/modules/check-in`. Contracts: `packages/shared/src/api/check-in.ts`.
 
-| Method and path                                              | Access        | Body                        | Success                   |
-| ------------------------------------------------------------ | ------------- | --------------------------- | ------------------------- |
-| `GET /organisations/:id/door/events`                         | `scanTickets` | none                        | 200 `DoorEventListDto`    |
-| `GET /organisations/:id/events/:eventId/check-ins`           | `scanTickets` | none                        | 200 `CheckInCountDto`     |
-| `GET /organisations/:id/events/:eventId/check-ins/guests?q=` | `scanTickets` | none                        | 200 `CheckInGuestListDto` |
-| `GET /organisations/:id/events/:eventId/check-ins/pack`      | `scanTickets` | none                        | 200 `OfflinePackDto`      |
-| `POST /organisations/:id/events/:eventId/check-ins`          | `scanTickets` | `{ token, doorName, … }`    | 200 `CheckInScanDto`      |
-| `POST /organisations/:id/events/:eventId/check-ins/by-name`  | `scanTickets` | `{ ticketId, doorName, … }` | 200 `CheckInScanDto`      |
+| Method and path                                                                     | Access          | Body                        | Success                   |
+| ----------------------------------------------------------------------------------- | --------------- | --------------------------- | ------------------------- |
+| `GET /organisations/:id/door/events`                                                | `scanTickets`   | none                        | 200 `DoorEventListDto`    |
+| `GET /organisations/:id/events/:eventId/check-ins`                                  | `scanTickets`   | none                        | 200 `CheckInCountDto`     |
+| `GET /organisations/:id/events/:eventId/check-ins/guests?q=`                        | `scanTickets`   | none                        | 200 `CheckInGuestListDto` |
+| `GET /organisations/:id/events/:eventId/check-ins/pack`                             | `scanTickets`   | none                        | 200 `OfflinePackDto`      |
+| `POST /organisations/:id/events/:eventId/check-ins`                                 | `scanTickets`   | `{ token, doorName, … }`    | 200 `CheckInScanDto`      |
+| `POST /organisations/:id/events/:eventId/check-ins/by-name`                         | `scanTickets`   | `{ ticketId, doorName, … }` | 200 `CheckInScanDto`      |
+| `POST /organisations/:id/events/:eventId/check-ins/conflicts/:ticketId/acknowledge` | `manageMembers` | none                        | 204 (S3-6; Backend TBD)   |
 
 ## Feature flag (`FEATURE_CHECK_IN`)
 
@@ -39,6 +40,23 @@ appear. Used by `/door` pick. Venue is a label only (`Suburb · Name` or `Online
 - `conflicts[]` — double-admits after offline sync (empty while only online check-in is live)
 
 The door scanner header and the organiser Check-in tab poll this every 10 seconds.
+
+## Conflict acknowledge (S3-6) — Backend note
+
+Shared contract: `acknowledgeCheckInConflictParams` in `packages/shared/src/api/check-in.ts`.
+
+Organiser **Mark as checked** on the marigold conflict card is an acknowledgement only (does not
+undo either check-in). The web app calls:
+
+`POST …/check-ins/conflicts/:ticketId/acknowledge` → **204**
+
+Until Backend ships that route (and a conflicts store that `GET …/check-ins` can filter), Nest
+returns 404 and the web app dismisses the card **locally** for the signed-in user on that device
+(`sessionStorage`, cleared with the tab). Multi-device / durable clear needs Backend to:
+
+1. Persist double-admit conflicts (today `check_ins` stays one row per ticket).
+2. Implement the acknowledge route (`manageMembers`) and omit acknowledged tickets from
+   `conflicts[]`.
 
 ## Name search (S3-4 / SEC-26)
 

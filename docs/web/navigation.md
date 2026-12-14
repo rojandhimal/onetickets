@@ -95,7 +95,8 @@ Same organiser cookie, role `door_staff`. Sprint 3 check-in is shipped on `main`
 With flags on (`FEATURE_DOOR_CHECK_IN`, api `FEATURE_MEMBER_INVITES`, api `FEATURE_CHECK_IN`):
 
 1. Owner/admin opens a live event → **Check-in** → invites by email (default Door staff); the same
-   tab shows live count, doors and conflicts.
+   tab shows live count, doors and conflicts. Each conflict row has **Mark as checked** (S3-6);
+   dismiss is local until Backend persists acknowledgements — see [check-in API](../api/check-in.md).
 2. Invitee opens `/invite#token=` from Mailpit → Accept (or Email me a sign-in link first).
 3. Lands on `/door`: pick event + door name → download the offline pack on the ready screen →
    **Start scanning** → `/door/scan` (QR admit, name search, Online/Offline badge, sync on reconnect).
