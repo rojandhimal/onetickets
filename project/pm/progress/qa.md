@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — #114 S3-3/S3-4 re-review
+
+- **Done:** Passed #114 at dbcb9b0. Scoped re-review `7259c98..dbcb9b0`: Prettier-only wrap in NameSearch/ScanClient/offline-pack(+test); no behaviour change. Local `format:check` + lint + typecheck green; web 275. Graph: `reviews.qa=pass@dbcb9b0`.
+- **Next:** Sprint 3 acceptance when S3-3/S3-4 merge.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — #114 S3-3/S3-4
 
 - **Done:** Failed #114 at 7259c98. AC review of S3-3 offline pack + S3-4 name search (incl. offline pack search fix at 552af50): ready checklist, IndexedDB pack/queue, offline verify, sync banner, Find guest online+offline, masked email, by-name admit. Local: api check-in 92, web offline-pack + suite 275, shared 43. Blocker: Prettier fails on NameSearch/ScanClient/offline-pack(+test); CI Lint/type/unit red. Graph: `reviews.qa=changes_needed@7259c98`.
