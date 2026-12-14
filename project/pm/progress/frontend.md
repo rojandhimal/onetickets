@@ -6,6 +6,20 @@ Newest first. Format: date, Done, Next, Blocked.
 
 **Done**
 
+- Sprint 3 closed on main (#116 at `53a533d`). S3-1..S3-5 shipped.
+
+**Next**
+
+- S4 or next ready item.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
+**Done**
+
 - #114 merged to main at `cc4f6d8` — S3-3 offline pack + S3-4 name search shipped.
 
 **Next**

@@ -2,6 +2,13 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** #116 merged at `53a533d` — Sprint 3 acceptance on main. S3 closed.
+  `meta.main=53a533d`. Open story PRs: none.
+- **Next:** Sprint 4 / next ready; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
 ## 2026-12-14 (Cursor) — Sprint 3 accepted
 
 - **Done:** QA accepted Sprint 3 on `main` at `feca210` (checklist + acceptance note). S3 →

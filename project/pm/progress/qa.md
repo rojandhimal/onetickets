@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** #116 merged at `53a533d`. Sprint 3 acceptance is on main.
+- **Next:** Next ready review or sprint.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — Sprint 3 acceptance
 
 - **Done:** **Accepted** Sprint 3 on `main` at `feca210`. Wrote
