@@ -7,8 +7,8 @@ Newest first. Format: date, Done, Next, Blocked.
 - **Done:** **Accepted** Sprint 3 on `main` at `feca210`. Wrote
   `project/qa/sprint-3-checklist.md` and `project/qa/sprint-3-acceptance.md`. Evidence:
   format/lint/typecheck/unit green; check-in integration 5/5; door e2e 4/4 mobile + 4/4
-  desktop; offline-pack 3/3; check-ins service 6/6; CI success on #115. Graph: `S3
-status=done`, `meta.main=feca210`, phase Sprint 3 accepted.
+  desktop; offline-pack 3/3; check-ins service 6/6; CI success on #115. Graph: S3
+  status=done, meta.main=feca210, phase Sprint 3 accepted.
 - **Next:** Next ready review or sprint checklist; staging door demo still optional.
 - **Blocked:** nothing.
 
