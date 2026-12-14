@@ -1,10 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import '../zod-config.js';
 import {
+  askOrganiserBody,
   browseQuery,
   eventDraftPatch,
   ticketTypeInput,
   venueInput,
+  type AskOrganiserResultDto,
   type BrowseCardDto,
   type PublicEventDto,
 } from './events.js';
@@ -84,9 +86,28 @@ describe('events contract', () => {
     expect(browseQuery.parse({ limit: '5', when: 'tonight' })).toMatchObject({ limit: 5 });
   });
 
+  it('validates the ask-organiser body without exposing organiser fields', () => {
+    expect(
+      askOrganiserBody.parse({
+        fromEmail: 'Guest@Example.test',
+        fromName: 'Alex',
+        message: 'Is there step-free access?',
+      }),
+    ).toEqual({
+      fromEmail: 'guest@example.test',
+      fromName: 'Alex',
+      message: 'Is there step-free access?',
+    });
+    expect(askOrganiserBody.safeParse({ fromEmail: 'nope', message: 'hi' }).success).toBe(false);
+    expect(askOrganiserBody.safeParse({ fromEmail: 'a@example.test', message: '' }).success).toBe(
+      false,
+    );
+  });
+
   it('keeps private details out of the public types (checked by typecheck)', () => {
     expectTypeOf<PublicEventDto>().not.toHaveProperty('contactEmail');
     expectTypeOf<PublicEventDto>().not.toHaveProperty('organisationId');
+    expectTypeOf<AskOrganiserResultDto>().toEqualTypeOf<{ status: 'accepted' }>();
     expectTypeOf<PublicEventDto['venue']>().toEqualTypeOf<
       Exclude<PublicEventDto['venue'], { kind: 'online'; url: string }>
     >();

@@ -87,6 +87,7 @@ services:
       FEATURE_ATTENDEE_TICKETS: ${FEATURE_ATTENDEE_TICKETS:-false}
       FEATURE_MEMBER_INVITES: ${FEATURE_MEMBER_INVITES:-false}
       FEATURE_CHECK_IN: ${FEATURE_CHECK_IN:-false}
+      FEATURE_ASK_ORGANISER: ${FEATURE_ASK_ORGANISER:-false}
       # Plain http on localhost, so the session cookie can't be Secure.
       SESSION_COOKIE_SECURE: 'false'
       # 32 zero bytes: a placeholder for local data only. Real environments generate their own

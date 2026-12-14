@@ -38,6 +38,8 @@ export type { ScrubbableBreadcrumb, ScrubbableEvent, ScrubbableSpan } from './te
 export {
   ACCESSIBILITY_FEATURES,
   accessibilityFeature,
+  ASK_ORGANISER_LIMITS,
+  askOrganiserBody,
   BANNER_CONTENT_TYPES,
   BROWSE_WHEN,
   browseQuery,
@@ -64,6 +66,8 @@ export {
 } from './api/events.js';
 export type {
   AccessibilityFeature,
+  AskOrganiserBody,
+  AskOrganiserResultDto,
   BannerDto,
   BrowseCardDto,
   BrowseQuery,

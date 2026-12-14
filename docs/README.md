@@ -14,7 +14,7 @@ Start with the [README](../README.md). This folder holds everything else.
 | `backend/`                                   | How each api module works inside (data, tenancy, access)                                                                      | BackendDev        |
 | `web/`, `scanner/`                           | How each front-end app works (pages, flows, config). Start with [web/navigation.md](web/navigation.md) for role entry points. | FrontendDev       |
 | `runbooks/`                                  | Step-by-step fixes for operational situations                                                                                 | DevOps, on-call   |
-| `security/`                                  | Threat model and security checklist                                                                                           | Security reviewer |
+| `security/`                                  | Threat model, checklist and [privacy notes](security/privacy-notes.md)                                                        | Security reviewer |
 | [templates/](templates/)                     | Templates for a [module doc](templates/module.md) and a [runbook](templates/runbook.md)                                       | Docs              |
 
 Where does my change go?
