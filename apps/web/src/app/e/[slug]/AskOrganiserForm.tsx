@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ASK_ORGANISER_LIMITS } from '@onetickets/shared';
 import { submitAskOrganiser, validateAskMessage } from '@/lib/ask-organiser';
 import { validateEmail } from '@/lib/validation';
@@ -19,10 +19,12 @@ export function AskOrganiserForm({ slug }: Props) {
   const emailId = `${formId}-email`;
   const nameId = `${formId}-name`;
   const messageId = `${formId}-message`;
+  const messageCountId = `${formId}-message-count`;
   const bannerId = `${formId}-banner`;
 
   const emailRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const sentHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -31,6 +33,11 @@ export function AskOrganiserForm({ slug }: Props) {
   const [banner, setBanner] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+
+  // After send, the submit control is gone — move focus to the success heading (SentPanel pattern).
+  useEffect(() => {
+    if (sent) sentHeadingRef.current?.focus();
+  }, [sent]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -78,13 +85,17 @@ export function AskOrganiserForm({ slug }: Props) {
   if (sent) {
     return (
       <section id="ask" className={styles.card} aria-labelledby="ask-h">
-        <h2 id="ask-h">Ask the organiser</h2>
+        <h2 id="ask-h" ref={sentHeadingRef} tabIndex={-1}>
+          Ask the organiser
+        </h2>
         <p className={styles.plainText} role="status">
           We&apos;ve sent your message. The organiser will reply by email if they can help.
         </p>
       </section>
     );
   }
+
+  const messageLen = message.trim().length;
 
   return (
     <section id="ask" className={styles.card} aria-labelledby="ask-h">
@@ -150,10 +161,15 @@ export function AskOrganiserForm({ slug }: Props) {
             value={message}
             onChange={(ev) => setMessage(ev.target.value)}
             aria-invalid={errors.message ? true : undefined}
-            aria-describedby={errors.message ? `${messageId}-error` : undefined}
+            aria-describedby={
+              errors.message ? `${messageId}-error ${messageCountId}` : messageCountId
+            }
             maxLength={ASK_ORGANISER_LIMITS.message}
             required
           />
+          <span id={messageCountId} className={styles.askCount}>
+            {messageLen} / {ASK_ORGANISER_LIMITS.message}
+          </span>
           {errors.message && (
             <span id={`${messageId}-error`} className={styles.askError}>
               {errors.message}

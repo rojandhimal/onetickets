@@ -309,6 +309,11 @@
   outline: 2px solid var(--indigo);
   outline-offset: 1px;
 }
+.askCount {
+  font-size: 13px;
+  color: var(--slate);
+  align-self: flex-end;
+}
 .askError {
   font-size: 13px;
   color: var(--danger, #b42318);

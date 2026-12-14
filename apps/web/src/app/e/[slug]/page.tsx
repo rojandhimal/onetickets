@@ -203,6 +203,13 @@ export default async function EventPage({ params }: Props) {
               {event.accessibility.notes.trim() && (
                 <p className={styles.plainText}>{event.accessibility.notes}</p>
               )}
+              {showAskOrganiser && (
+                <p className={styles.plainText}>
+                  <a href="#ask" className={styles.inlineLink}>
+                    Ask the organiser
+                  </a>
+                </p>
+              )}
             </section>
           )}
 

@@ -40,6 +40,8 @@ describe('AskOrganiserForm', () => {
         "We've sent your message. The organiser will reply by email if they can help.",
       );
     });
+    // Success heading is focusable so keyboard users are not stranded after submit is removed.
+    expect(screen.getByRole('heading', { name: 'Ask the organiser' })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/public/events/screen-printing/contact',
       expect.objectContaining({
