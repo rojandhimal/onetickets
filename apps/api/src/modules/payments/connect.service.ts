@@ -9,11 +9,7 @@ import { UnitOfWork } from '../../database/database.module.js';
 import { ApiError, recordAudit } from '../identity/index.js';
 import { ConnectRepository } from './connect.repository.js';
 import { PAYMENTS_CONFIG, type PaymentsConfig } from './payments.config.js';
-import {
-  STRIPE_CONNECT_GATEWAY,
-  type StripeConnectGateway,
-  type StripeAccountSnapshot,
-} from './stripe-connect.gateway.js';
+import { STRIPE_CONNECT_GATEWAY, type StripeConnectGateway } from './stripe-connect.gateway.js';
 
 @Injectable()
 export class ConnectService {
@@ -94,8 +90,8 @@ export class ConnectService {
   }
 
   /**
-   * Handles Stripe `account.updated` (and similar). Verifies signature via the gateway.
-   * Returns false when the account is not linked to an organisation we know.
+   * Handles Stripe `account.updated` (and similar). Verifies signature via the gateway,
+   * then re-fetches the Account from Stripe before applying (checklist / threat-model).
    */
   async handleAccountUpdated(
     rawBody: Buffer,
@@ -113,16 +109,12 @@ export class ConnectService {
     if (event.type !== 'account.updated') {
       return { ok: true, organisationId: null };
     }
-    const account = event.data.object as {
-      id: string;
-      charges_enabled?: boolean;
-      payouts_enabled?: boolean;
-      details_submitted?: boolean;
-      external_accounts?: {
-        data?: { object: string; last4?: string | null; bank_name?: string | null }[];
-      };
-    };
-    const snapshot = snapshotFromWebhookAccount(account);
+    const accountId = (event.data.object as { id?: string }).id;
+    if (!accountId) {
+      return { ok: true, organisationId: null };
+    }
+    // Never trust charges/payouts flags from the event payload alone (replay / out-of-order).
+    const snapshot = await this.stripe.retrieveAccount(accountId);
     return this.uow.run({}, async (tx) => {
       const { rows } = await tx.query<{ id: string | null }>(
         `select identity.apply_stripe_connect_snapshot($1, $2, $3, $4, $5, $6) as id`,
@@ -177,7 +169,7 @@ function statusFromRow(
 }
 
 function absoluteWebUrl(webUrl: string, returnPath: string): string {
-  if (returnPath.includes('://') || returnPath.includes('\\')) {
+  if (returnPath.includes('://') || returnPath.includes('\\') || returnPath.startsWith('//')) {
     throw new ApiError(
       HttpStatus.UNPROCESSABLE_ENTITY,
       'invalid_request',
@@ -186,30 +178,4 @@ function absoluteWebUrl(webUrl: string, returnPath: string): string {
     );
   }
   return `${webUrl}${returnPath}`;
-}
-
-function snapshotFromWebhookAccount(account: {
-  id: string;
-  charges_enabled?: boolean;
-  payouts_enabled?: boolean;
-  details_submitted?: boolean;
-  external_accounts?: {
-    data?: { object: string; last4?: string | null; bank_name?: string | null }[];
-  };
-}): StripeAccountSnapshot {
-  const external = account.external_accounts?.data?.[0];
-  let bankLast4: string | null = null;
-  let bankName: string | null = null;
-  if (external && external.object === 'bank_account') {
-    bankLast4 = external.last4 ?? null;
-    bankName = external.bank_name ?? null;
-  }
-  return {
-    accountId: account.id,
-    chargesEnabled: Boolean(account.charges_enabled),
-    payoutsEnabled: Boolean(account.payouts_enabled),
-    detailsSubmitted: Boolean(account.details_submitted),
-    bankLast4,
-    bankName,
-  };
 }

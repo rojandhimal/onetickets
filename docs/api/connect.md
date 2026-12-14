@@ -26,8 +26,9 @@ returns 503 `stripe_not_configured`.
 
 ## Webhook
 
-`account.updated` updates Connect columns via `identity.apply_stripe_connect_snapshot` (no user
-session). Nest enables `rawBody` so the signature is verified on the exact bytes (SEC-2).
+`account.updated` verifies `Stripe-Signature` on the raw body (SEC-2), **re-fetches** the Account
+from Stripe, then updates Connect columns via `identity.apply_stripe_connect_snapshot` (no user
+session). Nest enables `rawBody` so the signature is verified on the exact bytes.
 
 ## Publish gate
 

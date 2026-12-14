@@ -6,7 +6,8 @@ webhooks for PaymentIntents land in S4-3 / S4-4.
 ## Responsibilities
 
 - Stores Connect account id and charge/payout readiness on `identity.organisations`.
-- Creates Express accounts and Account Links; applies `account.updated` from Stripe webhooks.
+- Creates Express accounts and Account Links; on `account.updated`, verifies the signature,
+  re-fetches the Account, then applies the snapshot.
 - Does not take card payments (S4-3) or post ledger journals (S4-4).
 
 ## Public surface

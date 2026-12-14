@@ -18,6 +18,10 @@ export class RequestOriginMiddleware implements NestMiddleware {
 
   use(request: Request, _response: Response, next: NextFunction): void {
     if (SAFE_METHODS.has(request.method)) return next();
+    // Stripe (and later payment) webhooks: auth is Stripe-Signature on rawBody, not Origin.
+    if (request.path === '/webhooks/stripe' || request.path.startsWith('/webhooks/stripe/')) {
+      return next();
+    }
 
     if (request.headers.origin !== this.config.webUrl) {
       return next(new ApiError(HttpStatus.FORBIDDEN, 'bad_origin', 'Request origin not allowed.'));

@@ -94,6 +94,61 @@ describe('ConnectService', () => {
       service.createAccountLink(ORG, USER, { returnPath: '/organiser/events/new/tickets' }),
     ).rejects.toMatchObject({ response: { code: 'stripe_not_configured' } });
   });
+
+  it('re-fetches the Account before applying account.updated (not event payload)', async () => {
+    const retrieveAccount = vi.fn().mockResolvedValue({
+      accountId: 'acct_live',
+      chargesEnabled: true,
+      payoutsEnabled: true,
+      detailsSubmitted: true,
+      bankLast4: '4821',
+      bankName: 'ANZ',
+    });
+    const constructEvent = vi.fn().mockReturnValue({
+      type: 'account.updated',
+      data: {
+        object: {
+          id: 'acct_live',
+          // Stale / forged payload flags — must be ignored after re-fetch.
+          charges_enabled: false,
+          payouts_enabled: false,
+        },
+      },
+    });
+    const query = vi.fn().mockResolvedValue({ rows: [{ id: ORG }] });
+    const uow = {
+      run: (_ctx: unknown, fn: (tx: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+    };
+    const service = new ConnectService(
+      uow as never,
+      {} as never,
+      {
+        paidTickets: true,
+        stripeSecretKey: 'sk_test_x',
+        stripeWebhookSecret: 'whsec_x',
+        webUrl: 'http://localhost:3000',
+      },
+      {
+        configured: true,
+        createExpressAccount: vi.fn(),
+        createAccountLink: vi.fn(),
+        retrieveAccount,
+        constructEvent,
+      },
+    );
+
+    const result = await service.handleAccountUpdated(Buffer.from('{}'), 't=1,v1=x');
+    expect(retrieveAccount).toHaveBeenCalledWith('acct_live');
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('apply_stripe_connect_snapshot'), [
+      'acct_live',
+      true,
+      true,
+      true,
+      '4821',
+      'ANZ',
+    ]);
+    expect(result).toEqual({ ok: true, organisationId: ORG });
+  });
 });
 
 describe('FakeStripeConnectGateway', () => {
