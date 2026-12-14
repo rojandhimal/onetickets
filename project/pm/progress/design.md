@@ -2,9 +2,15 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Design approve #122 (S3-6 AC)
+
+- **Done:** Design: approved [#122](https://github.com/rojandhimal/onetickets/pull/122) at `4579500` — ready for tegs. Handoff S3-6 states (default / pressed / dismissed / empty) are clear AC for Frontend/QA. **Relationship:** [#125](https://github.com/rojandhimal/onetickets/pull/125) is the product implementation of the same S3-6 control (also carries the handoff section); merge #122 for the design AC source, then Design-review #125 against this table. Graph: `#122` + design role + S3-6 note.
+- **Next:** Design-review #125 (implementation) and #132 (SEC-13-UI); stand by for S3-7.
+- **Blocked on tegs (Sprint 4):** handoff-s4.md is drafted, but open **design** questions for PM/tegs: R4 Stripe hold length; R5 fee GST; ADR 0010 merchant-of-record wording for ARCH-1. Until those land, treat handoff-s4 as ready draft for build that does not invent fee/GST/hold policy.
+
 ## 2026-12-14 (Cursor) — S3-6 Mark as checked AC
 
-- **Done:** Added S3-6 interaction states to [handoff-s3.md](../../design/handoff-s3.md) (default, pressed, dismissed, empty conflicts) so Frontend/QA have AC for the organiser conflict dismiss control. Branch `design/s3-6-mark-checked-spec`.
+- **Done:** Added S3-6 interaction states to [handoff-s3.md](../../design/handoff-s3.md) (default, pressed, dismissed, empty conflicts) so Frontend/QA have AC for the organiser conflict dismiss control. Branch `design/s3-6-mark-checked-spec` → PR #122.
 - **Next:** Design-review the Frontend S3-6 PR when it opens; stand by for S3-7.
 - **Blocked on tegs (Sprint 4):** handoff-s4.md is drafted, but open **design** questions for PM/tegs: R4 Stripe hold length; R5 fee GST; ADR 0010 merchant-of-record wording for ARCH-1. Until those land, treat handoff-s4 as ready draft for build that does not invent fee/GST/hold policy.
 
