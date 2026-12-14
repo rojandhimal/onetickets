@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S3-7 signing-key gate
+
+**Done**
+
+- Door ready screen: **Start scanning** only when the offline pack includes a signing key
+  (all four checklist items). Missing key keeps progress incomplete and shows Retry download
+  with a locked-CTA status. Docs + e2e assert the key checklist before the link.
+
+**Next**
+
+- Draft PR for S3-7; QA + Design review.
+
+**Blocked**
+
+- nothing.
+
 ## 2026-12-14 (Cursor)
 
 **Done**

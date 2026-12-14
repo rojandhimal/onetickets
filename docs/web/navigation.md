@@ -95,10 +95,12 @@ With flags on (`FEATURE_DOOR_CHECK_IN`, api `FEATURE_MEMBER_INVITES`, api `FEATU
 
 1. Owner/admin opens a live event → **Check-in** → invites by email (default Door staff).
 2. Invitee opens `/invite#token=` from Mailpit → Accept (or Email me a sign-in link first).
-3. Lands on `/door`: pick event + door name → **Start scanning** → `/door/scan`.
+3. Lands on `/door`: pick event + door name → ready downloads the offline pack → **Start scanning**
+   (only when all four checklist items are done, including the signing key — S3-7) → `/door/scan`.
 4. Signing in as door staff from `/signin` also redirects `/organiser` → `/door`.
 
-Offline download pack is **S3-3**. Camera continuous scan still uses token paste until that ships.
+Offline download pack is **S3-3**; the signing-key gate on **Start scanning** is **S3-7**. Camera
+continuous scan still uses token paste until that ships.
 
 ## Platform admin
 

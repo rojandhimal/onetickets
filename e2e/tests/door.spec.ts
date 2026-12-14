@@ -41,6 +41,9 @@ test('owner publishes then picks event and door through ready', async ({ page })
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Ready to scan/i);
   await expect(page.getByText(/Door: Main door/)).toBeVisible();
+  // S3-7: Start scanning only after the signing key is in the pack checklist.
+  await expect(page.locator('li[data-done="true"]', { hasText: 'Signing key' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start scanning/i })).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole('link', { name: /Start scanning/i }).click();
