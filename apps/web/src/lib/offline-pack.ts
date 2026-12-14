@@ -105,10 +105,7 @@ export async function fetchOfflinePack(
   return pack;
 }
 
-function guestFromPackTicket(
-  ticket: OfflinePackTicketDto,
-  pack: OfflinePackDto,
-): CheckInGuestDto {
+function guestFromPackTicket(ticket: OfflinePackTicketDto, pack: OfflinePackDto): CheckInGuestDto {
   const previous = pack.checkIns.find((row) => row.ticketId === ticket.ticketId);
   return {
     ticketId: ticket.ticketId,

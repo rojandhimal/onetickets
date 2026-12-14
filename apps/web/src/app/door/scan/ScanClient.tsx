@@ -187,8 +187,7 @@ export function ScanClient({
     if (synced > 0) {
       const parts = [`Synced ${synced} scan${synced === 1 ? '' : 's'}.`];
       if (conflict > 0) {
-        const doorLabel =
-          conflictDoors.size === 1 ? [...conflictDoors][0]! : 'another door';
+        const doorLabel = conflictDoors.size === 1 ? [...conflictDoors][0]! : 'another door';
         parts.push(
           `${conflict} ticket${conflict === 1 ? ' was' : 's were'} also admitted at ${doorLabel} while offline; flagged for the organiser.`,
         );

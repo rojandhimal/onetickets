@@ -57,9 +57,7 @@ describe('searchGuestsInPack', () => {
 
 describe('checkInGuestOffline', () => {
   it('returns already_in when the pack already has a check-in', () => {
-    expect(
-      checkInGuestOffline(pack, '22222222-2222-4222-8222-222222222222', 'Main door'),
-    ).toEqual({
+    expect(checkInGuestOffline(pack, '22222222-2222-4222-8222-222222222222', 'Main door')).toEqual({
       result: 'already_in',
       ticketId: '22222222-2222-4222-8222-222222222222',
       holderName: 'Alex Example',
@@ -71,11 +69,7 @@ describe('checkInGuestOffline', () => {
 
   it('admits a guest who is not yet in', () => {
     const empty: OfflinePackDto = { ...pack, checkIns: [] };
-    const body = checkInGuestOffline(
-      empty,
-      '22222222-2222-4222-8222-222222222222',
-      'Main door',
-    );
+    const body = checkInGuestOffline(empty, '22222222-2222-4222-8222-222222222222', 'Main door');
     expect(body.result).toBe('admit');
     if (body.result === 'admit') {
       expect(body.doorName).toBe('Main door');

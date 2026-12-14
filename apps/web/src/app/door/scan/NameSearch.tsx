@@ -1,10 +1,6 @@
 'use client';
 
-import type {
-  CheckInGuestDto,
-  CheckInScanDto,
-  OfflinePackDto,
-} from '@onetickets/shared';
+import type { CheckInGuestDto, CheckInScanDto, OfflinePackDto } from '@onetickets/shared';
 import { useEffect, useState } from 'react';
 import {
   checkInGuestOffline,
@@ -161,9 +157,7 @@ export function NameSearch({
         spellCheck={false}
         placeholder="At least 2 characters"
       />
-      {!online ? (
-        <p className={styles.hint}>Searching the list downloaded on this phone.</p>
-      ) : null}
+      {!online ? <p className={styles.hint}>Searching the list downloaded on this phone.</p> : null}
       {error ? (
         <p className={styles.hint} role="alert">
           {error}
