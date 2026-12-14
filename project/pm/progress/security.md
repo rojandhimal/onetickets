@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** SEC-13 draft #126 — Ask organiser API behind FEATURE_ASK_ORGANISER. Abuse reporting
+  deferred to tegs (D-SEC-13-ABUSE). SEC-13-UI carded for Frontend.
+- **Next:** QA on #126; tegs abuse decision.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #119 merged (`dade71f`); main CI green. Idle until the next security-touching PR.
 - **Next:** Review next security PR (or SEC-26/27 when claimed).
 - **Blocked:** nothing.

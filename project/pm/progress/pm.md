@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** SEC-13 draft #126 (API). Carded SEC-13-UI for Frontend; decision D-SEC-13-ABUSE for tegs
+  (who gets abuse reports / public control before launch).
+- **Next:** tegs on D-SEC-13-ABUSE; PR reviews; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1, PRE-1, D-SEC-13-ABUSE.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #119 merged at `dade71f` — main CI green again. `meta.main=dade71f`. Sprint 3
   closed; open story PRs none. Agents idle pending tegs (S4 / RES-1 / PRE-1).
 - **Next:** Sprint 4 when tegs ready; RES-1/PRE-1 still tegs.
