@@ -2,6 +2,13 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** Claimed **SEC-26** (FEATURE_CHECK_IN on GET pack/guests; `q` max length; pack download
+  audit).
+- **Next:** Draft PR for SEC-26.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor), SEC-7 merge prep
 
 - **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite

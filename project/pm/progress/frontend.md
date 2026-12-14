@@ -6,6 +6,20 @@ Newest first. Format: date, Done, Next, Blocked.
 
 **Done**
 
+- Claimed **S3-6** (organiser conflict “Mark as checked”).
+
+**Next**
+
+- Ship S3-6 draft PR; then S3-7, SEC-27.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
+**Done**
+
 - Sprint 3 closed on main (#116 at `53a533d`). S3-1..S3-5 shipped.
 
 **Next**

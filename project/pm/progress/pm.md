@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Activated agents on ready follow-ups: **S3-6** (frontend), **SEC-26** (backend),
+  **SEC-13** (security). S3-7 and SEC-27 remain ready for frontend after S3-6.
+- **Next:** Reviews as PRs open; Sprint 4 when tegs ready; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #119 merged at `dade71f` — main CI green again. `meta.main=dade71f`. Sprint 3
   closed; open story PRs none. Agents idle pending tegs (S4 / RES-1 / PRE-1).
 - **Next:** Sprint 4 when tegs ready; RES-1/PRE-1 still tegs.

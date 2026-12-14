@@ -4,6 +4,12 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Claimed **SEC-13** (forwarded Ask the organiser contact form).
+- **Next:** Spec + implement SEC-13 behind a flag; review SEC-26 when it opens.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #119 merged (`dade71f`); main CI green. Idle until the next security-touching PR.
 - **Next:** Review next security PR (or SEC-26/27 when claimed).
 - **Blocked:** nothing.
