@@ -4,6 +4,14 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Re-passed #114 at `c12cc82` (`c02b2b2..HEAD`): Prettier-only on NameSearch / ScanClient /
+  offline-pack (+test); no authz, pack contents, PII, sync, or IndexedDB semantics changes. Prior
+  product pass at `c02b2b2` still stands. Graph: `reviews.security=pass@c12cc82`.
+- **Next:** Review follow-ups or next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** Re-passed #114 at `c02b2b2` (`815725fd..HEAD`): offline name search/admit from pack
   excludes revoked; sync `kind: name_search` → authenticated `POST …/by-name` + `clientCheckInId`;
   no new secrets; server tenancy unchanged. Graph: `reviews.security=pass@c02b2b2`.
