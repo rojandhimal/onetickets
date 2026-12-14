@@ -12,6 +12,6 @@ import { TICKET_SIGNER, TicketsService } from './tickets.service.js';
     TicketsService,
     { provide: TICKET_SIGNER, useFactory: () => ticketSignerFromEnv() },
   ],
-  exports: [TicketsService],
+  exports: [TicketsService, TICKET_SIGNER],
 })
 export class TicketingModule {}

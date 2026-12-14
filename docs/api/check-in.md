@@ -7,6 +7,7 @@ Module: `apps/api/src/modules/check-in`. Contracts: `packages/shared/src/api/che
 | `GET /organisations/:id/door/events`                         | `scanTickets` | none                        | 200 `DoorEventListDto`    |
 | `GET /organisations/:id/events/:eventId/check-ins`           | `scanTickets` | none                        | 200 `CheckInCountDto`     |
 | `GET /organisations/:id/events/:eventId/check-ins/guests?q=` | `scanTickets` | none                        | 200 `CheckInGuestListDto` |
+| `GET /organisations/:id/events/:eventId/check-ins/pack`      | `scanTickets` | none                        | 200 `OfflinePackDto`      |
 | `POST /organisations/:id/events/:eventId/check-ins`          | `scanTickets` | `{ token, doorName, … }`    | 200 `CheckInScanDto`      |
 | `POST /organisations/:id/events/:eventId/check-ins/by-name`  | `scanTickets` | `{ ticketId, doorName, … }` | 200 `CheckInScanDto`      |
 
@@ -31,8 +32,14 @@ The door scanner header and the organiser Check-in tab poll this every 10 second
 
 `GET …/check-ins/guests?q=` matches holder name or stub `ref` (min 2 characters). Emails are
 masked (`j•••@example.com`). `POST …/by-name` records a check-in with `source=name_search` and
-returns the same admit / already_in / invalid result as a QR scan. Offline search over a
-downloaded pack lands with S3-3; until then this hits the live API.
+returns the same admit / already_in / invalid result as a QR scan. Offline search can also use
+the downloaded pack (S3-3).
+
+## Offline pack (S3-3)
+
+`GET …/check-ins/pack` returns signing public keys, tickets (incl. signatures / revoked), guest
+names with masked emails, and existing check-ins. The web door app stores the pack in IndexedDB,
+verifies QR tokens offline, queues admits with `clientCheckInId`, and syncs when back online.
 
 ## Web UI
 

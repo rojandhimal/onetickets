@@ -17,6 +17,7 @@ import {
   type CheckInGuestListDto,
   type CheckInScanBody,
   type CheckInScanDto,
+  type OfflinePackDto,
 } from '@onetickets/shared';
 import {
   type AppRequest,
@@ -42,6 +43,16 @@ export class CheckInsController {
   ): Promise<CheckInCountDto> {
     const organisation = request.organisation as OrganisationContext;
     return this.checkIns.count(organisation.id, eventId, request.auth!.userId);
+  }
+
+  @Get('pack')
+  @OrganisationAccess('scanTickets')
+  async pack(
+    @Req() request: AppRequest,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+  ): Promise<OfflinePackDto> {
+    const organisation = request.organisation as OrganisationContext;
+    return this.checkIns.offlinePack(organisation.id, eventId, request.auth!.userId);
   }
 
   @Get('guests')

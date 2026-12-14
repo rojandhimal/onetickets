@@ -20,7 +20,7 @@ function token(overrides: { eventId?: string; ticketId?: string; keyId?: string 
 
 describe('CheckInsService.searchGuests', () => {
   it('returns an empty list for a short query without hitting the database', async () => {
-    const service = new CheckInsService({} as never, {} as never);
+    const service = new CheckInsService({} as never, {} as never, null);
     await expect(service.searchGuests(ORG_ID, EVENT_ID, USER_ID, 'a')).resolves.toEqual({
       items: [],
     });
@@ -30,7 +30,7 @@ describe('CheckInsService.searchGuests', () => {
 describe('CheckInsService.checkInByName', () => {
   it('returns feature_off when FEATURE_CHECK_IN is unset', async () => {
     vi.stubEnv('FEATURE_CHECK_IN', undefined);
-    const service = new CheckInsService({} as never, {} as never);
+    const service = new CheckInsService({} as never, {} as never, null);
     await expect(
       service.checkInByName(ORG_ID, EVENT_ID, USER_ID, {
         ticketId: TICKET_ID,
@@ -55,7 +55,7 @@ describe('CheckInsService.count', () => {
     const uow = {
       run: (_ctx: unknown, fn: (tx: unknown) => Promise<unknown>) => fn({}),
     };
-    const service = new CheckInsService(uow as never, { counts, doorStats } as never);
+    const service = new CheckInsService(uow as never, { counts, doorStats } as never, null);
     await expect(service.count(ORG_ID, EVENT_ID, USER_ID)).resolves.toEqual({
       checkedIn: 3,
       issued: 40,
@@ -78,7 +78,7 @@ describe('CheckInsService.count', () => {
 describe('CheckInsService.scan', () => {
   it('returns feature_off when FEATURE_CHECK_IN is unset', async () => {
     vi.stubEnv('FEATURE_CHECK_IN', undefined);
-    const service = new CheckInsService({} as never, {} as never);
+    const service = new CheckInsService({} as never, {} as never, null);
     const body: CheckInScanBody = { token: token(), doorName: 'Main door' };
     await expect(service.scan(ORG_ID, EVENT_ID, USER_ID, body)).resolves.toEqual({
       result: 'invalid',
@@ -88,7 +88,7 @@ describe('CheckInsService.scan', () => {
 
   it('returns not_a_ticket for a malformed token', async () => {
     vi.stubEnv('FEATURE_CHECK_IN', 'true');
-    const service = new CheckInsService({} as never, {} as never);
+    const service = new CheckInsService({} as never, {} as never, null);
     await expect(
       service.scan(ORG_ID, EVENT_ID, USER_ID, { token: 'not-a-token', doorName: 'Main door' }),
     ).resolves.toEqual({ result: 'invalid', reason: 'not_a_ticket' });
@@ -96,7 +96,7 @@ describe('CheckInsService.scan', () => {
 
   it('returns wrong_event when the token event does not match the path', async () => {
     vi.stubEnv('FEATURE_CHECK_IN', 'true');
-    const service = new CheckInsService({} as never, {} as never);
+    const service = new CheckInsService({} as never, {} as never, null);
     const otherEvent = '55555555-5555-4555-8555-555555555555';
     await expect(
       service.scan(ORG_ID, EVENT_ID, USER_ID, {

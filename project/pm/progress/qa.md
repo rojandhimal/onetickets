@@ -5,7 +5,7 @@ Newest first. Format: date, Done, Next, Blocked.
 ## 2026-12-14 (Cursor)
 
 - **Done:** Passed #110 S3-1 at c67cdbb. Re-review `79b9964..c67cdbb`: invite→door e2e locators (event id Check-in, invite lead copy), MAGIC_LINK_IP_CAP in Playwright, organiser `connection()` for door flag. Local invite e2e (mobile) passed; CI 7/7 green. Graph: `reviews.qa=pass@c67cdbb`.
-- **Next:** Sprint 2/3 acceptance; other review cards when ready.
+- **Next:** Sprint 2/3 acceptance; review #111–#112 when ready (#113 already merged into the stack base).
 - **Blocked:** nothing.
 
 ## 2026-12-13 (Cursor)
