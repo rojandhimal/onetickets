@@ -2,6 +2,87 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, S3-1 invite e2e)
+
+**Done**
+
+- Invite e2e opens Check-in via the draft event id (avoids organiser-card accessible-name
+  mismatch). Organiser home calls `connection()` so `FEATURE_DOOR_CHECK_IN` is read at request
+  time, same as `/door`.
+
+**Next**
+
+- CI green on #110; QA re-review.
+
+**Blocked**
+
+- QA pass on #110.
+
+## 2026-12-14 (Cursor, S3-1 CI e2e)
+
+**Done**
+
+- Playwright locators: empty `/door` copy vs public browse; Check-in accessible name
+  `Check-in: Invite night`. Raise `MAGIC_LINK_IP_CAP` in e2e so extra door sign-ups do not
+  429 the rest of the suite (production default stays 30).
+
+**Next**
+
+- CI green on #110; QA re-review; rebase #111–#113.
+
+**Blocked**
+
+- QA pass on #110.
+
+## 2026-12-14 (Cursor, S3-1 QA e2e fix)
+
+**Done**
+
+- QA re-review blocker: scope organiser **Check-in** link to the event card (`exact: true`,
+  listitem filter) so Playwright strict mode does not match **Door check-in** header (`79b3250`).
+
+**Next**
+
+- QA re-review #110; rebase stack #111–#113 onto new head; Security confirm still valid on
+  invite preview path.
+
+**Blocked**
+
+- QA pass on #110.
+
+## 2026-12-14 (Cursor, S3-1 review fixes)
+
+**Done**
+
+- Address QA/Design fail on #110: `/invite` dark 9a theme; `invitedByEmail` on preview
+  (migration 0015 + lookup); magic-link CTA on preview; e2e invite → sign-in → `/door`.
+
+**Next**
+
+- Re-review #110; then finish S3-5 PR stacked on this branch; S3-4 / S3-3.
+
+**Blocked**
+
+- Waiting on QA / Design / Security re-review of #110.
+
+## 2026-12-14 (Cursor, S3-1 door staff sign-in)
+
+**Done**
+
+- S3-1: `/invite` preview/accept (SEC-7 token), `/door` event+door pick, `/door/scan` online
+  check-in on the web origin (session + CSRF Origin). Door staff redirect from `/organiser`.
+- Organiser live events → Check-in invite form (`FEATURE_MEMBER_INVITES`).
+- API `GET /organisations/:id/door/events` for `scanTickets`. Shared `DoorEventDto`.
+- Flags: `FEATURE_DOOR_CHECK_IN` (web), docs, Compose wiring. Scanner stub points at web `/door`.
+
+**Next**
+
+- Draft PR for QA / Security / Design. Then S3-3 offline pack.
+
+**Blocked**
+
+- None for S3-1.
+
 ## 2026-12-13 (Cursor, NAV-1 role navigation)
 
 **Done**

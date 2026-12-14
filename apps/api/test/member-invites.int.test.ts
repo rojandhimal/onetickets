@@ -148,6 +148,7 @@ describe('member invites (SEC-7, FEATURE_MEMBER_INVITES)', () => {
       organisationName: 'Invite Org',
       role: 'door_staff',
       email,
+      invitedByEmail: expect.stringMatching(/@example\.test$/),
     });
 
     const invitee = await seedUser(email);

@@ -71,6 +71,8 @@ export interface InvitePreviewDto {
   role: z.infer<typeof roleSchema>;
   email: string;
   expiresAt: string;
+  /** Email of the member who sent the invite (S3-1 / artboard 9a). */
+  invitedByEmail: string;
 }
 
 export interface ApiErrorBody {

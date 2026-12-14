@@ -5,15 +5,15 @@ Module: `apps/api/src/modules/identity`. Contracts: `packages/shared/src/api/org
 Every error body is `ApiErrorBody`: `{ statusCode, code, message, field? }`. Switch on `code`, not
 on the message.
 
-| Method and path                               | Access                      | Body                        | Success                             |
-| --------------------------------------------- | --------------------------- | --------------------------- | ----------------------------------- |
-| `GET /me/organisations`                       | signed in                   | none                        | 200 `OrganisationDto[]`             |
-| `POST /organisations`                         | signed in                   | `{ name }` (1 to 120 chars) | 201 `OrganisationDto`               |
-| `GET /organisations/:id/members`              | member with `manageMembers` | none                        | 200 `OrganisationMemberDto[]`       |
-| `POST /organisations/:id/members`             | member with `manageMembers` | `{ email, role }`           | 201 active member or pending invite |
-| `DELETE /organisations/:id/invites/:inviteId` | member with `manageMembers` | none                        | 204                                 |
-| `POST /invites/preview`                       | public                      | `{ token }`                 | 200 `InvitePreviewDto`              |
-| `POST /invites/accept`                        | signed in                   | `{ token }`                 | 200 `MemberDto` (`status: active`)  |
+| Method and path                               | Access                      | Body                        | Success                                     |
+| --------------------------------------------- | --------------------------- | --------------------------- | ------------------------------------------- |
+| `GET /me/organisations`                       | signed in                   | none                        | 200 `OrganisationDto[]`                     |
+| `POST /organisations`                         | signed in                   | `{ name }` (1 to 120 chars) | 201 `OrganisationDto`                       |
+| `GET /organisations/:id/members`              | member with `manageMembers` | none                        | 200 `OrganisationMemberDto[]`               |
+| `POST /organisations/:id/members`             | member with `manageMembers` | `{ email, role }`           | 201 active member or pending invite         |
+| `DELETE /organisations/:id/invites/:inviteId` | member with `manageMembers` | none                        | 204                                         |
+| `POST /invites/preview`                       | public                      | `{ token }`                 | 200 `InvitePreviewDto` (+ `invitedByEmail`) |
+| `POST /invites/accept`                        | signed in                   | `{ token }`                 | 200 `MemberDto` (`status: active`)          |
 
 The caller becomes the owner of an organisation they create. The name is shown publicly as the
 organiser (event pages and link previews), so it is stored as one line of plain text, like event
@@ -68,7 +68,9 @@ the api cannot disagree.
 | `manageEvents`  | yes   | yes   |         |            |           |
 | `scanTickets`   | yes   | yes   | yes     | yes        |           |
 
-Browser entry points for each role are in [docs/web/navigation.md](../web/navigation.md).
+Browser entry points for each role are in [docs/web/navigation.md](../web/navigation.md). Door
+staff invite and pick screens (S3-1) live under `/invite` and `/door` when `FEATURE_DOOR_CHECK_IN`
+is on.
 
 Only an owner may grant `owner` or `finance`, and only with a recent MFA check. Admins can add
 `admin` and `door_staff`. Every membership change is written to the insert-only audit log.

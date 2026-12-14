@@ -62,3 +62,25 @@ export interface CheckInCountDto {
   /** ISO timestamp of the most recent check-in, or null if none yet. */
   lastAt: string | null;
 }
+
+/**
+ * Published event a scanTickets member can pick for door check-in (S3-1).
+ * Drafts and money fields are never included.
+ */
+export interface DoorEventDto {
+  id: string;
+  name: string;
+  startsAt: string;
+  endsAt: string | null;
+  timeZone: string;
+  /** "Suburb · Venue", "Online", or null when unset. */
+  venueLabel: string | null;
+}
+
+export interface DoorEventListDto {
+  items: DoorEventDto[];
+}
+
+/** Suggested door labels on the pick screen (S3-1). "Other…" is free text. */
+export const DOOR_NAME_PRESETS = ['Main door', 'Side gate', 'Box office'] as const;
+export type DoorNamePreset = (typeof DOOR_NAME_PRESETS)[number];

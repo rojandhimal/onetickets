@@ -30,9 +30,32 @@ export function VerifyLink() {
       setState('expired');
       return;
     }
-    void verifyMagicLink(token).then((result) => {
-      if (result.ok) router.replace('/organiser');
-      else setState(result.kind);
+    void verifyMagicLink(token).then(async (result) => {
+      if (!result.ok) {
+        setState(result.kind);
+        return;
+      }
+      // S3-1: finish a pending staff invite after magic-link sign-in.
+      let pendingInvite: string | null = null;
+      try {
+        pendingInvite = sessionStorage.getItem('ot_pending_invite_token');
+        if (pendingInvite) sessionStorage.removeItem('ot_pending_invite_token');
+      } catch {
+        // Private mode / blocked storage — continue without a pending invite.
+      }
+      if (pendingInvite) {
+        const { acceptInvite } = await import('@/lib/invites');
+        const accepted = await acceptInvite(pendingInvite);
+        if (accepted.ok) {
+          // /organiser redirects door_staff to /door when FEATURE_DOOR_CHECK_IN is on.
+          router.replace(accepted.member.role === 'door_staff' ? '/door' : '/organiser');
+          return;
+        }
+        router.replace(`/invite#token=${encodeURIComponent(pendingInvite)}`);
+        return;
+      }
+      // Door staff hit /organiser first; the server redirects to /door when the flag is on.
+      router.replace('/organiser');
     });
   }, [router]);
 

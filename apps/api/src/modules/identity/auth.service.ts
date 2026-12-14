@@ -41,7 +41,11 @@ export class AuthService {
     turnstileToken?: string,
   ): Promise<void> {
     const perEmail = { key: rateKey('link:email', email), max: 5, windowMs: FIFTEEN_MINUTES };
-    const perIp = { key: rateKey('link:ip', ip), max: 30, windowMs: FIFTEEN_MINUTES };
+    const perIp = {
+      key: rateKey('link:ip', ip),
+      max: this.config.magicLinkIpCap,
+      windowMs: FIFTEEN_MINUTES,
+    };
     if (this.turnstile.enabled) {
       // Per-IP first, so a flood can't make us ask Cloudflare without limit. Per-email only once
       // the check passes, so failed attempts can't use up someone else's sign-in links.
@@ -82,7 +86,11 @@ export class AuthService {
     token: string,
     ip: string,
   ): Promise<{ sessionToken: string; session: Session }> {
-    await this.limiter.hit({ key: rateKey('verify:ip', ip), max: 30, windowMs: FIFTEEN_MINUTES });
+    await this.limiter.hit({
+      key: rateKey('verify:ip', ip),
+      max: this.config.magicLinkIpCap,
+      windowMs: FIFTEEN_MINUTES,
+    });
     const result = await this.uow.run({}, async (tx) => {
       const redemption = await this.magicLinks.redeem(tx, token);
       if (!redemption.ok) return redemption;

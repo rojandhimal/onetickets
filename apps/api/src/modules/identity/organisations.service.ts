@@ -141,11 +141,16 @@ export class OrganisationsService {
 
       const name = await this.uowNestedOrgName(tx, invite.organisationId);
       if (!name) throw inviteGone('invite_invalid');
+      const invitedByEmail = invite.invitedByUserId
+        ? await this.invites.emailOf(tx, invite.invitedByUserId)
+        : null;
+      if (!invitedByEmail) throw inviteGone('invite_invalid');
       return {
         organisationName: name,
         role: invite.role,
         email: invite.email,
         expiresAt: expiresAt.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        invitedByEmail,
       };
     });
   }

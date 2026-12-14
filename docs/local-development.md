@@ -161,6 +161,9 @@ Mailpit. The full map of URLs per role is in [web/navigation.md](web/navigation.
 | `FEATURE_BOOKING`          | web         | unset (off). Set to `true` for Get tickets → checkout                    |
 | `FEATURE_TICKETS`          | web         | unset (off). Set to `true` for `/tickets/{orderId}`                      |
 | `FEATURE_ATTENDEE_TICKETS` | web and api | unset (off). Set to `true` on **both** for `/my-tickets`                 |
+| `FEATURE_DOOR_CHECK_IN`    | web         | unset (off). Set to `true` for `/invite`, `/door`, check-in invite       |
+| `FEATURE_MEMBER_INVITES`   | api and web | unset (off). Pending invites (SEC-7); turn on with door check-in         |
+| `FEATURE_CHECK_IN`         | api         | unset (off). Online QR scan API                                          |
 
 The api's full list, including the sign-in settings, is in
 [docs/backend/environment.md](backend/environment.md).

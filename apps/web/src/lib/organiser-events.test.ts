@@ -34,4 +34,12 @@ describe('organiser events', () => {
       action: { label: 'Finish setting up' },
     });
   });
+
+  it('points live events at Check-in when door check-in is on', () => {
+    const live = published('live', '2026-11-05T10:00:00+11:00', '2026-11-05T12:00:00+11:00');
+    expect(eventCard(live, { doorCheckIn: true }).action).toEqual({
+      label: 'Check-in',
+      href: '/organiser/events/live/check-in',
+    });
+  });
 });

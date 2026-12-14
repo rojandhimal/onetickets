@@ -49,8 +49,14 @@ export default defineConfig({
         SESSION_COOKIE_SECURE: 'false',
         MAIL_TRANSPORT: 'console',
         TRUST_PROXY_HOPS: '0',
+        // Door + wizard specs share one CI IP; production stays at 30 / 15 min.
+        MAGIC_LINK_IP_CAP: '200',
+        MAGIC_LINK_HOURLY_CAP: '500',
         // The api checks this flag too (attendee links, S2-4), not only the web app.
         FEATURE_ATTENDEE_TICKETS: 'true',
+        // S3 door check-in + SEC-7 invites (pair with web FEATURE_DOOR_CHECK_IN).
+        FEATURE_CHECK_IN: 'true',
+        FEATURE_MEMBER_INVITES: 'true',
         // A fixed test-only key: 32 bytes, base64.
         MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       },
@@ -67,6 +73,8 @@ export default defineConfig({
         FEATURE_BOOKING: 'true',
         FEATURE_TICKETS: 'true',
         FEATURE_ATTENDEE_TICKETS: 'true',
+        FEATURE_DOOR_CHECK_IN: 'true',
+        FEATURE_MEMBER_INVITES: 'true',
         REVALIDATE_SECRET: revalidateSecret,
       },
     },

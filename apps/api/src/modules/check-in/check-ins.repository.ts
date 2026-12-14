@@ -1,5 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import type { VenueInput } from '@onetickets/shared';
 import type pg from 'pg';
+
+export interface DoorEventRow {
+  id: string;
+  name: string;
+  starts_at: Date;
+  ends_at: Date | null;
+  time_zone: string;
+  venue: VenueInput | null;
+}
 
 export interface TicketForCheckIn {
   id: string;
@@ -33,6 +43,26 @@ export interface NewCheckIn {
 
 @Injectable()
 export class CheckInsRepository {
+  /**
+   * Published events for this org that have not ended yet (today + upcoming), soonest first.
+   * Door staff use this for the S3-1 pick screen — never drafts.
+   */
+  async listDoorEvents(tx: pg.PoolClient, organisationId: string): Promise<DoorEventRow[]> {
+    const { rows } = await tx.query<DoorEventRow>(
+      `select id, name, starts_at, ends_at, time_zone, venue
+       from catalogue.events
+       where organisation_id = $1
+         and status = 'published'
+         and name is not null
+         and starts_at is not null
+         and coalesce(ends_at, starts_at) >= now()
+       order by starts_at asc
+       limit 100`,
+      [organisationId],
+    );
+    return rows;
+  }
+
   async ticketForCheckIn(
     tx: pg.PoolClient,
     organisationId: string,

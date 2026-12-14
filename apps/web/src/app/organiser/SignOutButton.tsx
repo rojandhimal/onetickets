@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { signOut } from '@/lib/auth-client';
+import { clearDoorPick } from '@/lib/door';
 import styles from './organiser.module.css';
 
 /** "Sign out" in the organiser header (SEC-16): ends the session, clears drafts, then /signin. */
@@ -12,6 +13,7 @@ export function SignOutButton() {
   async function onClick() {
     if (busy) return;
     setState('busy');
+    clearDoorPick();
     if (await signOut()) {
       // A full load, so nothing from the signed-in page stays in memory.
       window.location.assign('/signin');

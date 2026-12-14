@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isAttendeeTicketsEnabled, turnstileSiteKey } from './flags';
+import {
+  isAttendeeTicketsEnabled,
+  isDoorCheckInEnabled,
+  isMemberInvitesEnabled,
+  turnstileSiteKey,
+} from './flags';
 
 describe('isAttendeeTicketsEnabled (S2-4)', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -10,6 +15,19 @@ describe('isAttendeeTicketsEnabled (S2-4)', () => {
     expect(isAttendeeTicketsEnabled()).toBe(false);
     vi.stubEnv('FEATURE_ATTENDEE_TICKETS', 'true');
     expect(isAttendeeTicketsEnabled()).toBe(true);
+  });
+});
+
+describe('door check-in flags (S3-1)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('keeps door UI and member invites off until exactly true', () => {
+    expect(isDoorCheckInEnabled()).toBe(false);
+    expect(isMemberInvitesEnabled()).toBe(false);
+    vi.stubEnv('FEATURE_DOOR_CHECK_IN', 'true');
+    vi.stubEnv('FEATURE_MEMBER_INVITES', 'true');
+    expect(isDoorCheckInEnabled()).toBe(true);
+    expect(isMemberInvitesEnabled()).toBe(true);
   });
 });
 
