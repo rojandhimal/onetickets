@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S4-1 re-review
+
+- **Done:** QA pass #130 @3270890 (prior copy blockers fixed). Security follow-up (re-fetch Account) pushed after this pass — re-check that diff only.
+- **Next:** Confirm Security pass on webhook re-fetch; merge queue for tegs.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — S3 follow-ups
 
 - **Done:** QA pass #124 SEC-26 @9038247, #125 S3-6 @b34f96c, #128 S3-7 @ae87a9d (CI green; local/unit exercised by review agents). #126 already had QA pass.
