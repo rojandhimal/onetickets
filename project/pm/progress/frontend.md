@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, #114 format)
+
+**Done**
+
+- Prettier on NameSearch, ScanClient, offline-pack (+test). Local format:check,
+  lint, typecheck, offline-pack unit tests green. Pushed `cda4336` for QA re-review.
+  Left `reviews.qa=changes_needed@7259c98`.
+
+**Next**
+
+- QA re-pass #114; then tegs merge.
+
+**Blocked**
+
+- QA re-review on #114.
+
 ## 2026-12-14 (Cursor, #114 Design fix)
 
 **Done**
