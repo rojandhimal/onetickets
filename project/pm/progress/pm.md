@@ -6,8 +6,8 @@ Newest first. Format: date, Done, Next, Blocked.
 
 - **Done:** QA accepted Sprint 3 on `main` at `feca210` (checklist + acceptance note). S3 →
   `done`. Non-blocking follow-ups noted: conflict "Mark as checked", signing-key start gate,
-  staging camera/VoiceOver demo.
-- **Next:** Sprint 4 planning / next ready items; RES-1/PRE-1 still tegs.
+  staging camera/VoiceOver demo. #116 CI green + Security docs-only pass — ready for tegs.
+- **Next:** tegs merge #116; then Sprint 4 / next ready; RES-1/PRE-1 still tegs.
 - **Blocked:** RES-1 and PRE-1 still need tegs.
 
 ## 2026-12-14 (Cursor)

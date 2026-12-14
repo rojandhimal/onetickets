@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Security pass on #116 at `b1ba8f7` (Sprint 3 acceptance docs/graph only; CI green).
+  Ready for tegs. Idle until the next security-touching PR.
+- **Next:** Review next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #114 merged to main at `cc4f6d8` (S3-3 + S3-4). Graph: PR merged, S3-3/S3-4 done,
   `meta.main=cc4f6d8`. Idle until the next security-touching PR.
 - **Next:** Review next security PR.
