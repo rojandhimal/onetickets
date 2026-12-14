@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S4-1 Design pass
+
+- **Done:** Design pass #130 @3270890 (Connect payouts card + Review row copy vs handoff-s4).
+- **Next:** S4 paid ticket UI (S4-2/S4-3) when backend lands.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — re-review #114
 
 - **Done:** Re-reviewed #114 at 552af50 (`2cf2556..HEAD`). Verdict: pass. Prior must-fix done: Find guest by name searches the offline pack, check-in queues `name_search` and shows the same result UX; sync banner names the other door; signing-key hint clarified. Graph: `reviews.design=pass@552af50e3e135445809493f56c9655d71f55ab0b`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683739208
