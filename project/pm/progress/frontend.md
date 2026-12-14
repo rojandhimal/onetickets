@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, #110 merged)
+
+**Done**
+
+- QA pass closed #110 at c67cdbb; tegs merged #110 to main. #111 retargeted to main.
+  #113 landed into the #112 base, so remaining merges are #111 then #112.
+
+**Next**
+
+- Reviews on #111 / #112; tegs merges.
+
+**Blocked**
+
+- Reviews + tegs on #111 then #112.
+
 ## 2026-12-14 (Cursor, S3-1 invite e2e)
 
 **Done**
@@ -33,6 +48,37 @@ Newest first. Format: date, Done, Next, Blocked.
 **Blocked**
 
 - QA pass on #110.
+
+## 2026-12-14 (Cursor, S3-3 offline pack)
+
+**Done**
+
+- S3-3: `GET …/check-ins/pack` (keys, tickets, check-ins); IndexedDB store + queue; ready-screen
+  download checklist; scanner Online/Offline badge, offline verify, sync banner on reconnect.
+
+**Next**
+
+- Draft PR stacked on #112. Sprint S3 frontend stories all opened.
+
+**Blocked**
+
+- Organiser double-admit conflict cards fill after sync conflicts; still empty server-side until a
+  conflicts table lands (online INV-6 remains one row per ticket).
+
+## 2026-12-14 (Cursor, S3-4 name search)
+
+**Done**
+
+- S3-4: `GET …/check-ins/guests?q=` (masked email) and `POST …/by-name` (`source=name_search`).
+- Door scanner: Find guest by name panel with Check in / amber In; same result UX as QR.
+
+**Next**
+
+- Draft PR stacked on #111. Then S3-3 offline pack.
+
+**Blocked**
+
+- Offline name search waits on S3-3 download pack.
 
 ## 2026-12-14 (Cursor, S3-5 live check-in count)
 
