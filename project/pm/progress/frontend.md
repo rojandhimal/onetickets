@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor, #110 merged)
+
+**Done**
+
+- [QA](pass) closed #110 at c67cdbb; tegs merged #110 to main. #111 retargeted to main.
+  #113 landed into the #112 base, so remaining merges are #111 then #112.
+
+**Next**
+
+- Reviews on #111 / #112; tegs merges.
+
+**Blocked**
+
+- Reviews + tegs on #111 then #112.
+
 ## 2026-12-14 (Cursor, S3-1 invite e2e)
 
 **Done**
