@@ -5,11 +5,11 @@ Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 an
 
 ## Where we are
 
-**Phase:** Sprint 2 closed ([#95](https://github.com/rojandhimal/onetickets/pull/95), [QA acceptance](/project/qa/sprint-2-acceptance.md)); Sprint 3 started early 13 Dec. Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away.
-**Health:** 🟢 Sprint 2 accepted on `main`. 🟡 Sprint 3 (check-in) in progress: S3-2 online scan ([#104](https://github.com/rojandhimal/onetickets/pull/104)) has Security/Design/QA pass; DEV-9 ([#103](https://github.com/rojandhimal/onetickets/pull/103)) has Security/QA pass. SEC-7 [#107](https://github.com/rojandhimal/onetickets/pull/107) in review (unblocks S3-1).
-**Next milestone:** Sprint 3 Check-in (tegs merge #104/#103; SEC-7; then S3-1/S3-3/S3-4/S3-5).
+**Phase:** Sprint 3 closed ([#116](https://github.com/rojandhimal/onetickets/pull/116), [QA acceptance](/project/qa/sprint-3-acceptance.md)). Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away — Sprint 4 awaits tegs kickoff (Stripe R4/R5).
+**Health:** 🟢 Sprint 3 accepted on `main` (`a0721d9`). Open story PRs: none. Agents idle on ready work.
+**Next milestone:** Sprint 4 Paid tickets (tegs: Stripe/accountant asks; order API choice). Buffer/RES-1 still tegs.
 
-**Merge queue for tegs:** [#104](https://github.com/rojandhimal/onetickets/pull/104) and [#103](https://github.com/rojandhimal/onetickets/pull/103) are review-complete. [#80](https://github.com/rojandhimal/onetickets/pull/80) (DEV-8) remains DevOps' draft; [#107](https://github.com/rojandhimal/onetickets/pull/107) (SEC-7) awaits Security re-review.
+**Merge queue for tegs:** none (story PRs cleared). State follow-ups may open for graph sync only.
 
 **Review follow-up:**
 
@@ -45,7 +45,7 @@ Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 an
 | 2 Free tickets             | 30 Nov to 11 Dec (closed 13 Dec)                 | Holds, free checkout, signed QR tickets, My tickets     | 🟢 Done ([#95](https://github.com/rojandhimal/onetickets/pull/95), [acceptance](/project/qa/sprint-2-acceptance.md)) |
 | Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | 🟡 Parallel with S3 (RES-1 still tegs)                                                                               |
 | Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪ Optional — development continues                                                                                  |
-| 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟡 In progress (S3-2 review [#104](https://github.com/rojandhimal/onetickets/pull/104))                              |
+| 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟢 Done ([#116](https://github.com/rojandhimal/onetickets/pull/116), [acceptance](/project/qa/sprint-3-acceptance.md)) |
 | 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                                                                   |
 | 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                                                                   |
 | 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                                                                   |

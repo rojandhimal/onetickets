@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #117 merged (`a0721d9`). Carded Sprint 3 non-blocking follow-ups: S3-6, S3-7,
+  SEC-26, SEC-27. `meta.main=a0721d9`. Agents idle pending tegs (RES-1/PRE-1/S4).
+- **Next:** Sprint 4 kickoff when tegs ready; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #116 merged at `53a533d` — Sprint 3 acceptance on main. S3 closed.
   `meta.main=53a533d`. Open story PRs: none.
 - **Next:** Sprint 4 / next ready; RES-1/PRE-1 still tegs.

@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Carded SEC-26 (pack/guests flag + q cap + pack audit) and SEC-27 (event-end
+  IndexedDB wipe) from #114 non-blocking notes. Sprint 3 closed; idle.
+- **Next:** Review next security PR (or SEC-26/27 when claimed).
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #116 merged at `53a533d` (Sprint 3 acceptance). Sprint 3 closed. Graph:
   `meta.main=53a533d`. Idle until the next security-touching PR.
 - **Next:** Review next security PR.
