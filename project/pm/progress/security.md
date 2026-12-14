@@ -4,6 +4,15 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Rebased #126 SEC-13 onto `origin/main` (cleared dirty mergeable_state). Kept
+  `FEATURE_ASK_ORGANISER`, rate limits, and no organiser-email disclosure. Prettier/eslint/
+  typecheck + unit tests for touched paths green. Graph notes #132 may need retarget/rebase
+  after this lands. Ready for tegs.
+- **Next:** Tegs merge #126; FrontendDev rebase #132; tegs on D-SEC-13-ABUSE; next review.
+- **Blocked:** abuse-reporting scope needs tegs (non-blocking for #126).
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #126 SEC-13 ready for tegs: CI green on head `5c4c772` (product SHA still
   `f52a918`; later commits are graph/progress only). Undrafted. Graph: `#126` `ci=green`,
   QA+Security `pass@f52a918`. Non-blocking: `D-SEC-13-ABUSE` for tegs; FrontendDev form
