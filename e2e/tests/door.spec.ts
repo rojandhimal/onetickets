@@ -106,3 +106,71 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
   await expect(doorPage.getByRole('heading', { level: 1 })).toHaveText(/Door check-in/i);
   await expectAccessible(doorPage);
 });
+
+test('organiser conflict card Mark as checked dismisses the row', async ({ page }) => {
+  await signUpOrganiser(page, 'Conflict Card Club');
+
+  await page.getByRole('link', { name: /Workshop/ }).click();
+  await page.waitForURL(/\/organiser\/events\/new\/basics\?draft=/);
+  const eventId = new URL(page.url()).searchParams.get('draft');
+  expect(eventId).toBeTruthy();
+  await page.getByLabel('Event name').fill('Conflict night');
+  await page.getByLabel('Date').fill(eventDate);
+  await page.getByLabel('Starts').fill('19:00');
+  await page.getByLabel('Ends').fill('22:00');
+  await pickMarrickville(page);
+  await page.getByRole('link', { name: 'Next: tickets' }).click();
+  await page.getByRole('link', { name: 'Next: details' }).click();
+  await page.getByRole('link', { name: 'Next: review' }).click();
+  await page.getByRole('button', { name: 'Publish event' }).click();
+  await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
+
+  const ticketId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.route(`**/organisations/*/events/${eventId}/check-ins`, async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        checkedIn: 1,
+        issued: 10,
+        lastAt: '2026-12-14T09:00:00.000Z',
+        doors: [
+          {
+            doorName: 'Main door',
+            admitted: 1,
+            lastAt: '2026-12-14T09:00:00.000Z',
+            staffEmails: ['door@example.test'],
+            presence: 'idle',
+            pendingSync: 0,
+          },
+        ],
+        conflicts: [
+          {
+            ticketId,
+            ticketRef: 'AB12',
+            holderName: 'Ada Example',
+            doors: [
+              { doorName: 'Main door', scannedAt: '2026-12-14T08:50:00.000Z' },
+              { doorName: 'Side gate', scannedAt: '2026-12-14T08:55:00.000Z' },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto(`/organiser/events/${eventId}/check-in`);
+  await expect(page.getByRole('heading', { name: 'Check-in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /1 ticket let in twice/i })).toBeVisible();
+  await expect(page.getByText('Ada Example')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Mark as checked' }).click();
+  await expect(page.getByRole('heading', { name: /let in twice/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mark as checked' })).toHaveCount(0);
+  await expectAccessible(page);
+});

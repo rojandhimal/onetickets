@@ -4,14 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
-- **Done:** Scoped Security review of #128 S3-7 env/key delta at `6a50188`: pass. Fixed
-  test-only `TICKET_SIGNING_KEY` (32×0x08) in Playwright + compose; `.env.example` commented with
-  AWS warning; docs mark local/CI only; `LocalEd25519Signer` still refuses non-dev/test. Graph:
-  `reviews.security=pass@6a50188`.
-- **Next:** QA re-review of #128; next security-touching PR.
+- **Done:** Passed #124 SEC-26 at `c2d925045d9b3691c5cf91c0d2d403ff54ddb6e5`
+  (pack/guests FEATURE_CHECK_IN 404, q max 100, pack audit without PII). Graph:
+  `reviews.security=pass@c2d9250…`. SEC-13 still held in backlog.
+- **Next:** Hold SEC-13; review next security PR.
 - **Blocked:** nothing.
 
-## 2026-12-14 (Cursor)
+## 2026-12-14 (Cursor) — earlier
 
 - **Done:** #119 merged (`dade71f`); main CI green. Idle until the next security-touching PR.
 - **Next:** Review next security PR (or SEC-26/27 when claimed).

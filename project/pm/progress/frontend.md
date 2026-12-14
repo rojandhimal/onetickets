@@ -2,52 +2,70 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
-## 2026-12-14 (Cursor) — S3-7 #128 ready for tegs
+## 2026-12-14 (Cursor) — S3-6 rebased onto main
 
 **Done**
 
-- [#128](https://github.com/rojandhimal/onetickets/pull/128) undrafted: Design pass@e76d1aa,
-  QA+Security pass@6a50188, CI green at `c925cbe` (prettier fix on `docs/backend/environment.md`
-  after graph commits). Marked ready for tegs.
+- Rebased [#125](https://github.com/rojandhimal/onetickets/pull/125) onto latest `main` (kept SEC-26
+  pack/guests docs + contracts; layered S3-6 acknowledge contract and Mark as checked UI).
+- Prior QA + Design pass still applies to the feature; graph refreshed for tegs.
 
 **Next**
 
-- Next ready item.
+- tegs merge #125; rebase S3-7; then SEC-27.
 
 **Blocked**
 
 - nothing.
 
-## 2026-12-14 (Cursor) — S3-7 QA unblock (e2e signing key)
+## 2026-12-14 (Cursor) — S3-6 ready for tegs
 
 **Done**
 
-- Wired a fixed test-only `TICKET_SIGNING_KEY` (32-byte base64) into Playwright API
-  `webServer` env plus `NODE_ENV=development` so the local Ed25519 signer loads (ADR 0011).
-  Same placeholder on docker compose api; documented in `apps/api/.env.example` and
-  `docs/backend/environment.md`.
-- Local `door.spec` mobile+desktop: 8/8 green (Signing key checklist + Start scanning).
-  Web unit 275 and api signer tests green. UX gate unchanged (Design pass@e76d1aa).
+- [#125](https://github.com/rojandhimal/onetickets/pull/125) undrafted; QA + Design pass at
+  `87fc262`; CI green on head after check-in header meta contrast fix (mist on ink, not
+  `screen.text` / ink-soft).
+- Graph: S3-6 `status=review`, `#125` reviews.qa/design set; frontend now ready for tegs.
 
 **Next**
 
-- QA re-review on [#128](https://github.com/rojandhimal/onetickets/pull/128).
+- tegs merge #125; then S3-7 if free.
 
 **Blocked**
 
 - nothing.
 
-## 2026-12-14 (Cursor) — S3-7 signing-key gate
+## 2026-12-14 (Cursor) — S3-6 QA fix (per-ticket busy)
 
 **Done**
 
-- Door ready screen: **Start scanning** only when the offline pack includes a signing key
-  (all four checklist items). Missing key keeps progress incomplete and shows Retry download
-  with a locked-CTA status. Docs + e2e assert the key checklist before the link.
+- Fixed QA/Design blocker on [#125](https://github.com/rojandhimal/onetickets/pull/125): busy state is
+  per ticket id (`Set` + ref), so sibling **Mark as checked** rows stay usable while one shows
+  Saving…. Unit covers concurrent dismiss while first ack is in flight.
 
 **Next**
 
-- QA + Design review on draft [#128](https://github.com/rojandhimal/onetickets/pull/128).
+- QA + Design re-review on #125; then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 Mark as checked
+
+**Done**
+
+- Organiser conflict card **Mark as checked** (handoff 9c / S3-6): marigold row control,
+  Saving… busy state, polite live status, focus handoff, empty section after last dismiss.
+- Shared contract `acknowledgeCheckInConflictParams` +
+  `POST …/check-ins/conflicts/:ticketId/acknowledge` documented for Backend; web falls back to
+  per-user `sessionStorage` dismiss when the route is 404/501 (no conflicts table yet).
+- Unit tests (`LiveCount`, `check-in-conflicts`) + door e2e with routed conflict payload; docs in
+  `docs/api/check-in.md` and `docs/web/navigation.md`.
+
+**Next**
+
+- QA + Design review on draft [#125](https://github.com/rojandhimal/onetickets/pull/125); then S3-7 if free.
 
 **Blocked**
 

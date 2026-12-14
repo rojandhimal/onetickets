@@ -2,6 +2,14 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Sprint 4 kickoff
+
+- **Done:** Rolling kickoff of Sprint 4 after S3 acceptance (tegs: start next sprint when
+  possible). Carded S4-1..S4-4; set S4 `in_progress`; SEC-1/SEC-2/ARCH-1 → ready. Parallel
+  S3 follow-ups stay in flight (#124–#128). Fee GST uses architecture A$50→A$53.35 until R5.
+- **Next:** Backend claims S4-1; tegs Stripe Connect account + R4/R5; route S3 follow-up reviews.
+- **Blocked:** RES-1, PRE-1, R4, R5, Stripe Connect platform still tegs.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** #119 merged at `dade71f` — main CI green again. `meta.main=dade71f`. Sprint 3

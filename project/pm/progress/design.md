@@ -2,11 +2,11 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
-## 2026-12-14 (Cursor) — review #128
+## 2026-12-14 (Cursor) — S3-6 Mark as checked AC
 
-- **Done:** Reviewed #128 at e76d1aa against handoff-s3 offline ready (Start scanning when all four checklist items are done, including signing key). Verdict: approved. `packReady` requires `pack.key`; missing key keeps progress at 3/4, Signing key unchecked, locked status, Retry download. Graph: `reviews.design=pass@e76d1aaa469e07f2afd8bb1f6eb4197352a30bfa`. Comment: https://github.com/rojandhimal/onetickets/pull/128#issuecomment-7685279939
-- **Next:** QA on #128; next UI PR when routed.
-- **Blocked:** nothing.
+- **Done:** Added S3-6 interaction states to [handoff-s3.md](../../design/handoff-s3.md) (default, pressed, dismissed, empty conflicts) so Frontend/QA have AC for the organiser conflict dismiss control. Branch `design/s3-6-mark-checked-spec`.
+- **Next:** Design-review the Frontend S3-6 PR when it opens; stand by for S3-7.
+- **Blocked on tegs (Sprint 4):** handoff-s4.md is drafted, but open **design** questions for PM/tegs: R4 Stripe hold length; R5 fee GST; ADR 0010 merchant-of-record wording for ARCH-1. Until those land, treat handoff-s4 as ready draft for build that does not invent fee/GST/hold policy.
 
 ## 2026-12-14 (Cursor) — re-review #114
 
