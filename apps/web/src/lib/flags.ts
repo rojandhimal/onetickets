@@ -48,6 +48,14 @@ export function isMemberInvitesEnabled(): boolean {
   return process.env.FEATURE_MEMBER_INVITES === 'true';
 }
 
+/**
+ * SEC-13 "Ask the organiser" form on the public event page. Must match the api's
+ * FEATURE_ASK_ORGANISER (exactly `true`).
+ */
+export function isAskOrganiserEnabled(): boolean {
+  return process.env.FEATURE_ASK_ORGANISER === 'true';
+}
+
 /** Pages that carry the Turnstile widget (SEC-10). Only these get Cloudflare in their CSP. */
 export const TURNSTILE_PATHS: readonly string[] = ['/signin', '/signup'];
 

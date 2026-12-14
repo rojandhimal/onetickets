@@ -81,6 +81,23 @@ describe('event page', () => {
       screen.getByText('Booked? Reply to your confirmation email to ask the organiser.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Accessibility' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Ask the organiser' })).toBeNull();
+  });
+
+  it('shows Ask the organiser when the flag is on and the event has a contact email', async () => {
+    vi.stubEnv('FEATURE_ASK_ORGANISER', 'true');
+    event = publicEvent({ accessibility: { features: [], notes: '' }, hasContactEmail: true });
+    await renderPage();
+    expect(screen.getByRole('heading', { name: 'Ask the organiser' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ask the organiser' })).toHaveAttribute('href', '#ask');
+    expect(screen.queryByText(/Bookings@|contact@/i)).toBeNull();
+  });
+
+  it('hides Ask the organiser when the event has no contact email', async () => {
+    vi.stubEnv('FEATURE_ASK_ORGANISER', 'true');
+    event = publicEvent({ hasContactEmail: false });
+    await renderPage();
+    expect(screen.queryByRole('heading', { name: 'Ask the organiser' })).toBeNull();
   });
 
   it('keeps an online link private and shows no map', async () => {

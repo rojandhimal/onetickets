@@ -97,8 +97,8 @@ No session needed. Only published events are visible; drafts are `404 event_not_
   (and events with no contact email) all get `202 { "status": "accepted" }` after rate limits.
   Limits: 5 / 15 min per sender email, 10 / 15 min per IP (keyed on the trusted client address),
   100 / rolling hour globally (`ask:global`). Off → opaque `404 not_found`. Messages are not
-  stored. Privacy: [privacy-notes.md](../security/privacy-notes.md). Frontend UI is a follow-up;
-  shared contract is `askOrganiserBody` / `AskOrganiserResultDto`.
+  stored. Privacy: [privacy-notes.md](../security/privacy-notes.md). Web UI: `/e/{slug}` Ask the organiser form behind the same flag (`FEATURE_ASK_ORGANISER` on
+  web). Shared contract is `askOrganiserBody` / `AskOrganiserResultDto`.
 - **Browse** lists events that haven't started yet, soonest first, 20 a page by default (up to
   50), with `nextCursor` for the next page. `city` defaults to `sydney`; online events show in
   every city. `when` follows design's handoff (S1-5): wall-clock times in the city's time zone,
