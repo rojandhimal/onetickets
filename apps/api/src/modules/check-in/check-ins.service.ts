@@ -1,15 +1,19 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   decodeTicketToken,
+  type CheckInByNameBody,
   type CheckInCountDto,
+  type CheckInGuestListDto,
   type CheckInScanBody,
   type CheckInScanDto,
   type DoorEventDto,
   type DoorEventListDto,
+  type OfflinePackDto,
   type VenueInput,
 } from '@onetickets/shared';
 import { UnitOfWork } from '../../database/database.module.js';
+import { TICKET_SIGNER, type TicketSigner } from '../ticketing/index.js';
 import { CheckInsRepository } from './check-ins.repository.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -19,6 +23,7 @@ export class CheckInsService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly checkIns: CheckInsRepository,
+    @Inject(TICKET_SIGNER) private readonly signer: TicketSigner | null,
   ) {}
 
   /** Published upcoming events for the door pick screen (S3-1). */
@@ -62,6 +67,142 @@ export class CheckInsService {
         // Double-admits appear after offline sync (S3-3); online path keeps one row per ticket.
         conflicts: [],
       };
+    });
+  }
+
+  /** Offline download pack for the door phone (S3-3 / ADR 0011). */
+  async offlinePack(
+    organisationId: string,
+    eventId: string,
+    userId: string,
+  ): Promise<OfflinePackDto> {
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const keys: OfflinePackDto['keys'] = [];
+      if (this.signer) {
+        const publicKey = await this.signer.publicKey();
+        keys.push({
+          keyId: this.signer.keyId,
+          publicKey: Buffer.from(publicKey).toString('base64url'),
+        });
+      }
+      const tickets = await this.checkIns.packTickets(tx, organisationId, eventId);
+      const checkIns = await this.checkIns.packCheckIns(tx, organisationId, eventId);
+      return {
+        organisationId,
+        eventId,
+        downloadedAt: new Date().toISOString(),
+        keys,
+        tickets: tickets.map((row) => ({
+          ticketId: row.ticket_id,
+          ref: row.ref,
+          holderName: row.holder_name,
+          maskedEmail: maskEmail(row.buyer_email),
+          ticketTypeName: row.ticket_type_name,
+          keyId: row.key_id,
+          signature: row.signature ? Buffer.from(row.signature).toString('base64url') : null,
+          revoked: Boolean(row.revoked_at),
+        })),
+        checkIns: checkIns.map((row) => ({
+          ticketId: row.ticket_id,
+          doorName: row.door_name,
+          scannedAt: row.scanned_at.toISOString(),
+        })),
+      };
+    });
+  }
+
+  /** Name / stub-ref search for the door fallback (S3-4). Emails are masked. */
+  async searchGuests(
+    organisationId: string,
+    eventId: string,
+    userId: string,
+    query: string,
+  ): Promise<CheckInGuestListDto> {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return { items: [] };
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const rows = await this.checkIns.searchGuests(tx, organisationId, eventId, trimmed);
+      return {
+        items: rows.map((row) => ({
+          ticketId: row.ticket_id,
+          holderName: row.holder_name,
+          ticketTypeName: row.ticket_type_name,
+          maskedEmail: maskEmail(row.buyer_email),
+          checkedInAt: row.checked_in_at ? row.checked_in_at.toISOString() : null,
+          checkedInDoorName: row.checked_in_door,
+        })),
+      };
+    });
+  }
+
+  /**
+   * Check-in from name search (S3-4). Skips QR crypto; still enforces event, revoke and INV-6.
+   */
+  async checkInByName(
+    organisationId: string,
+    eventId: string,
+    userId: string,
+    body: CheckInByNameBody,
+  ): Promise<CheckInScanDto> {
+    if (process.env.FEATURE_CHECK_IN !== 'true') {
+      return { result: 'invalid', reason: 'feature_off' };
+    }
+    return this.uow.run({ organisationId, userId }, async (tx) => {
+      const ticket = await this.checkIns.ticketForCheckIn(
+        tx,
+        organisationId,
+        eventId,
+        body.ticketId,
+      );
+      if (!ticket) return { result: 'invalid', reason: 'not_a_ticket' };
+      if (ticket.revoked_at) return { result: 'invalid', reason: 'revoked' };
+
+      const existing = await this.checkIns.findByTicket(tx, ticket.id);
+      if (existing) {
+        return {
+          result: 'already_in',
+          ticketId: ticket.id,
+          holderName: existing.holder_name,
+          ticketTypeName: existing.ticket_type_name,
+          previousDoorName: existing.door_name,
+          previousScannedAt: existing.scanned_at.toISOString(),
+        };
+      }
+
+      try {
+        const created = await this.checkIns.insert(tx, {
+          organisationId,
+          eventId,
+          ticketId: ticket.id,
+          doorName: body.doorName,
+          scannedBy: userId,
+          source: 'name_search',
+          clientCheckInId: body.clientCheckInId,
+        });
+        return {
+          result: 'admit',
+          ticketId: ticket.id,
+          holderName: created.holder_name,
+          ticketTypeName: created.ticket_type_name,
+          doorName: created.door_name,
+          scannedAt: created.scanned_at.toISOString(),
+        };
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          const previous = await this.checkIns.findByTicket(tx, ticket.id);
+          if (previous) {
+            return {
+              result: 'already_in',
+              ticketId: ticket.id,
+              holderName: previous.holder_name,
+              ticketTypeName: previous.ticket_type_name,
+              previousDoorName: previous.door_name,
+              previousScannedAt: previous.scanned_at.toISOString(),
+            };
+          }
+        }
+        throw error;
+      }
     });
   }
 
@@ -176,4 +317,11 @@ function venueLabel(venue: VenueInput | null): string | null {
   if (!venue) return null;
   if (venue.kind === 'online') return 'Online';
   return `${venue.suburb} · ${venue.name}`;
+}
+
+/** Door screen masking: j•••@example.com (handoff S3-4). */
+function maskEmail(email: string): string {
+  const at = email.indexOf('@');
+  if (at <= 0) return '•••';
+  return `${email[0]}•••${email.slice(at)}`;
 }
