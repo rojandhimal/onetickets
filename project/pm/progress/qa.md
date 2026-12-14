@@ -2,7 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Sprint 3 acceptance
+
+- **Done:** **Accepted** Sprint 3 on `main` at `feca210`. Wrote
+  `project/qa/sprint-3-checklist.md` and `project/qa/sprint-3-acceptance.md`. Evidence:
+  format/lint/typecheck/unit green; check-in integration 5/5; door e2e 4/4 mobile + 4/4
+  desktop; offline-pack 3/3; check-ins service 6/6; CI success on #115. Graph: S3
+  status=done, meta.main=feca210, phase Sprint 3 accepted.
+- **Next:** Next ready review or sprint checklist; staging door demo still optional.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
+
+- **Done:** S3-1..S3-5 all done on main (`feca210`). Starting Sprint 3 acceptance (checklist +
+  acceptance note still to write; none existed yet).
+- **Next:** Sprint 3 acceptance pass on main.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
 
 - **Done:** #114 merged to main at `cc4f6d8` (S3-3 + S3-4). Graph items done.
 - **Next:** Sprint 3 acceptance pass on main when the remaining S3 stories are in.
