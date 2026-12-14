@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — #114 S3-3/S3-4
+
+- **Done:** Failed #114 at 7259c98. AC review of S3-3 offline pack + S3-4 name search (incl. offline pack search fix at 552af50): ready checklist, IndexedDB pack/queue, offline verify, sync banner, Find guest online+offline, masked email, by-name admit. Local: api check-in 92, web offline-pack + suite 275, shared 43. Blocker: Prettier fails on NameSearch/ScanClient/offline-pack(+test); CI Lint/type/unit red. Graph: `reviews.qa=changes_needed@7259c98`.
+- **Next:** Re-review #114 after `pnpm format` + green CI.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** Passed #110 S3-1 at c67cdbb. Re-review `79b9964..c67cdbb`: invite→door e2e locators (event id Check-in, invite lead copy), MAGIC_LINK_IP_CAP in Playwright, organiser `connection()` for door flag. Local invite e2e (mobile) passed; CI 7/7 green. Graph: `reviews.qa=pass@c67cdbb`.
