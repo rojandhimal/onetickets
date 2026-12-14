@@ -1,0 +1,201 @@
+'use client';
+
+import type { CheckInGuestDto, CheckInScanDto, OfflinePackDto } from '@onetickets/shared';
+import { useEffect, useState } from 'react';
+import {
+  checkInGuestOffline,
+  enqueueScan,
+  saveOfflinePack,
+  searchGuestsInPack,
+} from '@/lib/offline-pack';
+import styles from '../door.module.css';
+import scanStyles from './scan.module.css';
+
+export function NameSearch({
+  organisationId,
+  eventId,
+  doorName,
+  online,
+  pack,
+  onPackChange,
+  onPendingSync,
+  onResult,
+  onClose,
+}: {
+  organisationId: string;
+  eventId: string;
+  doorName: string;
+  online: boolean;
+  pack: OfflinePackDto | null;
+  onPackChange: (pack: OfflinePackDto) => void;
+  onPendingSync: () => void;
+  onResult: (result: CheckInScanDto) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [items, setItems] = useState<CheckInGuestDto[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setItems([]);
+      return;
+    }
+
+    if (!online) {
+      if (!pack) {
+        setItems([]);
+        setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+        return;
+      }
+      setItems(searchGuestsInPack(pack, q));
+      setError(null);
+      return;
+    }
+
+    const handle = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const response = await fetch(
+            `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/guests?q=${encodeURIComponent(q)}`,
+            { cache: 'no-store' },
+          );
+          if (!response.ok) {
+            setError('Search failed. Try again.');
+            return;
+          }
+          const body = (await response.json()) as { items: CheckInGuestDto[] };
+          setItems(body.items);
+          setError(null);
+        } catch {
+          if (pack) {
+            setItems(searchGuestsInPack(pack, q));
+            setError(null);
+            return;
+          }
+          setError('Could not reach the API.');
+        }
+      })();
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [query, organisationId, eventId, online, pack]);
+
+  async function checkIn(guest: CheckInGuestDto) {
+    setBusy(true);
+    setError(null);
+    try {
+      if (!online) {
+        const localPack = pack;
+        if (!localPack) {
+          setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+          return;
+        }
+        const body = checkInGuestOffline(localPack, guest.ticketId, doorName);
+        if (body.result === 'admit') {
+          const clientCheckInId = crypto.randomUUID();
+          const nextPack: OfflinePackDto = {
+            ...localPack,
+            checkIns: [
+              ...localPack.checkIns,
+              { ticketId: body.ticketId, doorName, scannedAt: body.scannedAt },
+            ],
+          };
+          await saveOfflinePack(nextPack);
+          onPackChange(nextPack);
+          await enqueueScan({
+            id: clientCheckInId,
+            kind: 'name_search',
+            organisationId,
+            eventId,
+            ticketId: guest.ticketId,
+            doorName,
+            clientCheckInId,
+            queuedAt: new Date().toISOString(),
+          });
+          onPendingSync();
+        }
+        onResult(body);
+        return;
+      }
+
+      const response = await fetch(
+        `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/by-name`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ticketId: guest.ticketId, doorName }),
+        },
+      );
+      if (!response.ok) {
+        setError(`Check-in failed (${response.status}).`);
+        return;
+      }
+      onResult((await response.json()) as CheckInScanDto);
+    } catch {
+      setError('Could not reach the API.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={scanStyles.panel}>
+      <div className={scanStyles.searchHeader}>
+        <h2 className={scanStyles.searchTitle}>Find guest by name</h2>
+        <button type="button" className={styles.signOut} onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <label htmlFor="guest-search">Name or stub code</label>
+      <input
+        id="guest-search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+        placeholder="At least 2 characters"
+      />
+      {!online ? <p className={styles.hint}>Searching the list downloaded on this phone.</p> : null}
+      {error ? (
+        <p className={styles.hint} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <ul className={scanStyles.guestList}>
+        {items.map((guest) => (
+          <li key={guest.ticketId} className={scanStyles.guestRow}>
+            <div>
+              <strong>{guest.holderName}</strong>
+              <p className={styles.hint}>
+                {guest.ticketTypeName} · {guest.maskedEmail}
+              </p>
+            </div>
+            {guest.checkedInAt ? (
+              <span className={scanStyles.inBadge}>
+                In ·{' '}
+                {new Date(guest.checkedInAt).toLocaleTimeString([], {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={busy}
+                onClick={() => void checkIn(guest)}
+              >
+                Check in
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {query.trim().length >= 2 && items.length === 0 && !error ? (
+        <p className={styles.hint}>No matching guests.</p>
+      ) : null}
+    </div>
+  );
+}

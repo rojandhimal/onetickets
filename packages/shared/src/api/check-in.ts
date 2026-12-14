@@ -13,6 +13,29 @@ export const checkInScanBody = z.object({
 });
 export type CheckInScanBody = z.infer<typeof checkInScanBody>;
 
+/** Check in from the name-search fallback (S3-4). Same result shape as a QR scan. */
+export const checkInByNameBody = z.object({
+  ticketId: z.string().uuid(),
+  doorName: z.string().trim().min(1).max(64),
+  clientCheckInId: z.string().uuid().optional(),
+});
+export type CheckInByNameBody = z.infer<typeof checkInByNameBody>;
+
+/** One guest row from name search (S3-4). Email is masked for the door screen. */
+export interface CheckInGuestDto {
+  ticketId: string;
+  holderName: string;
+  ticketTypeName: string;
+  /** e.g. j•••@example.com */
+  maskedEmail: string;
+  checkedInAt: string | null;
+  checkedInDoorName: string | null;
+}
+
+export interface CheckInGuestListDto {
+  items: CheckInGuestDto[];
+}
+
 export const CHECK_IN_RESULTS = ['admit', 'already_in', 'invalid'] as const;
 export type CheckInResultKind = (typeof CHECK_IN_RESULTS)[number];
 
@@ -116,3 +139,38 @@ export interface DoorEventListDto {
 /** Suggested door labels on the pick screen (S3-1). "Other…" is free text. */
 export const DOOR_NAME_PRESETS = ['Main door', 'Side gate', 'Box office'] as const;
 export type DoorNamePreset = (typeof DOOR_NAME_PRESETS)[number];
+
+/** Public key the door app verifies offline tickets with (S3-3 / ADR 0011). */
+export interface OfflinePackKeyDto {
+  keyId: string;
+  /** Raw 32-byte Ed25519 public key, base64url. */
+  publicKey: string;
+}
+
+export interface OfflinePackTicketDto {
+  ticketId: string;
+  ref: string;
+  holderName: string;
+  maskedEmail: string;
+  ticketTypeName: string;
+  keyId: string | null;
+  /** Ed25519 signature over the ticket payload, base64url; null if unsigned. */
+  signature: string | null;
+  revoked: boolean;
+}
+
+export interface OfflinePackCheckInDto {
+  ticketId: string;
+  doorName: string;
+  scannedAt: string;
+}
+
+/** Download before doors (S3-3). Kept on-device until sign-out. */
+export interface OfflinePackDto {
+  organisationId: string;
+  eventId: string;
+  downloadedAt: string;
+  keys: OfflinePackKeyDto[];
+  tickets: OfflinePackTicketDto[];
+  checkIns: OfflinePackCheckInDto[];
+}

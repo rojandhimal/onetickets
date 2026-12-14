@@ -2,6 +2,39 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** Re-passed #114 at `c12cc82` (`c02b2b2..HEAD`): Prettier-only on NameSearch / ScanClient /
+  offline-pack (+test); no authz, pack contents, PII, sync, or IndexedDB semantics changes. Prior
+  product pass at `c02b2b2` still stands. Graph: `reviews.security=pass@c12cc82`.
+- **Next:** Review follow-ups or next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
+- **Done:** Re-passed #114 at `c02b2b2` (`815725fd..HEAD`): offline name search/admit from pack
+  excludes revoked; sync `kind: name_search` → authenticated `POST …/by-name` + `clientCheckInId`;
+  no new secrets; server tenancy unchanged. Graph: `reviews.security=pass@c02b2b2`.
+- **Next:** Review follow-ups or next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
+- **Done:** Passed #114 S3-3 + S3-4 at `815725fd` (pack public keys only, masked emails, scanTickets
+  authz, offline verify, FEATURE_CHECK_IN on POSTs, IndexedDB wipe on sign-out). Non-blocking: GET
+  pack/guests flag parity, pack audit log, guests `q` max length, event-end wipe. Graph:
+  `reviews.security=pass@815725fd`.
+- **Next:** Review follow-ups or next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
+- **Done:** Security review #110 S3-1 at `e25a51b`: pass (auth, invites, tenancy, PII, flags). Head
+  later added invite dark theme + `invitedByEmail` preview (Design 9a); inviter email on public preview
+  is intentional. Graph: `reviews.security=pass@e25a51b`.
+- **Next:** Review #113 S3-3 offline pack when routed.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor)
 
 - **Done:** Passed #104 S3-2 online check-in at c2f9f70 (RLS FORCE, scanTickets authz, timingSafeEqual, FEATURE_CHECK_IN on POST, INV-6 unique). Non-blocking: GET count flag parity, cross-tenant check_ins RLS case, S3-3 clientCheckInId 23505 handling.
