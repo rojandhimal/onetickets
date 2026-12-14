@@ -22,6 +22,7 @@ import {
   withTicketLock,
 } from '@/lib/ticket-edit';
 import { isSkippedTime, isoToWallClock, wallClockToIso } from '@/lib/zoned-time';
+import { ConnectPayoutsCard } from './ConnectPayoutsCard';
 import styles from './wizard.module.css';
 
 export type TicketSaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'refused';
@@ -608,6 +609,11 @@ export function TicketsStep({
           Tickets
         </h1>
       </div>
+
+      <ConnectPayoutsCard
+        organisationId={event.organisationId}
+        returnPath={`/organiser/events/new/tickets?draft=${encodeURIComponent(event.id)}`}
+      />
 
       {bannerError && (
         <div role="alert" className={`${screen.notice} ${screen.noticeError}`}>

@@ -166,3 +166,11 @@ export type {
   OfflinePackKeyDto,
   OfflinePackTicketDto,
 } from './api/check-in.js';
+
+export { CONNECT_STATES, connectAccountLinkBody } from './api/connect.js';
+export type {
+  ConnectAccountLinkBody,
+  ConnectAccountLinkDto,
+  ConnectState,
+  ConnectStatusDto,
+} from './api/connect.js';

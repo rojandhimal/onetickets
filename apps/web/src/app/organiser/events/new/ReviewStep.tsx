@@ -1,9 +1,10 @@
 'use client';
 
-import type { EventDraftDto } from '@onetickets/shared';
-import { type MouseEvent, type RefObject, useRef, useState } from 'react';
+import type { ConnectStatusDto, EventDraftDto } from '@onetickets/shared';
+import { type MouseEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import screen from '@/components/screen.module.css';
+import { fetchConnectStatus } from '@/lib/connect-client';
 import { publishEvent } from '@/lib/events-client';
 import {
   type Requirement,
@@ -40,11 +41,24 @@ export function ReviewStep({
   // Bumped on every press, so the same alert is a new element and screen readers announce it again.
   const [attempt, setAttempt] = useState(0);
   const [publishing, setPublishing] = useState(false);
+  const [connect, setConnect] = useState<ConnectStatusDto | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const rows = publishChecklist(event);
+  useEffect(() => {
+    void fetchConnectStatus(event.organisationId).then(setConnect);
+  }, [event.organisationId]);
+
+  const connectHint = connect
+    ? {
+        featureEnabled: connect.featureEnabled,
+        chargesEnabled: connect.chargesEnabled,
+        bankLast4: connect.bankLast4,
+        bankName: connect.bankName,
+      }
+    : undefined;
+  const rows = publishChecklist(event, connectHint);
   const extras = niceToHave(event);
-  const missingNow = missingRequirements(event);
+  const missingNow = missingRequirements(event, connectHint);
   // Our own check follows the organiser's edits, so the notice goes once they fix things. The
   // api's answer wins when it disagrees (say a ticket type was removed in another tab).
   const showBlocked = !blocked

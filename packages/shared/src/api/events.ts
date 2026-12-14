@@ -257,6 +257,8 @@ export const PUBLISH_REQUIREMENTS = [
   'venue',
   'ticket_type',
   'contact_email',
+  /** Paid ticket types need a charge-ready Stripe Connect account (S4-1). */
+  'payouts',
 ] as const;
 export type PublishRequirement = (typeof PUBLISH_REQUIREMENTS)[number];
 

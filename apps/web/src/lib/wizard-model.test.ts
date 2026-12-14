@@ -60,6 +60,30 @@ describe('wizard model', () => {
     expect(missingMessage(['contact_email'])).toBe('Add a contact email to publish.');
   });
 
+  it('requires payouts only when paid tickets and Connect is not charge-ready (S4-1)', () => {
+    const paid = readyEvent({
+      ticketTypes: [
+        {
+          ...readyEvent().ticketTypes[0]!,
+          priceCents: 5000,
+        },
+      ],
+    });
+    expect(missingRequirements(paid)).toEqual([]);
+    expect(missingRequirements(paid, { featureEnabled: true, chargesEnabled: false })).toEqual([
+      'payouts',
+    ]);
+    expect(missingMessage(['payouts'])).toBe('Finish setting up payouts to publish paid tickets.');
+    const payoutsRow = publishChecklist(paid, {
+      featureEnabled: true,
+      chargesEnabled: false,
+    }).find((r) => r.requirement === 'payouts');
+    expect(payoutsRow).toMatchObject({
+      value: 'Stripe still needs your ID',
+      done: false,
+    });
+  });
+
   it('moves between steps', () => {
     expect(previousStep('basics')).toBeNull();
     expect(previousStep('tickets')).toBe('basics');

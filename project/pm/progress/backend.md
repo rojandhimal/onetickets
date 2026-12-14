@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S4-1 Stripe Connect
+
+- **Done:** Started S4-1: Express Connect behind `FEATURE_PAID_TICKETS` (migration 0016, payments module, Account Link + status + `account.updated` webhook, publish `payouts` gate, Tickets/Review UI card). Flag off by default; fake gateway for tests.
+- **Next:** Open draft PR; CI; reviews. Live Stripe platform keys still tegs.
+- **Blocked:** tegs Stripe Connect platform account for real onboarding (test keys work locally).
+
 ## 2026-12-14 (Cursor), SEC-7 merge prep
 
 - **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite

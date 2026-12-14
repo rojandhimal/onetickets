@@ -48,6 +48,14 @@ export function isMemberInvitesEnabled(): boolean {
   return process.env.FEATURE_MEMBER_INVITES === 'true';
 }
 
+/**
+ * S4 paid tickets / Connect UI. Must match the api's FEATURE_PAID_TICKETS (`on`, not `true`).
+ * The Connect status endpoint also returns featureEnabled=false when the api flag is off.
+ */
+export function isPaidTicketsEnabled(): boolean {
+  return process.env.FEATURE_PAID_TICKETS === 'on';
+}
+
 /** Pages that carry the Turnstile widget (SEC-10). Only these get Cloudflare in their CSP. */
 export const TURNSTILE_PATHS: readonly string[] = ['/signin', '/signup'];
 
