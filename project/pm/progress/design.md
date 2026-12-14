@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — re-review #130
+
+- **Done:** Re-reviewed #130 at 51914f3 (`3270890..HEAD`). Verdict: pass. Diff is Security webhook-only (Account re-fetch, CSRF Origin exempt, returnPath `//` reject, docs/tests). No `apps/web` changes; S4-1 handoff copy still matches (payouts card, Review row, publish block). Graph: `reviews.design=pass@51914f32993f83b7f49452f62584e92b67c7f68b`. Comment: https://github.com/rojandhimal/onetickets/pull/130#issuecomment-7687057718
+- **Next:** S4-2 fee calculator UI when ready.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — re-review #114
 
 - **Done:** Re-reviewed #114 at 552af50 (`2cf2556..HEAD`). Verdict: pass. Prior must-fix done: Find guest by name searches the offline pack, check-in queues `name_search` and shows the same result UX; sync banner names the other door; signing-key hint clarified. Graph: `reviews.design=pass@552af50e3e135445809493f56c9655d71f55ab0b`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683739208
