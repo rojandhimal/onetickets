@@ -4,6 +4,14 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Re-passed #114 at `c02b2b2` (`815725fd..HEAD`): offline name search/admit from pack
+  excludes revoked; sync `kind: name_search` → authenticated `POST …/by-name` + `clientCheckInId`;
+  no new secrets; server tenancy unchanged. Graph: `reviews.security=pass@c02b2b2`.
+- **Next:** Review follow-ups or next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** Passed #114 S3-3 + S3-4 at `815725fd` (pack public keys only, masked emails, scanTickets
   authz, offline verify, FEATURE_CHECK_IN on POSTs, IndexedDB wipe on sign-out). Non-blocking: GET
   pack/guests flag parity, pack audit log, guests `q` max length, event-end wipe. Graph:
