@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — re-review #114
+
+- **Done:** Re-reviewed #114 at 552af50 (`2cf2556..HEAD`). Verdict: pass. Prior must-fix done: Find guest by name searches the offline pack, check-in queues `name_search` and shows the same result UX; sync banner names the other door; signing-key hint clarified. Graph: `reviews.design=pass@552af50e3e135445809493f56c9655d71f55ab0b`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683739208
+- **Next:** S3 UI PRs when they open.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — review #114
 
 - **Done:** Reviewed #114 at 2cf2556 against handoff-s3 S3-3/S3-4. Verdict: changes needed. Must-fix: Find guest by name must search the downloaded offline pack (and check in offline), not only the network API. Notes: Start scanning without signing key; sync conflict copy could name the other door. Graph: `reviews.design=changes_needed@2cf2556a820e9d78ff5c9571817e73b413e01e61`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683706443
