@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #119 merged at `dade71f` — main CI green again. `meta.main=dade71f`. Sprint 3
+  closed; open story PRs none. Agents idle pending tegs (S4 / RES-1 / PRE-1).
+- **Next:** Sprint 4 when tegs ready; RES-1/PRE-1 still tegs.
+- **Blocked:** RES-1 and PRE-1 still need tegs.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #118 merged with board Prettier break on main. Opened #119 to format `board.md`
   and restore green CI. Follow-ups S3-6/S3-7/SEC-26/SEC-27 are on main.
 - **Next:** tegs merge #119; Sprint 4 when tegs ready; RES-1/PRE-1 still tegs.

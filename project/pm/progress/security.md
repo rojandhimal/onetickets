@@ -4,6 +4,12 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #119 merged (`dade71f`); main CI green. Idle until the next security-touching PR.
+- **Next:** Review next security PR (or SEC-26/27 when claimed).
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** Carded SEC-26 (pack/guests flag + q cap + pack audit) and SEC-27 (event-end
   IndexedDB wipe) from #114 non-blocking notes. Sprint 3 closed; idle.
 - **Next:** Review next security PR (or SEC-26/27 when claimed).
