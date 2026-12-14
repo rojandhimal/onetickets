@@ -165,6 +165,103 @@ export class CheckInsRepository {
     }));
   }
 
+  async packTickets(
+    tx: pg.PoolClient,
+    organisationId: string,
+    eventId: string,
+  ): Promise<
+    {
+      ticket_id: string;
+      ref: string;
+      holder_name: string;
+      buyer_email: string;
+      ticket_type_name: string;
+      key_id: string | null;
+      signature: Buffer | null;
+      revoked_at: Date | null;
+    }[]
+  > {
+    const { rows } = await tx.query<{
+      ticket_id: string;
+      ref: string;
+      holder_name: string;
+      buyer_email: string;
+      ticket_type_name: string;
+      key_id: string | null;
+      signature: Buffer | null;
+      revoked_at: Date | null;
+    }>(
+      `select t.id as ticket_id, t.ref, o.buyer_name as holder_name, o.buyer_email::text as buyer_email,
+              tt.name as ticket_type_name, t.key_id, t.signature, t.revoked_at
+       from ticketing.tickets t
+       join catalogue.ticket_types tt on tt.id = t.ticket_type_id
+       join checkout.orders o on o.id = t.order_id
+       where t.organisation_id = $1 and t.event_id = $2
+       order by o.buyer_name asc, t.ref asc
+       limit 20000`,
+      [organisationId, eventId],
+    );
+    return rows;
+  }
+
+  async packCheckIns(
+    tx: pg.PoolClient,
+    organisationId: string,
+    eventId: string,
+  ): Promise<{ ticket_id: string; door_name: string; scanned_at: Date }[]> {
+    const { rows } = await tx.query<{ ticket_id: string; door_name: string; scanned_at: Date }>(
+      `select ticket_id, door_name, scanned_at
+       from ticketing.check_ins
+       where organisation_id = $1 and event_id = $2
+       order by scanned_at asc
+       limit 20000`,
+      [organisationId, eventId],
+    );
+    return rows;
+  }
+
+  async searchGuests(
+    tx: pg.PoolClient,
+    organisationId: string,
+    eventId: string,
+    query: string,
+  ): Promise<
+    {
+      ticket_id: string;
+      holder_name: string;
+      ticket_type_name: string;
+      buyer_email: string;
+      checked_in_at: Date | null;
+      checked_in_door: string | null;
+    }[]
+  > {
+    const pattern = `%${query.replace(/[%_\\]/g, '\\$&')}%`;
+    const { rows } = await tx.query<{
+      ticket_id: string;
+      holder_name: string;
+      ticket_type_name: string;
+      buyer_email: string;
+      checked_in_at: Date | null;
+      checked_in_door: string | null;
+    }>(
+      `select t.id as ticket_id, o.buyer_name as holder_name, tt.name as ticket_type_name,
+              o.buyer_email::text as buyer_email, c.scanned_at as checked_in_at,
+              c.door_name as checked_in_door
+       from ticketing.tickets t
+       join catalogue.ticket_types tt on tt.id = t.ticket_type_id
+       join checkout.orders o on o.id = t.order_id
+       left join ticketing.check_ins c on c.ticket_id = t.id
+       where t.organisation_id = $1
+         and t.event_id = $2
+         and t.revoked_at is null
+         and (o.buyer_name ilike $3 escape '\\' or t.ref ilike $3 escape '\\')
+       order by o.buyer_name asc, tt.name asc
+       limit 25`,
+      [organisationId, eventId, pattern],
+    );
+    return rows;
+  }
+
   async insert(tx: pg.PoolClient, row: NewCheckIn): Promise<CheckInRow> {
     const { rows } = await tx.query<CheckInRow>(
       `with inserted as (

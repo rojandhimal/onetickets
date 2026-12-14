@@ -2,6 +2,14 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** Security review #110 S3-1 at `e25a51b`: pass (auth, invites, tenancy, PII, flags). Head
+  later added invite dark theme + `invitedByEmail` preview (Design 9a); inviter email on public preview
+  is intentional. Graph: `reviews.security=pass@e25a51b`.
+- **Next:** Review #113 S3-3 offline pack when routed.
+- **Blocked:** nothing.
+
 ## 2026-12-13 (Cursor)
 
 - **Done:** Passed #104 S3-2 online check-in at c2f9f70 (RLS FORCE, scanTickets authz, timingSafeEqual, FEATURE_CHECK_IN on POST, INV-6 unique). Non-blocking: GET count flag parity, cross-tenant check_ins RLS case, S3-3 clientCheckInId 23505 handling.

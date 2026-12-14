@@ -5,10 +5,19 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { signOut } from '@/lib/auth-client';
 import { clearDoorPick, fetchDoorEvents, saveDoorPick, scanHref } from '@/lib/door';
+import { clearOfflinePacks, fetchOfflinePack } from '@/lib/offline-pack';
 import { eventEyebrow } from '@/lib/zoned-time';
 import styles from './door.module.css';
 
 type Step = 'pick' | 'ready';
+
+type PackProgress = {
+  guests: boolean;
+  key: boolean;
+  revoked: boolean;
+  checkIns: boolean;
+  error: string | null;
+};
 
 export function DoorClient({
   organisationId,
@@ -24,6 +33,8 @@ export function DoorClient({
   const [otherDoor, setOtherDoor] = useState('');
   const [step, setStep] = useState<Step>('pick');
   const [signingOut, setSigningOut] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [pack, setPack] = useState<PackProgress | null>(null);
 
   useEffect(() => {
     void fetchDoorEvents(organisationId).then((items) => setEvents(items ?? []));
@@ -45,17 +56,49 @@ export function DoorClient({
     };
     saveDoorPick(pick);
     setStep('ready');
+    setPack(null);
+    setDownloading(true);
+    void fetchOfflinePack(organisationId, selected.id)
+      .then((downloaded) => {
+        if (!downloaded) {
+          setPack({
+            guests: false,
+            key: false,
+            revoked: false,
+            checkIns: false,
+            error: 'Download failed. Check Wi‑Fi and try again.',
+          });
+          return;
+        }
+        setPack({
+          guests: true,
+          key: downloaded.keys.length > 0,
+          revoked: true,
+          checkIns: true,
+          error:
+            downloaded.keys.length === 0
+              ? 'No signing key on this API yet — online scan still works.'
+              : null,
+        });
+      })
+      .finally(() => setDownloading(false));
   }
 
   async function onSignOut() {
     setSigningOut(true);
     clearDoorPick();
+    await clearOfflinePacks();
     const ok = await signOut();
     if (ok) router.replace('/signin');
     else setSigningOut(false);
   }
 
+  const packReady = Boolean(pack && pack.guests && pack.revoked && pack.checkIns && !downloading);
+
   if (step === 'ready' && selected) {
+    const progress = pack
+      ? [pack.guests, pack.key, pack.revoked, pack.checkIns].filter(Boolean).length
+      : 0;
     return (
       <div className={styles.page}>
         <header className={styles.header}>
@@ -81,21 +124,79 @@ export function DoorClient({
             </span>
             <span className={styles.hint}>Door: {doorName}</span>
           </div>
-          <p className={styles.hint}>
-            Do this on Wi-Fi before doors. Offline download lands in S3-3.
-          </p>
-          <a
-            className={styles.primary}
-            href={scanHref({ organisationId, eventId: selected.id, doorName })}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textDecoration: 'none',
-            }}
+          <p className={styles.hint}>Do this on Wi‑Fi before doors.</p>
+          <div
+            className={styles.progress}
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={4}
+            aria-valuenow={progress}
+            aria-label="Offline pack download"
           >
-            Start scanning
-          </a>
+            <span style={{ width: `${(progress / 4) * 100}%` }} />
+          </div>
+          <ul className={styles.checklist}>
+            <li data-done={pack?.guests ? 'true' : 'false'}>Tickets and guest names</li>
+            <li data-done={pack?.key ? 'true' : 'false'}>Signing key</li>
+            <li data-done={pack?.revoked ? 'true' : 'false'}>Refunded and cancelled tickets</li>
+            <li data-done={pack?.checkIns ? 'true' : 'false'}>Check-ins from other doors</li>
+          </ul>
+          {pack?.error ? (
+            <p className={styles.hint} role="status">
+              {pack.error}
+            </p>
+          ) : null}
+          {downloading ? <p className={styles.hint}>Downloading…</p> : null}
+          {packReady ? (
+            <a
+              className={styles.primary}
+              href={scanHref({ organisationId, eventId: selected.id, doorName })}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textDecoration: 'none',
+              }}
+            >
+              Start scanning
+            </a>
+          ) : (
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={downloading}
+              onClick={() => {
+                if (!selected) return;
+                setDownloading(true);
+                void fetchOfflinePack(organisationId, selected.id)
+                  .then((downloaded) => {
+                    if (!downloaded) {
+                      setPack({
+                        guests: false,
+                        key: false,
+                        revoked: false,
+                        checkIns: false,
+                        error: 'Download failed. Check Wi‑Fi and try again.',
+                      });
+                      return;
+                    }
+                    setPack({
+                      guests: true,
+                      key: downloaded.keys.length > 0,
+                      revoked: true,
+                      checkIns: true,
+                      error:
+                        downloaded.keys.length === 0
+                          ? 'No signing key on this API yet — online scan still works.'
+                          : null,
+                    });
+                  })
+                  .finally(() => setDownloading(false));
+              }}
+            >
+              {downloading ? 'Downloading…' : 'Retry download'}
+            </button>
+          )}
           <button type="button" className={styles.signOut} onClick={() => setStep('pick')}>
             Change event or door
           </button>

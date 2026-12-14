@@ -2,11 +2,14 @@
 
 Module: `apps/api/src/modules/check-in`. Contracts: `packages/shared/src/api/check-in.ts`.
 
-| Method and path                                     | Access        | Body                     | Success                |
-| --------------------------------------------------- | ------------- | ------------------------ | ---------------------- |
-| `GET /organisations/:id/door/events`                | `scanTickets` | none                     | 200 `DoorEventListDto` |
-| `GET /organisations/:id/events/:eventId/check-ins`  | `scanTickets` | none                     | 200 `CheckInCountDto`  |
-| `POST /organisations/:id/events/:eventId/check-ins` | `scanTickets` | `{ token, doorName, … }` | 200 `CheckInScanDto`   |
+| Method and path                                              | Access        | Body                        | Success                   |
+| ------------------------------------------------------------ | ------------- | --------------------------- | ------------------------- |
+| `GET /organisations/:id/door/events`                         | `scanTickets` | none                        | 200 `DoorEventListDto`    |
+| `GET /organisations/:id/events/:eventId/check-ins`           | `scanTickets` | none                        | 200 `CheckInCountDto`     |
+| `GET /organisations/:id/events/:eventId/check-ins/guests?q=` | `scanTickets` | none                        | 200 `CheckInGuestListDto` |
+| `GET /organisations/:id/events/:eventId/check-ins/pack`      | `scanTickets` | none                        | 200 `OfflinePackDto`      |
+| `POST /organisations/:id/events/:eventId/check-ins`          | `scanTickets` | `{ token, doorName, … }`    | 200 `CheckInScanDto`      |
+| `POST /organisations/:id/events/:eventId/check-ins/by-name`  | `scanTickets` | `{ ticketId, doorName, … }` | 200 `CheckInScanDto`      |
 
 `POST` check-in is behind `FEATURE_CHECK_IN=true`. Off returns `invalid` / `feature_off`.
 
@@ -24,6 +27,19 @@ appear. Used by `/door` pick. Venue is a label only (`Suburb · Name` or `Online
 - `conflicts[]` — double-admits after offline sync (empty while only online check-in is live)
 
 The door scanner header and the organiser Check-in tab poll this every 10 seconds.
+
+## Name search (S3-4)
+
+`GET …/check-ins/guests?q=` matches holder name or stub `ref` (min 2 characters). Emails are
+masked (`j•••@example.com`). `POST …/by-name` records a check-in with `source=name_search` and
+returns the same admit / already_in / invalid result as a QR scan. Offline search can also use
+the downloaded pack (S3-3).
+
+## Offline pack (S3-3)
+
+`GET …/check-ins/pack` returns signing public keys, tickets (incl. signatures / revoked), guest
+names with masked emails, and existing check-ins. The web door app stores the pack in IndexedDB,
+verifies QR tokens offline, queues admits with `clientCheckInId`, and syncs when back online.
 
 ## Web UI
 

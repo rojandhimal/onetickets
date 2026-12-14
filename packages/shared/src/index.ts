@@ -141,14 +141,18 @@ export {
   CHECK_IN_INVALID_REASONS,
   CHECK_IN_RESULTS,
   DOOR_NAME_PRESETS,
+  checkInByNameBody,
   checkInScanBody,
 } from './api/check-in.js';
 export type {
   CheckInAdmitDto,
   CheckInAlreadyInDto,
+  CheckInByNameBody,
   CheckInConflictDto,
   CheckInCountDto,
   CheckInDoorStatDto,
+  CheckInGuestDto,
+  CheckInGuestListDto,
   CheckInInvalidDto,
   CheckInInvalidReason,
   CheckInResultKind,
@@ -157,4 +161,8 @@ export type {
   DoorEventDto,
   DoorEventListDto,
   DoorNamePreset,
+  OfflinePackCheckInDto,
+  OfflinePackDto,
+  OfflinePackKeyDto,
+  OfflinePackTicketDto,
 } from './api/check-in.js';

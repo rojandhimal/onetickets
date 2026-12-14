@@ -1,8 +1,17 @@
 'use client';
 
-import type { CheckInCountDto, CheckInScanDto } from '@onetickets/shared';
+import type { CheckInCountDto, CheckInScanDto, OfflinePackDto } from '@onetickets/shared';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  enqueueScan,
+  listQueuedScans,
+  loadOfflinePack,
+  removeQueuedScan,
+  saveOfflinePack,
+} from '@/lib/offline-pack';
+import { verifyOfflineScan } from '@/lib/offline-verify';
 import styles from '../door.module.css';
+import { NameSearch } from './NameSearch';
 import scanStyles from './scan.module.css';
 
 function resultTitle(result: CheckInScanDto): string {
@@ -88,6 +97,11 @@ export function ScanClient({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckInScanDto | null>(null);
   const [count, setCount] = useState<CheckInCountDto | null>(null);
+  const [nameSearch, setNameSearch] = useState(false);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [pack, setPack] = useState<OfflinePackDto | null>(null);
+  const [pendingSync, setPendingSync] = useState(0);
+  const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const nextGuestRef = useRef<HTMLButtonElement>(null);
 
   const refreshCount = useCallback(async () => {
@@ -103,11 +117,97 @@ export function ScanClient({
     }
   }, [organisationId, eventId]);
 
+  function applyResult(body: CheckInScanDto) {
+    setResult(body);
+    setNameSearch(false);
+    playTone(body.result);
+    vibrateFor(body.result);
+    void refreshCount();
+    if (body.result === 'admit') {
+      window.setTimeout(() => {
+        setResult(null);
+        setToken('');
+      }, 1500);
+    }
+  }
+
+  const flushQueue = useCallback(async () => {
+    const queued = await listQueuedScans(eventId);
+    setPendingSync(queued.length);
+    if (queued.length === 0 || !navigator.onLine) return;
+    let synced = 0;
+    let conflict = 0;
+    for (const item of queued) {
+      try {
+        const response = await fetch(
+          `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              token: item.token,
+              doorName: item.doorName,
+              clientCheckInId: item.clientCheckInId,
+            }),
+          },
+        );
+        if (!response.ok) continue;
+        const body = (await response.json()) as CheckInScanDto;
+        await removeQueuedScan(item.id);
+        synced += 1;
+        if (
+          body.result === 'already_in' &&
+          body.previousDoorName &&
+          body.previousDoorName !== item.doorName
+        ) {
+          conflict += 1;
+        }
+      } catch {
+        break;
+      }
+    }
+    const remaining = await listQueuedScans(eventId);
+    setPendingSync(remaining.length);
+    if (synced > 0) {
+      const parts = [`Synced ${synced} scan${synced === 1 ? '' : 's'}.`];
+      if (conflict > 0) {
+        parts.push(
+          `${conflict} ticket${conflict === 1 ? ' was' : 's were'} also admitted at another door while offline; flagged for the organiser.`,
+        );
+      }
+      setSyncBanner(parts.join(' '));
+      void refreshCount();
+    }
+  }, [organisationId, eventId, refreshCount]);
+
+  useEffect(() => {
+    void loadOfflinePack(eventId).then(setPack);
+    void listQueuedScans(eventId).then((rows) => setPendingSync(rows.length));
+  }, [eventId]);
+
+  useEffect(() => {
+    const on = () => {
+      setOnline(true);
+      void flushQueue();
+    };
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, [flushQueue]);
+
   useEffect(() => {
     void refreshCount();
     const id = window.setInterval(() => void refreshCount(), 10_000);
     return () => window.clearInterval(id);
   }, [refreshCount]);
+
+  useEffect(() => {
+    if (online) void flushQueue();
+  }, [online, flushQueue]);
 
   useEffect(() => {
     if (result && result.result !== 'admit') nextGuestRef.current?.focus();
@@ -117,30 +217,54 @@ export function ScanClient({
     event.preventDefault();
     setError(null);
     setBusy(true);
+    const trimmed = token.trim();
     try {
+      if (!navigator.onLine) {
+        const localPack = pack ?? (await loadOfflinePack(eventId));
+        if (!localPack) {
+          setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+          return;
+        }
+        const body = await verifyOfflineScan(localPack, trimmed, doorName);
+        if (body.result === 'admit') {
+          const clientCheckInId = crypto.randomUUID();
+          const nextPack: OfflinePackDto = {
+            ...localPack,
+            checkIns: [
+              ...localPack.checkIns,
+              { ticketId: body.ticketId, doorName, scannedAt: body.scannedAt },
+            ],
+          };
+          await saveOfflinePack(nextPack);
+          setPack(nextPack);
+          await enqueueScan({
+            id: clientCheckInId,
+            organisationId,
+            eventId,
+            token: trimmed,
+            doorName,
+            clientCheckInId,
+            queuedAt: new Date().toISOString(),
+          });
+          setPendingSync((n) => n + 1);
+        }
+        applyResult(body);
+        return;
+      }
+
       const response = await fetch(
         `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ token: token.trim(), doorName }),
+          body: JSON.stringify({ token: trimmed, doorName }),
         },
       );
       if (!response.ok) {
         setError(`Scan failed (${response.status}). Check you are still signed in.`);
         return;
       }
-      const body = (await response.json()) as CheckInScanDto;
-      setResult(body);
-      playTone(body.result);
-      vibrateFor(body.result);
-      void refreshCount();
-      if (body.result === 'admit') {
-        window.setTimeout(() => {
-          setResult(null);
-          setToken('');
-        }, 1500);
-      }
+      applyResult((await response.json()) as CheckInScanDto);
     } catch {
       setError('Could not reach the API. Check you are online, then try again.');
     } finally {
@@ -205,36 +329,62 @@ export function ScanClient({
             {countLabel}
           </p>
         </div>
-        <span className={scanStyles.badge}>
+        <span
+          className={scanStyles.badge}
+          data-offline={online ? 'false' : 'true'}
+          title={pendingSync > 0 ? `${pendingSync} to sync` : undefined}
+        >
           <span className={scanStyles.dot} aria-hidden="true" />
-          Online
+          {online ? 'Online' : 'Offline'}
+          {pendingSync > 0 ? ` · ${pendingSync} to sync` : ''}
         </span>
       </header>
       <main className={styles.main}>
+        {syncBanner ? (
+          <p className={scanStyles.syncBanner} role="status">
+            {syncBanner}
+            <button type="button" className={styles.signOut} onClick={() => setSyncBanner(null)}>
+              Dismiss
+            </button>
+          </p>
+        ) : null}
         <p className={styles.hint}>
           {eventName} · {doorName}. Point at the ticket&apos;s QR code. Until the camera lands,
-          paste a ticket token to test online check-in.
+          paste a ticket token to test check-in.
         </p>
-        <form className={scanStyles.panel} onSubmit={(e) => void onScan(e)}>
-          <label htmlFor="token">Ticket token</label>
-          <textarea
-            id="token"
-            name="token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            required
-            spellCheck={false}
-            placeholder="Paste the QR token from a ticket"
+        {nameSearch ? (
+          <NameSearch
+            organisationId={organisationId}
+            eventId={eventId}
+            doorName={doorName}
+            onResult={applyResult}
+            onClose={() => setNameSearch(false)}
           />
-          {error ? (
-            <p className={styles.hint} role="alert">
-              {error}
-            </p>
-          ) : null}
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {busy ? 'Checking…' : 'Check in'}
-          </button>
-        </form>
+        ) : (
+          <form className={scanStyles.panel} onSubmit={(e) => void onScan(e)}>
+            <label htmlFor="token">Ticket token</label>
+            <textarea
+              id="token"
+              name="token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              required
+              spellCheck={false}
+              placeholder="Paste the QR token from a ticket"
+            />
+            {error ? (
+              <p className={styles.hint} role="alert">
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" className={styles.primary} disabled={busy}>
+              {busy ? 'Checking…' : 'Check in'}
+            </button>
+            <button type="button" className={styles.signOut} onClick={() => setNameSearch(true)}>
+              Find guest by name
+            </button>
+          </form>
+        )}
         <a href="/door" className={styles.signOut}>
           Change event or door
         </a>
