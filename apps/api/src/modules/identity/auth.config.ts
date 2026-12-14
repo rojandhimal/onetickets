@@ -8,6 +8,8 @@ export interface AuthConfig {
   mfaKey: Buffer;
   /** Sign-in emails the whole service may send in a rolling hour, whoever asks. */
   magicLinkHourlyCap: number;
+  /** Magic-link and verify requests per IP every 15 minutes. */
+  magicLinkIpCap: number;
 }
 
 export const AUTH_CONFIG = Symbol('AUTH_CONFIG');
@@ -34,7 +36,11 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
   if (!Number.isInteger(magicLinkHourlyCap) || magicLinkHourlyCap < 1) {
     throw new Error('MAGIC_LINK_HOURLY_CAP must be a whole number above 0');
   }
-  return { webUrl, secureCookies, mfaKey, magicLinkHourlyCap };
+  const magicLinkIpCap = Number(env.MAGIC_LINK_IP_CAP ?? 30);
+  if (!Number.isInteger(magicLinkIpCap) || magicLinkIpCap < 1) {
+    throw new Error('MAGIC_LINK_IP_CAP must be a whole number above 0');
+  }
+  return { webUrl, secureCookies, mfaKey, magicLinkHourlyCap, magicLinkIpCap };
 }
 
 export function sessionCookieName(config: AuthConfig): string {

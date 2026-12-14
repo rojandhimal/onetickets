@@ -49,6 +49,9 @@ export default defineConfig({
         SESSION_COOKIE_SECURE: 'false',
         MAIL_TRANSPORT: 'console',
         TRUST_PROXY_HOPS: '0',
+        // Door + wizard specs share one CI IP; production stays at 30 / 15 min.
+        MAGIC_LINK_IP_CAP: '200',
+        MAGIC_LINK_HOURLY_CAP: '500',
         // The api checks this flag too (attendee links, S2-4), not only the web app.
         FEATURE_ATTENDEE_TICKETS: 'true',
         // S3 door check-in + SEC-7 invites (pair with web FEATURE_DOOR_CHECK_IN).

@@ -33,7 +33,11 @@ export class AttendeeAuthService {
 
   async requestLink(email: string, ip: string, turnstileToken?: string): Promise<void> {
     this.assertEnabled();
-    const perIp = { key: rateKey('attendee:link:ip', ip), max: 30, windowMs: FIFTEEN_MINUTES };
+    const perIp = {
+      key: rateKey('attendee:link:ip', ip),
+      max: this.config.magicLinkIpCap,
+      windowMs: FIFTEEN_MINUTES,
+    };
     const perEmail = {
       key: rateKey('attendee:link:email', email),
       max: 5,
@@ -85,7 +89,7 @@ export class AttendeeAuthService {
     this.assertEnabled();
     await this.limiter.hit({
       key: rateKey('attendee:verify:ip', request.ip ?? 'unknown'),
-      max: 30,
+      max: this.config.magicLinkIpCap,
       windowMs: FIFTEEN_MINUTES,
     });
     if (!TOKEN_PATTERN.test(token)) throw invalidLink();

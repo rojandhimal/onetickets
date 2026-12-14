@@ -24,6 +24,7 @@ function fixture(outcome?: TurnstileOutcome) {
       secureCookies: true,
       mfaKey: Buffer.alloc(32),
       magicLinkHourlyCap: 300,
+      magicLinkIpCap: 30,
     },
     uow,
     repository,
