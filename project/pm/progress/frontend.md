@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — S3-7 #128 ready for tegs
+
+**Done**
+
+- [#128](https://github.com/rojandhimal/onetickets/pull/128) undrafted: Design pass@e76d1aa,
+  QA+Security pass@6a50188, CI green at `c925cbe` (prettier fix on `docs/backend/environment.md`
+  after graph commits). Marked ready for tegs.
+
+**Next**
+
+- Next ready item.
+
+**Blocked**
+
+- nothing.
+
 ## 2026-12-14 (Cursor) — S3-7 QA unblock (e2e signing key)
 
 **Done**
