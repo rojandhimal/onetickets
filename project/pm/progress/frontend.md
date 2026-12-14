@@ -2,6 +2,20 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+**Done**
+
+- #114 ready for tegs: Design + QA + Security pass, CI 7/7 green (after Prettier at `cda4336`).
+
+**Next**
+
+- tegs merge #114; then S3 follow-ups.
+
+**Blocked**
+
+- tegs merge #114.
+
 ## 2026-12-14 (Cursor, #114 format)
 
 **Done**

@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #114 ready for tegs — Design + QA + Security pass, CI 7/7 green. No further Security
+  action until a security-relevant delta or tegs merge.
+- **Next:** Review follow-ups or next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** Re-passed #114 at `c12cc82` (`c02b2b2..HEAD`): Prettier-only on NameSearch / ScanClient /
   offline-pack (+test); no authz, pack contents, PII, sync, or IndexedDB semantics changes. Prior
   product pass at `c02b2b2` still stands. Graph: `reviews.security=pass@c12cc82`.
