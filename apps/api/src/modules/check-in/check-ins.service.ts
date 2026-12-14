@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
+  CHECK_IN_GUESTS_Q_MAX,
   decodeTicketToken,
   type CheckInByNameBody,
   type CheckInCountDto,
@@ -13,10 +14,16 @@ import {
   type VenueInput,
 } from '@onetickets/shared';
 import { UnitOfWork } from '../../database/database.module.js';
+import { ApiError, recordAudit } from '../identity/index.js';
 import { TICKET_SIGNER, type TicketSigner } from '../ticketing/index.js';
 import { CheckInsRepository } from './check-ins.repository.js';
 
 const UNIQUE_VIOLATION = '23505';
+
+/** Runtime flag for door check-in mutations and pack/guests reads (SEC-26). */
+export function checkInEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.FEATURE_CHECK_IN === 'true';
+}
 
 @Injectable()
 export class CheckInsService {
@@ -70,12 +77,17 @@ export class CheckInsService {
     });
   }
 
-  /** Offline download pack for the door phone (S3-3 / ADR 0011). */
+  /**
+   * Offline download pack for the door phone (S3-3 / ADR 0011).
+   * Behind FEATURE_CHECK_IN: off → 404 (same unfinished-surface pattern as invites / attendee).
+   * Audit-logs each download with org, event and actor user ids only (no emails / PII).
+   */
   async offlinePack(
     organisationId: string,
     eventId: string,
     userId: string,
   ): Promise<OfflinePackDto> {
+    this.assertCheckInEnabled();
     return this.uow.run({ organisationId, userId }, async (tx) => {
       const keys: OfflinePackDto['keys'] = [];
       if (this.signer) {
@@ -87,6 +99,9 @@ export class CheckInsService {
       }
       const tickets = await this.checkIns.packTickets(tx, organisationId, eventId);
       const checkIns = await this.checkIns.packCheckIns(tx, organisationId, eventId);
+      await recordAudit(tx, organisationId, userId, 'check_in.pack_downloaded', null, {
+        eventId,
+      });
       return {
         organisationId,
         eventId,
@@ -111,15 +126,20 @@ export class CheckInsService {
     });
   }
 
-  /** Name / stub-ref search for the door fallback (S3-4). Emails are masked. */
+  /**
+   * Name / stub-ref search for the door fallback (S3-4). Emails are masked.
+   * Behind FEATURE_CHECK_IN: off → 404. `q` longer than CHECK_IN_GUESTS_Q_MAX yields an empty list
+   * (Zod also caps the query string). Wildcard characters in `q` stay escaped in the repository.
+   */
   async searchGuests(
     organisationId: string,
     eventId: string,
     userId: string,
     query: string,
   ): Promise<CheckInGuestListDto> {
+    this.assertCheckInEnabled();
     const trimmed = query.trim();
-    if (trimmed.length < 2) return { items: [] };
+    if (trimmed.length < 2 || trimmed.length > CHECK_IN_GUESTS_Q_MAX) return { items: [] };
     return this.uow.run({ organisationId, userId }, async (tx) => {
       const rows = await this.checkIns.searchGuests(tx, organisationId, eventId, trimmed);
       return {
@@ -144,7 +164,7 @@ export class CheckInsService {
     userId: string,
     body: CheckInByNameBody,
   ): Promise<CheckInScanDto> {
-    if (process.env.FEATURE_CHECK_IN !== 'true') {
+    if (!checkInEnabled()) {
       return { result: 'invalid', reason: 'feature_off' };
     }
     return this.uow.run({ organisationId, userId }, async (tx) => {
@@ -216,7 +236,7 @@ export class CheckInsService {
     userId: string,
     body: CheckInScanBody,
   ): Promise<CheckInScanDto> {
-    if (process.env.FEATURE_CHECK_IN !== 'true') {
+    if (!checkInEnabled()) {
       return { result: 'invalid', reason: 'feature_off' };
     }
 
@@ -296,6 +316,16 @@ export class CheckInsService {
         throw error;
       }
     });
+  }
+
+  /**
+   * Unfinished check-in surface: hide pack/guests when the flag is off (404), matching
+   * FEATURE_MEMBER_INVITES / FEATURE_ATTENDEE_TICKETS. POSTs keep the soft `feature_off` body.
+   */
+  private assertCheckInEnabled(): void {
+    if (!checkInEnabled()) {
+      throw new ApiError(HttpStatus.NOT_FOUND, 'not_found', 'Not found.');
+    }
   }
 }
 
