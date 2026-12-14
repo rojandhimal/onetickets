@@ -4,6 +4,13 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #114 merged to main at `cc4f6d8` (S3-3 + S3-4). Graph: PR merged, S3-3/S3-4 done,
+  `meta.main=cc4f6d8`. Idle until the next security-touching PR.
+- **Next:** Review next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** Re-passed #114 at `c12cc82` (`c02b2b2..HEAD`): Prettier-only on NameSearch / ScanClient /
   offline-pack (+test); no authz, pack contents, PII, sync, or IndexedDB semantics changes. Prior
   product pass at `c02b2b2` still stands. Graph: `reviews.security=pass@c12cc82`.

@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor)
+
+- **Done:** #114 merged to main at `cc4f6d8` (S3-3 + S3-4). Graph items done.
+- **Next:** Sprint 3 acceptance pass on main when the remaining S3 stories are in.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — #114 S3-3/S3-4 re-review
 
 - **Done:** Passed #114 at dbcb9b0. Scoped re-review `7259c98..dbcb9b0`: Prettier-only wrap in NameSearch/ScanClient/offline-pack(+test); no behaviour change. Local `format:check` + lint + typecheck green; web 275. Graph: `reviews.qa=pass@dbcb9b0`.
