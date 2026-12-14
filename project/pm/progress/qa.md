@@ -2,6 +2,17 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Sprint 4 checklist scaffold
+
+- **Done:** Scaffolded `project/qa/sprint-4-checklist.md` (S4-1..S4-4, SEC-1, SEC-2, ARCH-1,
+  INV-7..INV-10) with empty evidence while stories ship. Noted `FEATURE_PAID_TICKETS` default
+  off, fake Stripe (`STRIPE_CONNECT_FAKE`) for CI, and R4/R5 tegs assumptions (A$50→A$53.35
+  until R5). Confirmed #130 still **QA: pass at 51914f3** — no product commits since that
+  pass; no re-review.
+- **Next:** Open checklist PR; fill evidence as S4 PRs land; review remaining S3 follow-ups
+  when needed.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** #116 merged at `53a533d`. Sprint 3 acceptance is on main.
