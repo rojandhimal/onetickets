@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — SEC-13-UI #132
+
+- **Done:** Security pass #132 @24ac8a1 (no email disclosure; flag gate; AskOrganiserBody only).
+- **Next:** Abuse decision D-SEC-13-ABUSE for tegs; other open reviews.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — S4-1 Security pass
 
 - **Done:** Security pass #130 @51914f3 after Account re-fetch + webhook Origin CSRF exempt.
