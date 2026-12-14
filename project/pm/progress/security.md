@@ -4,6 +4,15 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** #126 SEC-13 ready for tegs: CI green on head `5c4c772` (product SHA still
+  `f52a918`; later commits are graph/progress only). Undrafted. Graph: `#126` `ci=green`,
+  QA+Security `pass@f52a918`. Non-blocking: `D-SEC-13-ABUSE` for tegs; FrontendDev form
+  (SEC-13-UI) separate.
+- **Next:** FrontendDev form; tegs on D-SEC-13-ABUSE; next security review.
+- **Blocked:** abuse-reporting scope needs tegs (non-blocking for #126).
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** Security review #126 SEC-13 at `f52a918`: pass (authz/Origin, feature flag default
   off, same 202 for known/unknown/no-contact, rate limits + trusted proxy, no organiser email
   disclosure, hashed rate keys, no PII in failure logs, email forwarding safety, tests/docs).
