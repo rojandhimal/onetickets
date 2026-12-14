@@ -2,13 +2,23 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Docs pass #123
+
+- **Done:** Docs review of [#123](https://github.com/rojandhimal/onetickets/pull/123) at
+  `635773e` — pass / ready for tegs. README, roadmap and door nav mark Sprint 3 accepted with
+  link to [sprint-3-acceptance.md](../../qa/sprint-3-acceptance.md); camera continuous-scan stays
+  staging/demo (CI paste/token). Softened roadmap “Sprint 4 awaits tegs” to rolling + R4/R5.
+  Undrafted. Graph: `#123` + docs role updated.
+- **Next:** idle unless another doc drift lands.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — Sprint 3 shipped notes
 
 - **Done:** Marked Sprint 3 check-in as accepted on `main` in README, `docs/roadmap.md` and
   `docs/web/navigation.md`. Linked [sprint-3-acceptance.md](../../qa/sprint-3-acceptance.md).
-  Kept camera continuous-scan as staging/demo (CI uses paste/token). Draft PR
-  `docs/sprint-3-shipped-notes`.
-- **Next:** tegs review/merge of the docs PR; then idle unless another doc drift lands.
+  Kept camera continuous-scan as staging/demo (CI uses paste/token). PR
+  [#123](https://github.com/rojandhimal/onetickets/pull/123) (`docs/sprint-3-shipped-notes`).
+- **Next:** tegs review/merge of #123; then idle unless another doc drift lands.
 - **Blocked:** nothing.
 
 ## 2026-10-09 (evening)
