@@ -1,15 +1,15 @@
 # OneTickets sprint board
 
 Owner: PM thread ([PM](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefNqxFMiFUjcXL1ZifQpfAfY)). Source plan: [OneTickets MVP Sprint Backlog](https://claude.ai/code/artifact/908caae3-7868-4e89-9a10-4da3f5d376ae).
-Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 and #103 review-complete (ready for tegs). SEC-7 #107 in review. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
+Last updated: 14 Dec 2026, by Cursor PM. Graph matches `main` `dfda181`. Sprint 4 rolling kickoff. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
 
 ## Where we are
 
-**Phase:** Sprint 3 closed ([#116](https://github.com/rojandhimal/onetickets/pull/116), [QA acceptance](/project/qa/sprint-3-acceptance.md)). Rule from tegs: once a sprint is done and QA has accepted it, the next one starts straight away — Sprint 4 awaits tegs kickoff (Stripe R4/R5).
-**Health:** 🟢 Sprint 3 accepted on `main` (`a0721d9`). Open story PRs: none. Agents idle on ready work.
-**Next milestone:** Sprint 4 Paid tickets (tegs: Stripe/accountant asks; order API choice). Buffer/RES-1 still tegs.
+**Phase:** Sprint 4 kicked off (rolling after S3 acceptance). Stories S4-1..S4-4 + SEC-1/SEC-2/ARCH-1 are **ready**. S3 follow-ups run in parallel ([#124](https://github.com/rojandhimal/onetickets/pull/124)–[#128](https://github.com/rojandhimal/onetickets/pull/128)).
+**Health:** 🟢 Sprint 3 accepted; Sprint 4 in progress. Backend should claim **S4-1** (Stripe Connect). Frontend finishes S3-6/S3-7 first.
+**Next milestone:** S4-1 Connect onboarding on a draft PR. tegs still: Stripe Connect platform, R4 (payout hold), R5 (GST on processing fee), RES-1, PRE-1.
 
-**Merge queue for tegs:** none (story PRs cleared). State follow-ups may open for graph sync only.
+**Merge queue for tegs:** parallel follow-ups first when green (#121 state activate; #124 SEC-26; #125 S3-6; #126 SEC-13; #128 S3-7). Then S4 story PRs as they open.
 
 **Review follow-up:**
 
@@ -46,7 +46,7 @@ Last updated: 13 Dec 2026, by Cursor PM. Graph matches `main` `3c82df5`. #104 an
 | Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | 🟡 Parallel with S3 (RES-1 still tegs)                                                                                 |
 | Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪ Optional — development continues                                                                                    |
 | 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟢 Done ([#116](https://github.com/rojandhimal/onetickets/pull/116), [acceptance](/project/qa/sprint-3-acceptance.md)) |
-| 4 Paid tickets             | 18 to 29 Jan                                     | Stripe Connect, pricing, wallets, webhook               | ⚪                                                                                                                     |
+| 4 Paid tickets             | 18 to 29 Jan (started 14 Dec)                    | Stripe Connect, pricing, wallets, webhook               | 🟡 In progress (S4-1 ready; R4/R5 still tegs)                                                                          |
 | 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                                                                     |
 | 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                                                                     |
 | 7 Get paid                 | 1 to 12 Mar                                      | Payouts, settlement, reconciliation, admin              | ⚪                                                                                                                     |
