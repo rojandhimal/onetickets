@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — SEC-13-UI started
+
+- **Done:** Claimed SEC-13-UI; building Ask the organiser form on `/e/{slug}` behind `FEATURE_ASK_ORGANISER` (stacked on #126 API).
+- **Next:** Draft PR, QA/Design/Security.
+- **Blocked:** tegs merge of #126 (or stack until then).
+
 ## 2026-12-14 (Cursor)
 
 **Done**
