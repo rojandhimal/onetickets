@@ -31,9 +31,10 @@ cookie is first-party. Every error is `ApiErrorBody` (`{ statusCode, code, messa
   403 `challenge_failed`. If Cloudflare can't answer, the request fails closed with 503
   `challenge_unavailable`. The per-IP limit is counted before the check, and the per-email limit and
   hourly cap only after it passes.
-- Limits: 5 links per email and 30 per IP every 15 minutes, and `MAGIC_LINK_HOURLY_CAP` (300)
-  for the whole service in a rolling hour; 30 verify attempts per IP every 15 minutes. The IP is
-  the one the load balancer appended (see `TRUST_PROXY_HOPS`), never one the client sent.
+- Limits: 5 links per email and `MAGIC_LINK_IP_CAP` (30) per IP every 15 minutes, and
+  `MAGIC_LINK_HOURLY_CAP` (300) for the whole service in a rolling hour; the same per-IP cap
+  applies to verify attempts. The IP is the one the load balancer appended (see `TRUST_PROXY_HOPS`),
+  never one the client sent.
 
 ## Google
 

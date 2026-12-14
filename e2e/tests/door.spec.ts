@@ -12,7 +12,8 @@ test('door pick loads for a signed-in organiser and is accessible', async ({ pag
   await signUpOrganiser(page);
   await page.goto('/door');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Door check-in/i);
-  await expect(page.getByText(/upcoming published events/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Pick tonight/ })).toBeVisible();
+  await expect(page.getByText(/No upcoming published events yet/)).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -60,6 +61,8 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
 
   await page.getByRole('link', { name: /Workshop/ }).click();
   await page.waitForURL(/\/organiser\/events\/new\/basics\?draft=/);
+  const eventId = new URL(page.url()).searchParams.get('draft');
+  expect(eventId).toBeTruthy();
   await page.getByLabel('Event name').fill('Invite night');
   await page.getByLabel('Date').fill(eventDate);
   await page.getByLabel('Starts').fill('19:00');
@@ -71,13 +74,9 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
   await page.getByRole('button', { name: 'Publish event' }).click();
   await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
 
-  await page.goto('/organiser?view=upcoming');
-  await page
-    .getByRole('listitem')
-    .filter({ hasText: 'Invite night' })
-    .getByRole('link', { name: 'Check-in', exact: true })
-    .click();
-  await page.waitForURL(/\/organiser\/events\/.+\/check-in/);
+  await page.goto(`/organiser/events/${eventId}/check-in`);
+  await expect(page.getByRole('heading', { name: 'Check-in' })).toBeVisible();
+  await expect(page.getByText('Invite night')).toBeVisible();
 
   const doorEmail = `door-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
   await page.getByLabel('Email').fill(doorEmail);
@@ -91,7 +90,7 @@ test('owner invite accept lands door staff on /door', async ({ page, context }) 
   const doorPage = await context.newPage();
   await doorPage.goto(`/invite#token=${token}`);
   await expect(doorPage.getByRole('heading', { level: 1 })).toContainText(/invited/i);
-  await expect(doorPage.getByText(ownerEmail)).toBeVisible();
+  await expect(doorPage.getByText(`${ownerEmail} invited you`)).toBeVisible();
   await expectAccessible(doorPage);
 
   await doorPage.getByRole('button', { name: /email me a sign-in link/i }).click();

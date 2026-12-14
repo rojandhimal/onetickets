@@ -10,7 +10,7 @@ describe('memberInvitesEnabled', () => {
 });
 
 describe('OrganisationsService invite helpers', () => {
-  const config = { webUrl: 'http://localhost:3000', magicLinkHourlyCap: 300 };
+  const config = { webUrl: 'http://localhost:3000', magicLinkHourlyCap: 300, magicLinkIpCap: 30 };
   const mailer = { send: vi.fn() };
   const limiter = { hit: vi.fn() };
   let memberships: {
