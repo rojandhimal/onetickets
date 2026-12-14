@@ -6,7 +6,7 @@ Newest first. Format: date, Done, Next, Blocked.
 
 **Done**
 
-- [QA](pass) closed #110 at c67cdbb; tegs merged #110 to main. #111 retargeted to main.
+- QA pass closed #110 at c67cdbb; tegs merged #110 to main. #111 retargeted to main.
   #113 landed into the #112 base, so remaining merges are #111 then #112.
 
 **Next**
