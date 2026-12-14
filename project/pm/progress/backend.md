@@ -2,6 +2,16 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor), SEC-26 check-in GET hardening
+
+- **Done:** Claimed **SEC-26**. Gated `GET …/check-ins/pack` and `GET …/guests` behind
+  `FEATURE_CHECK_IN` (404 `not_found` when off; POSTs keep soft `feature_off`). Capped guests
+  `q` at 100 (Zod + service; wildcard escape unchanged). Audit-logged pack downloads as
+  `check_in.pack_downloaded` with `eventId` only (org/actor on the audit row). Unit +
+  integration tests; `docs/api/check-in.md` updated. Draft PR for Security review.
+- **Next:** Security (and QA) review; address feedback.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor), SEC-7 merge prep
 
 - **Done:** Merged latest `main` into #107. Security follow-up already landed (`54c747b`: invite

@@ -11,7 +11,19 @@ Module: `apps/api/src/modules/check-in`. Contracts: `packages/shared/src/api/che
 | `POST /organisations/:id/events/:eventId/check-ins`          | `scanTickets` | `{ token, doorName, … }`    | 200 `CheckInScanDto`      |
 | `POST /organisations/:id/events/:eventId/check-ins/by-name`  | `scanTickets` | `{ ticketId, doorName, … }` | 200 `CheckInScanDto`      |
 
-`POST` check-in is behind `FEATURE_CHECK_IN=true`. Off returns `invalid` / `feature_off`.
+## Feature flag (`FEATURE_CHECK_IN`)
+
+Set `FEATURE_CHECK_IN=true` on the api to open the door check-in surface. Behaviour when unset
+(or any value other than `true`):
+
+| Route                          | When flag off                                                         |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `POST …/check-ins`             | 200 `{ result: "invalid", reason: "feature_off" }` (no admit)         |
+| `POST …/check-ins/by-name`     | 200 `{ result: "invalid", reason: "feature_off" }` (no admit)         |
+| `GET …/check-ins/pack`         | 404 `not_found` (same unfinished-surface pattern as invites/attendee) |
+| `GET …/check-ins/guests`       | 404 `not_found`                                                       |
+| `GET …/check-ins` (live count) | not gated yet (non-blocking follow-up from #104)                      |
+| `GET …/door/events`            | not gated                                                             |
 
 ## Door event list (S3-1)
 
@@ -28,17 +40,21 @@ appear. Used by `/door` pick. Venue is a label only (`Suburb · Name` or `Online
 
 The door scanner header and the organiser Check-in tab poll this every 10 seconds.
 
-## Name search (S3-4)
+## Name search (S3-4 / SEC-26)
 
-`GET …/check-ins/guests?q=` matches holder name or stub `ref` (min 2 characters). Emails are
-masked (`j•••@example.com`). `POST …/by-name` records a check-in with `source=name_search` and
-returns the same admit / already_in / invalid result as a QR scan. Offline search can also use
-the downloaded pack (S3-3).
+`GET …/check-ins/guests?q=` matches holder name or stub `ref` (min 2 characters, max 100;
+`CHECK_IN_GUESTS_Q_MAX`). Over-long `q` is rejected by Zod (`422`); the service also returns an
+empty list if length is outside 2…100. `%`, `_` and `\` in `q` are escaped before the ILIKE
+pattern so they are literal characters, not wildcards. Emails are masked (`j•••@example.com`).
+`POST …/by-name` records a check-in with `source=name_search` and returns the same admit /
+already_in / invalid result as a QR scan. Offline search can also use the downloaded pack (S3-3).
 
-## Offline pack (S3-3)
+## Offline pack (S3-3 / SEC-26)
 
 `GET …/check-ins/pack` returns signing public keys, tickets (incl. signatures / revoked), guest
-names with masked emails, and existing check-ins. The web door app stores the pack in IndexedDB,
+names with masked emails, and existing check-ins. Each successful download writes an organisation
+audit event `check_in.pack_downloaded` with `detail.eventId` only (actor user id and organisation
+id sit on the audit row; no emails or other PII). The web door app stores the pack in IndexedDB,
 verifies QR tokens offline, queues admits with `clientCheckInId`, and syncs when back online.
 
 ## Web UI
