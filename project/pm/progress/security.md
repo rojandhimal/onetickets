@@ -33,6 +33,14 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor) — earlier
 
+- **Done:** Passed #124 SEC-26 at `c2d925045d9b3691c5cf91c0d2d403ff54ddb6e5`
+  (pack/guests FEATURE_CHECK_IN 404, q max 100, pack audit without PII). Graph:
+  `reviews.security=pass@c2d9250…`. SEC-13 still held in backlog.
+- **Next:** Hold SEC-13; review next security PR.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #119 merged (`dade71f`); main CI green. Idle until the next security-touching PR.
 - **Next:** Review next security PR (or SEC-26/27 when claimed).
 - **Blocked:** nothing.

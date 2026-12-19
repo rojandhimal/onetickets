@@ -2,6 +2,90 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-20 (Cursor) — #132 retargeted to main
+
+**Done**
+
+- Merged `main` into [#132](https://github.com/rojandhimal/onetickets/pull/132) after #126 landed.
+  Prettier on `copy-s0-s2.md` (Design copy rows). Flag stays off by default.
+
+**Next**
+
+- CI green; QA/Design/Security re-review the new head; tegs merge.
+
+**Blocked**
+
+- Reviews + CI on #132.
+
+## 2026-12-14 (Cursor) — S3-6 rebased onto main
+
+**Done**
+
+- Rebased [#125](https://github.com/rojandhimal/onetickets/pull/125) onto latest `main` (kept SEC-26
+  pack/guests docs + contracts; layered S3-6 acknowledge contract and Mark as checked UI).
+- Prior QA + Design pass still applies to the feature; graph refreshed for tegs.
+
+**Next**
+
+- tegs merge #125; rebase S3-7; then SEC-27.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 ready for tegs
+
+**Done**
+
+- [#125](https://github.com/rojandhimal/onetickets/pull/125) undrafted; QA + Design pass at
+  `87fc262`; CI green on head after check-in header meta contrast fix (mist on ink, not
+  `screen.text` / ink-soft).
+- Graph: S3-6 `status=review`, `#125` reviews.qa/design set; frontend now ready for tegs.
+
+**Next**
+
+- tegs merge #125; then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 QA fix (per-ticket busy)
+
+**Done**
+
+- Fixed QA/Design blocker on [#125](https://github.com/rojandhimal/onetickets/pull/125): busy state is
+  per ticket id (`Set` + ref), so sibling **Mark as checked** rows stay usable while one shows
+  Saving…. Unit covers concurrent dismiss while first ack is in flight.
+
+**Next**
+
+- QA + Design re-review on #125; then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 Mark as checked
+
+**Done**
+
+- Organiser conflict card **Mark as checked** (handoff 9c / S3-6): marigold row control,
+  Saving… busy state, polite live status, focus handoff, empty section after last dismiss.
+- Shared contract `acknowledgeCheckInConflictParams` +
+  `POST …/check-ins/conflicts/:ticketId/acknowledge` documented for Backend; web falls back to
+  per-user `sessionStorage` dismiss when the route is 404/501 (no conflicts table yet).
+- Unit tests (`LiveCount`, `check-in-conflicts`) + door e2e with routed conflict payload; docs in
+  `docs/api/check-in.md` and `docs/web/navigation.md`.
+
+**Next**
+
+- QA + Design review on draft [#125](https://github.com/rojandhimal/onetickets/pull/125); then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
 ## 2026-12-14 (Cursor)
 
 **Done**

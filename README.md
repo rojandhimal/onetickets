@@ -4,11 +4,12 @@ Event ticketing for Australian organisers: publish an event, sell or give away t
 people in at the door with a phone. Think Eventbrite, built for small and mid-sized Australian
 events, with prices shown including GST and payouts through Stripe Connect.
 
-**Status:** Sprint 3 (check-in) started early after Sprint 2 (free tickets) was accepted. Publish,
-browse, free checkout, signed QR tickets and My tickets are on `main`. Public launch is planned for
-May 2027 in Sydney and Melbourne. See the [live board](project/pm/board.md) and
-[roadmap](docs/roadmap.md). To try each persona (guest, attendee, owner, admin, finance, door
-staff), read [frontend navigation](docs/web/navigation.md).
+**Status:** Sprint 3 (check-in) is accepted on `main` ([QA acceptance](project/qa/sprint-3-acceptance.md)).
+Publish, browse, free checkout, signed QR tickets, My tickets, and door check-in (invite, online/offline
+scan, name search, live count) are on `main`. Local door e2e uses the paste/token path; continuous camera
+scan on real phones stays a staging demo. Public launch is planned for May 2027 in Sydney and Melbourne.
+See the [live board](project/pm/board.md) and [roadmap](docs/roadmap.md). To try each persona (guest,
+attendee, owner, admin, finance, door staff), read [frontend navigation](docs/web/navigation.md).
 
 ## What's in the repo
 
