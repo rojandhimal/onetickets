@@ -44,6 +44,38 @@ export function DoorClient({
   const selected = events?.find((e) => e.id === eventId) ?? null;
   const canContinue = Boolean(selected && doorName.length > 0 && doorName.length <= 64);
 
+  function applyDownloadedPack(
+    downloaded: Awaited<ReturnType<typeof fetchOfflinePack>>,
+  ): PackProgress {
+    if (!downloaded) {
+      return {
+        guests: false,
+        key: false,
+        revoked: false,
+        checkIns: false,
+        error: 'Download failed. Check Wi‑Fi and try again.',
+      };
+    }
+    const hasKey = downloaded.keys.length > 0;
+    return {
+      guests: true,
+      key: hasKey,
+      revoked: true,
+      checkIns: true,
+      // S3-7: Start scanning waits for all four checklist items (handoff-s3).
+      error: hasKey
+        ? null
+        : 'Signing key missing from this pack. Start scanning stays locked until a key downloads.',
+    };
+  }
+
+  function downloadPackFor(eventId: string) {
+    setDownloading(true);
+    void fetchOfflinePack(organisationId, eventId)
+      .then((downloaded) => setPack(applyDownloadedPack(downloaded)))
+      .finally(() => setDownloading(false));
+  }
+
   function onContinue() {
     if (!selected || !canContinue) return;
     const pick = {
@@ -57,31 +89,7 @@ export function DoorClient({
     saveDoorPick(pick);
     setStep('ready');
     setPack(null);
-    setDownloading(true);
-    void fetchOfflinePack(organisationId, selected.id)
-      .then((downloaded) => {
-        if (!downloaded) {
-          setPack({
-            guests: false,
-            key: false,
-            revoked: false,
-            checkIns: false,
-            error: 'Download failed. Check Wi‑Fi and try again.',
-          });
-          return;
-        }
-        setPack({
-          guests: true,
-          key: downloaded.keys.length > 0,
-          revoked: true,
-          checkIns: true,
-          error:
-            downloaded.keys.length === 0
-              ? 'Online only until a signing key is available — offline QR verify needs the key.'
-              : null,
-        });
-      })
-      .finally(() => setDownloading(false));
+    downloadPackFor(selected.id);
   }
 
   async function onSignOut() {
@@ -93,7 +101,10 @@ export function DoorClient({
     else setSigningOut(false);
   }
 
-  const packReady = Boolean(pack && pack.guests && pack.revoked && pack.checkIns && !downloading);
+  // Handoff S3-3 / S3-7: CTA only when all four pack items (including signing key) are done.
+  const packReady = Boolean(
+    pack && pack.guests && pack.key && pack.revoked && pack.checkIns && !downloading,
+  );
 
   if (step === 'ready' && selected) {
     const progress = pack
@@ -167,31 +178,7 @@ export function DoorClient({
               disabled={downloading}
               onClick={() => {
                 if (!selected) return;
-                setDownloading(true);
-                void fetchOfflinePack(organisationId, selected.id)
-                  .then((downloaded) => {
-                    if (!downloaded) {
-                      setPack({
-                        guests: false,
-                        key: false,
-                        revoked: false,
-                        checkIns: false,
-                        error: 'Download failed. Check Wi‑Fi and try again.',
-                      });
-                      return;
-                    }
-                    setPack({
-                      guests: true,
-                      key: downloaded.keys.length > 0,
-                      revoked: true,
-                      checkIns: true,
-                      error:
-                        downloaded.keys.length === 0
-                          ? 'No signing key on this API yet — online scan still works.'
-                          : null,
-                    });
-                  })
-                  .finally(() => setDownloading(false));
+                downloadPackFor(selected.id);
               }}
             >
               {downloading ? 'Downloading…' : 'Retry download'}

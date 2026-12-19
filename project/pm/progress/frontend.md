@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-20 (Cursor) — #132 retargeted to main
+
+**Done**
+
+- Merged `main` into [#132](https://github.com/rojandhimal/onetickets/pull/132) after #126 landed.
+  Prettier on `copy-s0-s2.md` (Design copy rows). Flag stays off by default.
+
+**Next**
+
+- CI green; QA/Design/Security re-review the new head; tegs merge.
+
+**Blocked**
+
+- Reviews + CI on #132.
+
 ## 2026-12-14 (Cursor) — S3-6 rebased onto main
 
 **Done**

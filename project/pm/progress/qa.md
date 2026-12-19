@@ -2,6 +2,26 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — #128 S3-7 re-review
+
+- **Done:** Re-reviewed #128 at `6a50188` (diff `e76d1aa..6a50188`). Verdict: **pass**.
+  Prior blocker cleared: Playwright API webServer + docker compose set test-only
+  `TICKET_SIGNING_KEY` and `NODE_ENV=development`. Local `door.spec` **8/8** (Signing key
+  done + Start scanning → `/door/scan`). Graph:
+  `reviews.qa=pass@6a501888961f0f96fb5eb17611a444a8932241e8`.
+- **Next:** Next ready review.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — #128 S3-7
+
+- **Done:** Reviewed #128 at `e76d1aa`. Verdict: **changes needed**. Gate requires
+  `pack.key` and incomplete key correctly blocks Start scanning (locked status + Retry). Docs
+  OK. Blocker: e2e API webServer lacks `TICKET_SIGNING_KEY`, so pack keys stay empty and door
+  ready e2e fails the new Signing key / Start scanning assertions (CI will too). Graph:
+  `reviews.qa=changes_needed@e76d1aaa469e07f2afd8bb1f6eb4197352a30bfa`.
+- **Next:** Re-review #128 when e2e sets a test signing key and door.spec is green.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** Passed #126 SEC-13 at f52a918. Checked `FEATURE_ASK_ORGANISER` (off → 404), no
