@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-20 (Cursor) — SEC-13-UI onto main
+
+**Done**
+
+- Merged `main` into #132 after #126; Prettier on `copy-s0-s2.md`. #132 then merged into leftover
+  `security/sec-13-ask-organiser`, so the Ask form never reached `main`. Re-PR from
+  `frontend/sec-13-ui` onto `main` (no remaining conflicts). Flag stays off by default.
+
+**Next**
+
+- CI green; QA/Design/Security; tegs merge.
+
+**Blocked**
+
+- Reviews + CI on the re-PR.
+
 ## 2026-12-14 (Cursor) — S3-6 rebased onto main
 
 **Done**
