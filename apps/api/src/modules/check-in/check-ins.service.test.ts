@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { encodeTicketPayload, encodeTicketToken, type CheckInScanBody } from '@onetickets/shared';
-import { CheckInsService } from './check-ins.service.js';
+import {
+  CHECK_IN_GUESTS_Q_MAX,
+  encodeTicketPayload,
+  encodeTicketToken,
+  type CheckInScanBody,
+} from '@onetickets/shared';
+import { checkInEnabled, CheckInsService } from './check-ins.service.js';
 
 const EVENT_ID = '11111111-1111-4111-8111-111111111111';
 const TICKET_ID = '22222222-2222-4222-8222-222222222222';
@@ -18,12 +23,68 @@ function token(overrides: { eventId?: string; ticketId?: string; keyId?: string 
   return encodeTicketToken(payload, signature);
 }
 
+describe('checkInEnabled', () => {
+  it('is off unless FEATURE_CHECK_IN=true', () => {
+    expect(checkInEnabled({ FEATURE_CHECK_IN: undefined })).toBe(false);
+    expect(checkInEnabled({ FEATURE_CHECK_IN: 'on' })).toBe(false);
+    expect(checkInEnabled({ FEATURE_CHECK_IN: 'true' })).toBe(true);
+  });
+});
+
 describe('CheckInsService.searchGuests', () => {
   it('returns an empty list for a short query without hitting the database', async () => {
+    vi.stubEnv('FEATURE_CHECK_IN', 'true');
     const service = new CheckInsService({} as never, {} as never, null);
     await expect(service.searchGuests(ORG_ID, EVENT_ID, USER_ID, 'a')).resolves.toEqual({
       items: [],
     });
+  });
+
+  it('returns an empty list when q exceeds the max length without hitting the database', async () => {
+    vi.stubEnv('FEATURE_CHECK_IN', 'true');
+    const service = new CheckInsService({} as never, {} as never, null);
+    const tooLong = 'a'.repeat(CHECK_IN_GUESTS_Q_MAX + 1);
+    await expect(service.searchGuests(ORG_ID, EVENT_ID, USER_ID, tooLong)).resolves.toEqual({
+      items: [],
+    });
+  });
+
+  it('returns 404 when FEATURE_CHECK_IN is unset', async () => {
+    vi.stubEnv('FEATURE_CHECK_IN', undefined);
+    const service = new CheckInsService({} as never, {} as never, null);
+    await expect(service.searchGuests(ORG_ID, EVENT_ID, USER_ID, 'ab')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+});
+
+describe('CheckInsService.offlinePack', () => {
+  it('returns 404 when FEATURE_CHECK_IN is unset', async () => {
+    vi.stubEnv('FEATURE_CHECK_IN', undefined);
+    const service = new CheckInsService({} as never, {} as never, null);
+    await expect(service.offlinePack(ORG_ID, EVENT_ID, USER_ID)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('audit-logs a pack download with eventId only (no PII)', async () => {
+    vi.stubEnv('FEATURE_CHECK_IN', 'true');
+    const query = vi.fn().mockResolvedValue({ rows: [] });
+    const packTickets = vi.fn().mockResolvedValue([]);
+    const packCheckIns = vi.fn().mockResolvedValue([]);
+    const uow = {
+      run: (_ctx: unknown, fn: (tx: { query: typeof query }) => Promise<unknown>) => fn({ query }),
+    };
+    const service = new CheckInsService(uow as never, { packTickets, packCheckIns } as never, null);
+    const pack = await service.offlinePack(ORG_ID, EVENT_ID, USER_ID);
+    expect(pack).toMatchObject({ organisationId: ORG_ID, eventId: EVENT_ID, tickets: [] });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('identity.audit_events'), [
+      ORG_ID,
+      USER_ID,
+      'check_in.pack_downloaded',
+      null,
+      { eventId: EVENT_ID },
+    ]);
   });
 });
 

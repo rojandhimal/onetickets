@@ -1,13 +1,28 @@
-import { Controller, Get, HttpStatus, Param, Query, Res } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import {
+  askOrganiserBody,
   browseQuery,
+  type AskOrganiserBody,
+  type AskOrganiserResultDto,
   type BrowseQuery,
   type BrowseResponse,
   type PublicEventDto,
 } from '@onetickets/shared';
 import type { Response } from 'express';
 import { PUBLIC_CACHE } from '../../http.js';
-import { ApiError, Public, ZodBody } from '../identity/index.js';
+import { ApiError, type AppRequest, Public, ZodBody } from '../identity/index.js';
+import { AskOrganiserService } from './ask-organiser.js';
 import { BANNER_KEY } from './banner-storage.js';
 import { EventsService } from './events.service.js';
 
@@ -18,7 +33,10 @@ const notFound = () => new ApiError(HttpStatus.NOT_FOUND, 'event_not_found', 'Ev
 /** Anyone may read published events. Drafts are never visible here. */
 @Controller('public')
 export class PublicEventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly askOrganiser: AskOrganiserService,
+  ) {}
 
   @Get('events')
   @Public()
@@ -46,6 +64,22 @@ export class PublicEventsController {
     if (!event) throw notFound();
     response.setHeader('cache-control', PUBLIC_CACHE);
     return event;
+  }
+
+  /**
+   * Forward a message to the organiser without disclosing their email (SEC-13).
+   * Behind FEATURE_ASK_ORGANISER. Always the same success body for known and unknown events.
+   */
+  @Post('events/:slug/contact')
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  async contact(
+    @Param('slug') slug: string,
+    @Body(new ZodBody(askOrganiserBody)) body: AskOrganiserBody,
+    @Req() request: AppRequest,
+  ): Promise<AskOrganiserResultDto> {
+    if (slug.length > 80 || !SLUG.test(slug)) throw notFound();
+    return this.askOrganiser.submit(slug, body, request.ip ?? 'unknown');
   }
 
   /**

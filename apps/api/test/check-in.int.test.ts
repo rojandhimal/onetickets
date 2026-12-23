@@ -10,7 +10,7 @@ import { AppModule } from '../src/app.module.js';
 import { UnitOfWork } from '../src/database/unit-of-work.js';
 import type { AppRequest } from '../src/modules/identity/index.js';
 import { TicketsService } from '../src/modules/ticketing/tickets.service.js';
-import { seedOrganisation, seedUser, uniqueEmail } from './db.js';
+import { seedOrganisation, seedUser, uniqueEmail, withOwner } from './db.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -190,5 +190,97 @@ describe('check-in (S3-2, INV-6)', () => {
 
     const { body: tally } = await as(doorStaff).get(path).expect(200);
     expect(tally.checkedIn).toBe(1);
+  });
+
+  it('downloads an offline pack and audit-logs org, event and actor (SEC-26)', async () => {
+    const event = await publishedEvent();
+    await signedTicketQr(event);
+    const path = `/organisations/${org}/events/${event.id}/check-ins/pack`;
+
+    const { body } = await as(doorStaff).get(path).expect(200);
+    expect(body).toMatchObject({
+      organisationId: org,
+      eventId: event.id,
+    });
+    expect(body.tickets).toEqual([
+      expect.objectContaining({
+        holderName: 'Guest Example',
+        maskedEmail: 'g•••@example.test',
+      }),
+    ]);
+    expect(JSON.stringify(body)).not.toMatch(/guest@example\.test/i);
+
+    const audits = await withOwner(async (client) => {
+      const { rows } = await client.query<{
+        action: string;
+        actor_user_id: string;
+        event_id: string | null;
+        detail: Record<string, unknown>;
+      }>(
+        `select action, actor_user_id, detail->>'eventId' as event_id, detail
+           from identity.audit_events
+          where organisation_id = $1 and action = 'check_in.pack_downloaded'
+          order by id desc limit 1`,
+        [org],
+      );
+      return rows;
+    });
+    expect(audits).toEqual([
+      {
+        action: 'check_in.pack_downloaded',
+        actor_user_id: doorStaff,
+        event_id: event.id,
+        detail: { eventId: event.id },
+      },
+    ]);
+    expect(JSON.stringify(audits[0]!.detail)).not.toMatch(/@/);
+  });
+
+  it('searches guests by name and rejects over-long q (SEC-26)', async () => {
+    const event = await publishedEvent();
+    await signedTicketQr(event);
+    const base = `/organisations/${org}/events/${event.id}/check-ins/guests`;
+
+    const { body } = await as(doorStaff).get(`${base}?q=Guest`).expect(200);
+    expect(body.items).toEqual([
+      expect.objectContaining({
+        holderName: 'Guest Example',
+        maskedEmail: 'g•••@example.test',
+      }),
+    ]);
+
+    // Literal % must not act as a wildcard (repository escape): "%uest" would match "Guest" if
+    // unescaped inside ILIKE %…%.
+    const { body: none } = await as(doorStaff).get(`${base}?q=%uest`).expect(200);
+    expect(none.items).toEqual([]);
+
+    const tooLong = 'a'.repeat(101);
+    const rejected = await as(doorStaff).get(`${base}?q=${tooLong}`).expect(422);
+    expect(rejected.body.code).toBe('invalid_request');
+  });
+
+  it('hides pack and guests when FEATURE_CHECK_IN is off (SEC-26)', async () => {
+    const event = await publishedEvent();
+    const pack = `/organisations/${org}/events/${event.id}/check-ins/pack`;
+    const guests = `/organisations/${org}/events/${event.id}/check-ins/guests?q=Guest`;
+    const previous = process.env.FEATURE_CHECK_IN;
+    try {
+      delete process.env.FEATURE_CHECK_IN;
+      const packOff = await as(doorStaff).get(pack).expect(404);
+      expect(packOff.body.code).toBe('not_found');
+      const guestsOff = await as(doorStaff).get(guests).expect(404);
+      expect(guestsOff.body.code).toBe('not_found');
+      // POSTs keep the soft feature_off body.
+      const scanOff = await as(doorStaff)
+        .post(`/organisations/${org}/events/${event.id}/check-ins`, {
+          token: 'x',
+          doorName: 'Main door',
+        })
+        .expect(200);
+      expect(scanOff.body).toEqual({ result: 'invalid', reason: 'feature_off' });
+    } finally {
+      if (previous === undefined) delete process.env.FEATURE_CHECK_IN;
+      else process.env.FEATURE_CHECK_IN = previous;
+    }
   });
 });

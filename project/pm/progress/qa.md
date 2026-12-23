@@ -15,6 +15,17 @@ Newest first. Format: date, Done, Next, Blocked.
 
 ## 2026-12-14 (Cursor)
 
+- **Done:** Passed #126 SEC-13 at f52a918. Checked `FEATURE_ASK_ORGANISER` (off → 404), no
+  organiser email in responses, same `202 accepted` for known/unknown/no-contact,
+  per-email/IP/global rate limits + spoofed XFF, shared contract + unit + CI integration,
+  docs (privacy/API/threat-model). Abuse reporting deferred to tegs — non-blocking
+  (documented). Mutation probe: unknown→404 fails the same-response unit test. Graph:
+  `reviews.qa=pass@f52a918`.
+- **Next:** Next ready review or sprint.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
+
 - **Done:** #116 merged at `53a533d`. Sprint 3 acceptance is on main.
 - **Next:** Next ready review or sprint.
 - **Blocked:** nothing.

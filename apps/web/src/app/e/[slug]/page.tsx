@@ -13,9 +13,10 @@ import {
   shareDescription,
   spotsLine,
 } from '@/lib/event-page';
-import { isBookingEnabled, isEventBannerShown } from '@/lib/flags';
+import { isAskOrganiserEnabled, isBookingEnabled, isEventBannerShown } from '@/lib/flags';
 import { getPublicEvent } from '@/lib/public-events';
 import { eventEyebrow, eventEyebrowRange } from '@/lib/zoned-time';
+import { AskOrganiserForm } from './AskOrganiserForm';
 import { ShareButton } from './ShareButton';
 import styles from './event.module.css';
 
@@ -49,6 +50,7 @@ export default async function EventPage({ params }: Props) {
   const cancellation = CANCELLATION_COPY[event.cancellationPolicy];
   const price = priceLabel(event.priceFromAllInCents);
   const hasAccessSection = event.accessibility.features.length > 0 || !!access;
+  const showAskOrganiser = isAskOrganiserEnabled() && event.hasContactEmail;
 
   return (
     <div className={styles.page}>
@@ -156,7 +158,19 @@ export default async function EventPage({ params }: Props) {
               ) : (
                 <dd>
                   <strong>No accessibility details yet</strong>
-                  <span>Booked? Reply to your confirmation email to ask the organiser.</span>
+                  <span>
+                    {showAskOrganiser ? (
+                      <>
+                        <a href="#ask" className={styles.inlineLink}>
+                          Ask the organiser
+                        </a>
+                        {' · '}
+                        Booked? Reply to your confirmation email.
+                      </>
+                    ) : (
+                      'Booked? Reply to your confirmation email to ask the organiser.'
+                    )}
+                  </span>
                 </dd>
               )}
             </div>
@@ -189,8 +203,17 @@ export default async function EventPage({ params }: Props) {
               {event.accessibility.notes.trim() && (
                 <p className={styles.plainText}>{event.accessibility.notes}</p>
               )}
+              {showAskOrganiser && (
+                <p className={styles.plainText}>
+                  <a href="#ask" className={styles.inlineLink}>
+                    Ask the organiser
+                  </a>
+                </p>
+              )}
             </section>
           )}
+
+          {showAskOrganiser && <AskOrganiserForm slug={event.slug} />}
 
           {venue.kind === 'place' && (
             <a

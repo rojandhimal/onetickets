@@ -135,6 +135,11 @@ Likelihood and impact are H/M/L. "Story" is where the control should land as acc
 
 ### 6. Personal data and logging (S0-5, S6-4, S10-2)
 
+**Ask the organiser (SEC-13):** public unauthenticated POST that must not disclose the organiser
+contact email, must use the same success body for known and unknown events, and must rate-limit per
+IP, per sender email and globally before sending. Messages are forwarded only (not stored). See
+[privacy-notes.md](privacy-notes.md). Abuse-report UX is an open tegs decision.
+
 **Requirements (Sprint 0 review checklist for S0-5):**
 
 - A single redaction layer used by the logger, Sentry `beforeSend`/`beforeBreadcrumb`, and OTel attribute processing: emails, names, phone numbers, addresses, IPs (truncate), `Authorization`, `Cookie`, `Set-Cookie`, magic-link and OAuth tokens, Stripe keys and client secrets.
@@ -179,3 +184,4 @@ Follow-ups agreed: pending invites the invitee must accept before membership exi
 1. Does AWS KMS in ap-southeast-2 support Ed25519 signing today? Decides T6 key handling. Needed by Sprint 2.
 2. Is Stripe Radar for Fraud Teams wanted, or the default rules only? Decides card-testing tooling in Sprint 4.
 3. Who receives security alerts and breach notifications (on-call rota, privacy officer under the Privacy Act)? Needed by Sprint 10.
+4. SEC-13 abuse reporting: who receives reports (staff, organiser, both), and is a public control needed before launch?

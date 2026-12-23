@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Design approve #132 (SEC-13-UI)
+
+- **Done:** Design: approved [#132](https://github.com/rojandhimal/onetickets/pull/132) at tip after polish. Matches handoff-s1 SEC-13 intent: flag-gated Ask the organiser form, no organiser email, fixed success, generic rate-limit banner, 44 px submit, 16 px inputs, `#ask` deep links from empty access row (and Accessibility section when notes exist). Polish pushed: focus to success heading, message `n / 2000` count, handoff-s1 + copy-s0-s2 rows. Stacked on #126 — do not rebase to main until #126 merges. Graph: `#132` + design role.
+- **Next:** Design-review #125 (S3-6 implementation) against #122 AC; S3-7 when open.
+- **Blocked:** nothing for this PR beyond #126 merge/retarget.
+
 ## 2026-12-14 (Cursor) — S3-6 Mark as checked AC
 
 - **Done:** Added S3-6 interaction states to [handoff-s3.md](../../design/handoff-s3.md) (default, pressed, dismissed, empty conflicts) so Frontend/QA have AC for the organiser conflict dismiss control. Branch `design/s3-6-mark-checked-spec`.
