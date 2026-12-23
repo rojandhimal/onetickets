@@ -2,24 +2,15 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
-## 2026-12-14 (Cursor) — #128 S3-7 re-review
+## 2026-12-14 (Cursor) — Sprint 4 checklist scaffold
 
-- **Done:** Re-reviewed #128 at `6a50188` (diff `e76d1aa..6a50188`). Verdict: **pass**.
-  Prior blocker cleared: Playwright API webServer + docker compose set test-only
-  `TICKET_SIGNING_KEY` and `NODE_ENV=development`. Local `door.spec` **8/8** (Signing key
-  done + Start scanning → `/door/scan`). Graph:
-  `reviews.qa=pass@6a501888961f0f96fb5eb17611a444a8932241e8`.
-- **Next:** Next ready review.
-- **Blocked:** nothing.
-
-## 2026-12-14 (Cursor) — #128 S3-7
-
-- **Done:** Reviewed #128 at `e76d1aa`. Verdict: **changes needed**. Gate requires
-  `pack.key` and incomplete key correctly blocks Start scanning (locked status + Retry). Docs
-  OK. Blocker: e2e API webServer lacks `TICKET_SIGNING_KEY`, so pack keys stay empty and door
-  ready e2e fails the new Signing key / Start scanning assertions (CI will too). Graph:
-  `reviews.qa=changes_needed@e76d1aaa469e07f2afd8bb1f6eb4197352a30bfa`.
-- **Next:** Re-review #128 when e2e sets a test signing key and door.spec is green.
+- **Done:** Scaffolded `project/qa/sprint-4-checklist.md` (S4-1..S4-4, SEC-1, SEC-2, ARCH-1,
+  INV-7..INV-10) with empty evidence while stories ship. Noted `FEATURE_PAID_TICKETS` default
+  off, fake Stripe (`STRIPE_CONNECT_FAKE`) for CI, and R4/R5 tegs assumptions (A$50→A$53.35
+  until R5). Confirmed #130 still **QA: pass at 51914f3** — no product commits since that
+  pass; no re-review.
+- **Next:** Open checklist PR; fill evidence as S4 PRs land; review remaining S3 follow-ups
+  when needed.
 - **Blocked:** nothing.
 
 ## 2026-12-14 (Cursor)
