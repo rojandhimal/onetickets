@@ -2,6 +2,21 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — SEC-27 ready for tegs
+
+**Done**
+
+- Recorded Design, Security and QA passes on #142 at `740c9b3`, with no blockers. Marked #142
+  ready for review. PM to track the remaining non-blocking notes before public launch.
+
+**Next**
+
+- S4-3 paid checkout once S4-1, S4-2, SEC-1 and ARCH-1 are done.
+
+**Blocked**
+
+- tegs merge of #142.
+
 ## 2026-12-27 (Cursor) — SEC-27 review fixes
 
 **Done**
