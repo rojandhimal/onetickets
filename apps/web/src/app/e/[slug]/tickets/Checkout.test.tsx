@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicEventDto } from '@onetickets/shared';
@@ -246,5 +246,102 @@ describe('Checkout component (S2-2)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Only 1 General Admission ticket was left.');
     expect(alert).toHaveTextContent("We've changed your order to 1. Check it and try again.");
+  });
+});
+
+describe('Checkout paid pricing (S4-2)', () => {
+  const paidEvent = () =>
+    publicEvent({
+      slug: 'paid-night',
+      priceFromAllInCents: 5335,
+      ticketTypes: [
+        {
+          id: 'tt_paid',
+          name: 'General Admission',
+          allInPriceCents: 5335,
+          spotsLeft: 5,
+          onSale: true,
+          maxPerOrder: 4,
+          soldOut: false,
+        },
+        {
+          id: 'tt_free',
+          name: 'Guest',
+          allInPriceCents: 0,
+          spotsLeft: 5,
+          onSale: true,
+          maxPerOrder: 2,
+          soldOut: false,
+        },
+      ],
+    });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  function mock(failFirst = false) {
+    const quotes: unknown[] = [];
+    let fail = failFirst;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/public/events/paid-night/pricing') {
+          const body = JSON.parse(String(init?.body)) as { items: { quantity: number }[] };
+          quotes.push(body);
+          if (fail) {
+            fail = false;
+            return Promise.resolve(new Response('{}', { status: 503 }));
+          }
+          const quantity = body.items[0]!.quantity;
+          const two = quantity === 2;
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                currency: 'AUD',
+                quantity,
+                ticketPriceCents: two ? 10000 : 5000,
+                buyerFeesCents: two ? 670 : 335,
+                buyerPaysCents: two ? 10670 : 5335,
+              }),
+            ),
+          );
+        }
+        return Promise.reject(new Error(`Unhandled fetch: ${url}`));
+      }),
+    );
+    return quotes;
+  }
+
+  it('shows all-in prices and asks the server for the total using ids and quantities', async () => {
+    const user = userEvent.setup();
+    const quotes = mock();
+    render(<Checkout event={paidEvent()} />);
+    expect(screen.getByText('A$53.35 each, all-in · up to 4 per order')).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'Order summary' });
+    expect(await within(summary).findByText('A$53.35')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Increase quantity for General Admission' }),
+    );
+    expect(await within(summary).findByText('A$106.70')).toBeInTheDocument();
+    expect(quotes.at(-1)).toEqual({ items: [{ ticketTypeId: 'tt_paid', quantity: 2 }] });
+    expect(screen.getByRole('button', { name: 'Paid checkout opens soon' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Increase quantity for Guest' }));
+    expect(within(summary).getByText('Free')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get 1 free ticket' })).toBeEnabled();
+  });
+
+  it('retries a checkout total that failed to load', async () => {
+    const user = userEvent.setup();
+    mock(true);
+    render(<Checkout event={paidEvent()} />);
+    expect(await screen.findByText("Couldn't load the total.")).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    const summary = screen.getByRole('region', { name: 'Order summary' });
+    expect(await within(summary).findByText('A$53.35')).toBeInTheDocument();
   });
 });

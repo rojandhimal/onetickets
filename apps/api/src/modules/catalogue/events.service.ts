@@ -1,8 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  calculatePricing,
   CITY_TIME_ZONES,
   type BannerDto,
+  type BuyerPricingDto,
+  type CheckoutPricingBody,
+  type PricingBreakdown,
+  type PricingPreviewQuery,
   type BrowseQuery,
   type BrowseResponse,
   type EventDraftDto,
@@ -31,7 +36,7 @@ import {
 } from './events.repository.js';
 import { toPlainLine, toPlainText } from '../../text/plain-text.js';
 import { PlacesProvider } from './places.js';
-import { allInPriceCents } from './pricing.js';
+import { allInPriceCents, fromAllInPriceCents } from './pricing.js';
 import { missingForPublish, slugFor } from './publish-check.js';
 import { PublicPageRevalidator } from './revalidation.js';
 import { eventAvailability, onSale, windowIsValid, type EventTimes } from './sales-window.js';
@@ -51,6 +56,7 @@ export interface TicketTypeSummary {
   capacity: number;
   maxPerOrder: number;
   priceCents: number;
+  absorbFees?: boolean;
   onSale: boolean;
   eventStatus: string;
 }
@@ -178,11 +184,30 @@ export class EventsService {
     const dto = await this.inScope(actor, async (tx) => {
       const event = await this.lockedEvent(tx, actor, eventId);
       this.checkWindow(event, input);
-      await this.events.addTicketType(
+      await this.checkTicketPricing(tx, actor, event, input, input.absorbFees ?? false);
+      const ticketTypeId = await this.events.addTicketType(
         tx,
         { id: eventId, organisationId: actor.organisationId },
         input,
       );
+      if (input.priceCents > 0) {
+        await recordAudit(
+          tx,
+          actor.organisationId,
+          actor.userId,
+          'ticket_type.price_changed',
+          null,
+          {
+            eventId,
+            ticketTypeId,
+            currency: 'AUD',
+            previousPriceCents: null,
+            priceCents: input.priceCents,
+            previousAbsorbFees: null,
+            absorbFees: input.absorbFees ?? false,
+          },
+        );
+      }
       await this.events.bumpVersion(tx, eventId);
       return this.draftDto(tx, actor, eventId);
     });
@@ -200,10 +225,38 @@ export class EventsService {
     const dto = await this.inScope(actor, async (tx) => {
       const event = await this.lockedEvent(tx, actor, eventId);
       this.checkWindow(event, input);
+      const previous = (await this.events.ticketTypes(tx, [eventId])).find(
+        (t) => t.id === ticketTypeId,
+      );
+      if (!previous) throw ticketTypeNotFound();
+      const absorbFees =
+        input.priceCents > 0 && (input.absorbFees ?? previous.absorb_fees ?? false);
+      await this.checkTicketPricing(tx, actor, event, input, absorbFees);
       const updated = await this.events
         .updateTicketType(tx, eventId, ticketTypeId, input)
         .catch(inventoryConflict);
       if (!updated) throw ticketTypeNotFound();
+      if (
+        previous.price_cents !== input.priceCents ||
+        Boolean(previous.absorb_fees) !== absorbFees
+      ) {
+        await recordAudit(
+          tx,
+          actor.organisationId,
+          actor.userId,
+          'ticket_type.price_changed',
+          null,
+          {
+            eventId,
+            ticketTypeId,
+            currency: 'AUD',
+            previousPriceCents: previous.price_cents,
+            priceCents: input.priceCents,
+            previousAbsorbFees: Boolean(previous.absorb_fees),
+            absorbFees,
+          },
+        );
+      }
       await this.events.bumpVersion(tx, eventId);
       return this.draftDto(tx, actor, eventId);
     });
@@ -290,6 +343,9 @@ export class EventsService {
       if (event.status === 'published') return this.draftDto(tx, actor, eventId);
       const types = await this.events.ticketTypes(tx, [eventId]);
       const hasPaidTicketTypes = types.some((t) => t.price_cents > 0);
+      if (hasPaidTicketTypes && !this.config.paidTickets) {
+        throw paidTicketsDisabled();
+      }
       const chargesEnabled = hasPaidTicketTypes
         ? await this.connect.chargesEnabled(tx, actor.organisationId)
         : true;
@@ -342,10 +398,67 @@ export class EventsService {
       const event = await this.events.findPublished(tx, slug);
       if (!event) return null;
       const now = new Date();
-      const types = await this.events.ticketTypes(tx, [event.id]);
-      const fromCents = await this.events.fromPriceCents(tx, event.id, now);
-      return this.toPublicDto(event, types, fromCents, now);
+      const includePaid = this.config.paidTickets;
+      const all = await this.events.ticketTypes(tx, [event.id]);
+      const types = includePaid ? all : all.filter((t) => t.price_cents === 0);
+      if (all.length > 0 && types.length === 0) return null;
+      const candidates = await this.events.fromPriceCandidates(tx, event.id, now, includePaid);
+      return this.toPublicDto(event, types, fromAllInPriceCents(candidates), now);
     });
+  }
+
+  /** Organiser's calculator preview; nothing is saved. */
+  async pricingPreview(
+    actor: Actor,
+    eventId: string,
+    query: PricingPreviewQuery,
+  ): Promise<PricingBreakdown> {
+    if (!this.config.paidTickets) throw paidTicketsDisabled();
+    return this.inScope(actor, async (tx) => {
+      const event = await this.events.find(tx, actor.organisationId, eventId);
+      if (!event) throw eventNotFound();
+      return calculatePricing({ priceCents: query.priceCents, absorbFees: query.absorbFees });
+    });
+  }
+
+  /** Checkout quote from stored prices. The buyer sends ids and quantities only. */
+  async checkoutPricing(slug: string, body: CheckoutPricingBody): Promise<BuyerPricingDto> {
+    if (!this.config.paidTickets) throw paidTicketsDisabled();
+    return this.uow.run({}, async (tx) => {
+      const event = await this.events.findPublished(tx, slug);
+      if (!event) throw eventNotFound();
+      const types = await this.events.ticketTypes(tx, [event.id]);
+      const lines = body.items.map((item) => {
+        const type = types.find((t) => t.id === item.ticketTypeId);
+        if (!type) throw ticketTypeNotFound();
+        if (item.quantity > type.max_per_order) {
+          throw new ApiError(
+            HttpStatus.UNPROCESSABLE_ENTITY,
+            'invalid_quantity',
+            `Can't be more than ${type.max_per_order}, the limit per order.`,
+            'items',
+          );
+        }
+        return {
+          priceCents: type.price_cents,
+          absorbFees: type.absorb_fees,
+          quantity: item.quantity,
+        };
+      });
+      const pricing = calculatePricing(lines);
+      return {
+        currency: pricing.currency,
+        quantity: pricing.quantity,
+        buyerPaysCents: pricing.buyerPaysCents,
+        buyerFeesCents: pricing.buyerFeesCents,
+        ticketPriceCents: pricing.ticketPriceCents,
+      };
+    });
+  }
+
+  /** Whether new paid-ticket screens are on for this request. */
+  paidTicketsEnabled(): boolean {
+    return this.config.paidTickets;
   }
 
   /** Private email-only fields. Call only after resolving an authorised order. */
@@ -380,6 +493,7 @@ export class EventsService {
         after,
         limit: query.limit + 1,
         now,
+        includePaid: this.config.paidTickets,
       });
       return { rows };
     });
@@ -396,7 +510,7 @@ export class EventsService {
         venueName: row.venue_name,
         online: row.online,
         banner: this.bannerDto(row),
-        priceFromAllInCents: allInPriceCents(row.price_from_cents),
+        priceFromAllInCents: fromAllInPriceCents(row.price_candidates),
       })),
       nextCursor:
         rows.length > query.limit && last
@@ -441,7 +555,8 @@ export class EventsService {
       capacity: row.capacity,
       maxPerOrder: row.max_per_order,
       priceCents: row.price_cents,
-      onSale: onSaleNow,
+      absorbFees: row.absorb_fees,
+      onSale: onSaleNow && (row.price_cents === 0 || this.config.paidTickets),
       eventStatus: row.event_status,
     };
   }
@@ -527,10 +642,36 @@ export class EventsService {
 
   private refusePaid(input: TicketTypeInput): void {
     if (input.priceCents > 0 && !this.config.paidTickets) {
+      throw paidTicketsDisabled();
+    }
+  }
+
+  private async checkTicketPricing(
+    tx: pg.PoolClient,
+    actor: Actor,
+    event: EventRow,
+    input: TicketTypeInput,
+    absorbFees: boolean,
+  ): Promise<void> {
+    if (input.priceCents === 0) return;
+    const pricing = calculatePricing({ priceCents: input.priceCents, absorbFees });
+    if (pricing.organiserNetCents < 0) {
       throw new ApiError(
         HttpStatus.UNPROCESSABLE_ENTITY,
-        'paid_tickets_disabled',
-        'Paid tickets are not available yet.',
+        'fees_exceed_price',
+        'The fees are more than this price. Raise the price or pass the fees on to buyers.',
+        'priceCents',
+      );
+    }
+    // A live event must keep what publishing needed: paid tickets need charge-ready payouts.
+    if (
+      event.status === 'published' &&
+      !(await this.connect.chargesEnabled(tx, actor.organisationId))
+    ) {
+      throw new ApiError(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'payouts_required',
+        'Finish setting up payouts to publish paid tickets.',
         'priceCents',
       );
     }
@@ -573,7 +714,14 @@ export class EventsService {
   }
 
   private toDraftDto(row: EventRow, types: TicketTypeRow[]): EventDraftDto {
+    const paid = this.config.paidTickets;
     return {
+      ...(paid
+        ? {
+            paidTicketsEnabled: true,
+            priceFromAllInCents: fromAllInPriceCents(types),
+          }
+        : {}),
       id: row.id,
       organisationId: row.organisation_id,
       status: row.status,
@@ -596,6 +744,16 @@ export class EventsService {
         capacity: t.capacity,
         maxPerOrder: t.max_per_order,
         priceCents: t.price_cents,
+        ...(paid
+          ? {
+              absorbFees: Boolean(t.absorb_fees),
+              currency: 'AUD' as const,
+              pricing: calculatePricing({
+                priceCents: t.price_cents,
+                absorbFees: Boolean(t.absorb_fees),
+              }),
+            }
+          : {}),
         salesStart: t.sales_start,
         salesEnd: t.sales_end,
         sold: t.sold,
@@ -615,7 +773,7 @@ export class EventsService {
     const ticketTypes = types.map((t) => ({
       id: t.id,
       name: t.name,
-      allInPriceCents: allInPriceCents(t.price_cents),
+      allInPriceCents: allInPriceCents(t.price_cents, Boolean(t.absorb_fees)),
       spotsLeft: t.capacity - t.sold - t.held,
       onSale: onSale(t.sales_start, t.sales_end, times(row), now),
       maxPerOrder: t.max_per_order,
@@ -636,7 +794,7 @@ export class EventsService {
       cancellationPolicy: row.cancellation_policy,
       hasContactEmail: row.has_contact_email,
       banner: this.bannerDto(row),
-      priceFromAllInCents: allInPriceCents(fromCents),
+      priceFromAllInCents: fromCents,
       spotsLeft,
       soldOut,
       ticketTypes,
@@ -659,6 +817,14 @@ function inventoryConflict(error: unknown): never {
   }
   throw error;
 }
+
+const paidTicketsDisabled = () =>
+  new ApiError(
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    'paid_tickets_disabled',
+    'Paid tickets are not available yet.',
+    'priceCents',
+  );
 
 const ticketTypeNotFound = () =>
   new ApiError(HttpStatus.NOT_FOUND, 'ticket_type_not_found', 'Ticket type not found.');

@@ -12,18 +12,19 @@ All need a session and a membership with `manageEvents` (owners and admins). The
 organisation decides what the caller can see: another organisation's event is `404
 event_not_found`, the same as one that does not exist.
 
-| Method and path                                   | Body                          | Success             |
-| ------------------------------------------------- | ----------------------------- | ------------------- |
-| `POST /organisations/:id/events`                  | `{ template }`                | 201 `EventDraftDto` |
-| `GET /organisations/:id/events`                   | none                          | 200 `EventListDto`  |
-| `GET /organisations/:id/events/:eventId`          | none                          | 200 `EventDraftDto` |
-| `PATCH /organisations/:id/events/:eventId`        | `EventDraftPatch`             | 200 `EventDraftDto` |
-| `POST /organisations/:id/events/:eventId/publish` | none                          | 200 `EventDraftDto` |
-| `POST …/events/:eventId/ticket-types`             | `TicketTypeInput`             | 201 `EventDraftDto` |
-| `PATCH …/events/:eventId/ticket-types/:typeId`    | `TicketTypeInput`             | 200 `EventDraftDto` |
-| `DELETE …/events/:eventId/ticket-types/:typeId`   | none                          | 200 `EventDraftDto` |
-| `PUT …/events/:eventId/banner`                    | the image (raw body, ≤ 10 MB) | 200 `EventDraftDto` |
-| `DELETE …/events/:eventId/banner`                 | none                          | 200 `EventDraftDto` |
+| Method and path                                   | Body                                            | Success                |
+| ------------------------------------------------- | ----------------------------------------------- | ---------------------- |
+| `POST /organisations/:id/events`                  | `{ template }`                                  | 201 `EventDraftDto`    |
+| `GET /organisations/:id/events`                   | none                                            | 200 `EventListDto`     |
+| `GET /organisations/:id/events/:eventId`          | none                                            | 200 `EventDraftDto`    |
+| `PATCH /organisations/:id/events/:eventId`        | `EventDraftPatch`                               | 200 `EventDraftDto`    |
+| `POST /organisations/:id/events/:eventId/publish` | none                                            | 200 `EventDraftDto`    |
+| `POST …/events/:eventId/ticket-types`             | `TicketTypeInput`                               | 201 `EventDraftDto`    |
+| `PATCH …/events/:eventId/ticket-types/:typeId`    | `TicketTypeInput`                               | 200 `EventDraftDto`    |
+| `DELETE …/events/:eventId/ticket-types/:typeId`   | none                                            | 200 `EventDraftDto`    |
+| `PUT …/events/:eventId/banner`                    | the image (raw body, ≤ 10 MB)                   | 200 `EventDraftDto`    |
+| `DELETE …/events/:eventId/banner`                 | none                                            | 200 `EventDraftDto`    |
+| `GET …/events/:eventId/pricing`                   | none; query `priceCents`, optional `absorbFees` | 200 `PricingBreakdown` |
 
 - **Templates.** A new event starts as a draft with one free "General admission" ticket type
   (capacity 40 for a workshop, 100 for a gig or blank, 150 for a school night, 30 for a meetup;
@@ -84,6 +85,7 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 | ----------------------------------- | ------------------------------------------------- | --------------------------- |
 | `GET /public/events`                | `city`, `when`, `price`, `cursor`, `limit`        | 200 `BrowseResponse`        |
 | `GET /public/events/:slug`          | none                                              | 200 `PublicEventDto`        |
+| `POST /public/events/:slug/pricing` | `{ items: [{ ticketTypeId, quantity }] }`         | 200 `BuyerPricingDto`       |
 | `POST /public/events/:slug/contact` | `AskOrganiserBody` (`FEATURE_ASK_ORGANISER=true`) | 202 `AskOrganiserResultDto` |
 | `GET /public/banners/:key`          | none                                              | 200 WebP image              |
 
@@ -106,13 +108,23 @@ No session needed. Only published events are visible; drafts are `404 event_not_
   with a night running to 5:00 am. Let D be today, or yesterday before 5:00 am. `tonight` starts
   from 5:00 pm on D (or now, if later) to 5:00 am on D+1; `this_weekend` from 5:00 pm Friday (or
   now) to 5:00 am Monday, the current weekend from Friday to Monday 5:00 am and the coming one
-  otherwise; `next_7_days` from now to 5:00 am on D+8. `price=paid` returns nothing until paid tickets exist.
-- **Prices** are all-in (fees included) and in whole cents, at most A$10,000 (`EVENT_LIMITS.priceCents`)
-  per ticket. Every ticket is free until Sprint 4, so they are 0. `priceFromAllInCents` on a browse
+  otherwise; `next_7_days` from now to 5:00 am on D+8. `price=paid` returns events whose from price is paid.
+- **Prices** shown to buyers are all-in (fees included) and in whole cents. The organiser's face
+  price is at most A$10,000 (`EVENT_LIMITS.priceCents`) per ticket. Paid prices need
+  `FEATURE_PAID_TICKETS=on`; see [pricing](../backend/pricing.md). `priceFromAllInCents` on a browse
   card and on the event page follows one rule: the cheapest all-in price among the types on sale
   now, or among all types when none is, so a finished early bird stops pulling the price down.
   `price=free` and `price=paid` filter on that same price, so a card under "Free" never shows
   "From A$x". Never work out a price in the web app.
+- **Paid ticket types.** `TicketTypeInput` takes optional `absorbFees` (default false: fees are
+  passed on; omitted on an update keeps the saved choice) and optional `currency` (`AUD` only).
+  While the flag is on, organiser responses include `paidTicketsEnabled`, `priceFromAllInCents`
+  and each ticket type's `pricing`. Adding or changing a paid type on a live event needs
+  charge-ready payouts.
+- **Pricing preview and quote.** The organiser preview computes fees for a face price without
+  saving. The public checkout quote accepts only ticket type ids and quantities (up to 20 distinct
+  types, each within its per-order limit) and returns the buyer's total from stored prices, without
+  the organiser's net. Both return `422 paid_tickets_disabled` while the flag is off.
 - **Sold out vs held (ARCH-2 / DES-10).** `PublicTicketTypeDto.soldOut` is true only when
   `sold >= capacity`. When `spotsLeft === 0` but `soldOut === false`, tickets are currently held by
   checkout sessions ("All taken right now. Check back in a few minutes."), never displayed as sold
@@ -142,25 +154,28 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 
 ## Errors
 
-| Status | `code`                   | When                                                                 |
-| ------ | ------------------------ | -------------------------------------------------------------------- |
-| 404    | `event_not_found`        | No such event in this organisation, or not published (public routes) |
-| 404    | `ticket_type_not_found`  | No such ticket type on this event                                    |
-| 409    | `stale_draft`            | Autosave sent an old `version`; `current` holds the draft as it is   |
-| 409    | `last_ticket_type`       | Removing the only ticket type of a live event                        |
-| 409    | `tickets_sold_or_held`   | Capacity below the tickets sold or held, or removing such a type     |
-| 413    | `image_too_large`        | Banner over 10 MB                                                    |
-| 415    | `unsupported_image`      | Banner is not a readable JPEG, PNG or WebP                           |
-| 422    | `invalid_request`        | Validation failed; `field` names the first bad field                 |
-| 422    | `ends_before_start`      | The end would be at or before the start                              |
-| 422    | `starts_in_past`         | Moving `startsAt` of a live event into the past                      |
-| 422    | `unknown_place`          | `placeId` on a `place` venue was not found in `PlacesProvider`       |
-| 422    | `sales_end_before_start` | A ticket type would stop selling before it starts                    |
-| 422    | `paid_tickets_disabled`  | A price above 0 while the `paid_tickets` flag is off                 |
-| 422    | `not_ready`              | Publishing with something missing; see `missing`                     |
-| 422    | `required_when_live`     | Clearing the venue of a live event                                   |
-| 429    | `rate_limited`           | Ask-organiser or other send caps                                     |
-| 404    | `not_found`              | Ask-organiser while `FEATURE_ASK_ORGANISER` is off                   |
+| Status | `code`                   | When                                                                          |
+| ------ | ------------------------ | ----------------------------------------------------------------------------- |
+| 404    | `event_not_found`        | No such event in this organisation, or not published (public routes)          |
+| 404    | `ticket_type_not_found`  | No such ticket type on this event                                             |
+| 409    | `stale_draft`            | Autosave sent an old `version`; `current` holds the draft as it is            |
+| 409    | `last_ticket_type`       | Removing the only ticket type of a live event                                 |
+| 409    | `tickets_sold_or_held`   | Capacity below the tickets sold or held, or removing such a type              |
+| 413    | `image_too_large`        | Banner over 10 MB                                                             |
+| 415    | `unsupported_image`      | Banner is not a readable JPEG, PNG or WebP                                    |
+| 422    | `invalid_request`        | Validation failed; `field` names the first bad field                          |
+| 422    | `ends_before_start`      | The end would be at or before the start                                       |
+| 422    | `starts_in_past`         | Moving `startsAt` of a live event into the past                               |
+| 422    | `unknown_place`          | `placeId` on a `place` venue was not found in `PlacesProvider`                |
+| 422    | `sales_end_before_start` | A ticket type would stop selling before it starts                             |
+| 422    | `paid_tickets_disabled`  | A price above 0 while the `paid_tickets` flag is off                          |
+| 422    | `fees_exceed_price`      | Absorbed fees are more than the ticket's face price                           |
+| 422    | `payouts_required`       | Adding or changing a paid ticket on a live event without charge-ready payouts |
+| 422    | `invalid_quantity`       | A checkout quote asks for more than the per-order limit                       |
+| 422    | `not_ready`              | Publishing with something missing; see `missing`                              |
+| 422    | `required_when_live`     | Clearing the venue of a live event                                            |
+| 429    | `rate_limited`           | Ask-organiser or other send caps                                              |
+| 404    | `not_found`              | Ask-organiser while `FEATURE_ASK_ORGANISER` is off                            |
 
 Validation messages for ticket types are codes too: `max_per_order_over_capacity` and
 `sales_end_before_start`.

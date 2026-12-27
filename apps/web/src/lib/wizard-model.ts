@@ -133,7 +133,11 @@ export function publishChecklist(
       value: first
         ? [
             first.name,
-            first.priceCents === 0 ? 'Free' : formatAud(first.priceCents),
+            first.priceCents === 0
+              ? 'Free'
+              : first.pricing
+                ? `${formatAud(first.pricing.buyerPaysCents)} all-in`
+                : 'Paid ticket unavailable',
             `${first.capacity} ${first.capacity === 1 ? 'ticket' : 'tickets'}`,
           ]
             .join(' · ')

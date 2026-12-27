@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PublicEventDto } from './events.js';
 import type { TicketDto } from './tickets.js';
+import type { BuyerPricingDto } from '../pricing.js';
 
 /**
  * API contract for free orders (S2-2) and the buyer's tickets (S2-3). Public routes live under
@@ -39,6 +40,8 @@ export interface OrderTicketsDto {
   event: OrderEventDto;
   /** In ticket type order, then issue order: "Ticket 1 of n". */
   tickets: TicketDto[];
+  /** The all-in price recorded when the order was booked. */
+  pricing?: BuyerPricingDto;
 }
 
 export interface CreatedOrderDto extends OrderTicketsDto {

@@ -2,6 +2,16 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — S4-2 fee calculator and all-in pricing
+
+- **Done:** S4-2 ([#144](https://github.com/rojandhimal/onetickets/pull/144)) behind
+  `FEATURE_PAID_TICKETS`: one server-side pricing function, organiser fee calculator with absorbed
+  fees, all-in prices on cards, event pages, checkout and receipts, and migration 0017. Free
+  checkout refuses paid tickets.
+- **Next:** CI and QA, Security and ProductDesign reviews on #144.
+- **Blocked:** Nothing for review. Confirm the provisional fee rates and R5 with tegs before
+  turning paid tickets on for buyers.
+
 ## 2026-12-27 (Cursor) — S4-1 synced with main
 
 - **Done:** Merged `main` into #130 and resolved conflicts, keeping both Stripe Connect and Ask the

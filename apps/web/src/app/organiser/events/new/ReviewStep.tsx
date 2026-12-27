@@ -4,6 +4,7 @@ import type { ConnectStatusDto, EventDraftDto } from '@onetickets/shared';
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import screen from '@/components/screen.module.css';
+import { cardPriceLabel } from '@/lib/browse';
 import { fetchConnectStatus } from '@/lib/connect-client';
 import { publishEvent } from '@/lib/events-client';
 import {
@@ -18,6 +19,12 @@ import {
 } from '@/lib/wizard-model';
 import { eventEyebrow } from '@/lib/zoned-time';
 import styles from './wizard.module.css';
+
+function reviewPrice(event: EventDraftDto): string {
+  if (!event.ticketTypes.some((t) => t.priceCents > 0)) return 'Free';
+  if (event.priceFromAllInCents === undefined) return 'Paid tickets are not available yet.';
+  return cardPriceLabel(event.priceFromAllInCents);
+}
 
 /** Artboard 8c. The Publish button is never disabled; pressing it explains what's missing. */
 export function ReviewStep({
@@ -132,7 +139,7 @@ export function ReviewStep({
             )}
             <span className={styles.previewTitle}>{event.name ?? 'Untitled event'}</span>
             <span className={styles.previewPlace}>{place || 'Venue to be added'}</span>
-            <strong>Free</strong>
+            <strong>{reviewPrice(event)}</strong>
           </div>
         </section>
 

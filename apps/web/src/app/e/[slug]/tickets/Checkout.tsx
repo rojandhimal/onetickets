@@ -3,8 +3,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { HoldDto, PublicEventDto, PublicTicketTypeDto } from '@onetickets/shared';
-import { confirmationPath } from '@onetickets/shared';
+import type {
+  BuyerPricingDto,
+  HoldDto,
+  PublicEventDto,
+  PublicTicketTypeDto,
+} from '@onetickets/shared';
+import { confirmationPath, formatAud } from '@onetickets/shared';
 import { stashConfirmedOrder } from '@/lib/tickets';
 import {
   checkoutButtonLabel,
@@ -78,6 +83,39 @@ export function Checkout({ event }: CheckoutProps) {
 
   // Selected ticket type (for single-type hold reservation)
   const selectedType = event.ticketTypes.find((t) => (quantities[t.id] ?? 0) > 0);
+
+  const paidSelection = !!selectedType && selectedType.allInPriceCents > 0;
+  const paidTypeId = paidSelection ? selectedType!.id : null;
+  const quoteKey = paidTypeId ? `${paidTypeId}:${totalQuantity}` : '';
+  const [quote, setQuote] = useState<{
+    key: string;
+    pricing?: BuyerPricingDto;
+    failed?: boolean;
+  } | null>(null);
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!paidTypeId) return;
+    const controller = new AbortController();
+    void fetch(`/api/public/events/${encodeURIComponent(event.slug)}/pricing`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ items: [{ ticketTypeId: paidTypeId, quantity: totalQuantity }] }),
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('pricing unavailable');
+        const pricing = (await response.json()) as BuyerPricingDto;
+        if (!controller.signal.aborted) setQuote({ key: quoteKey, pricing });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setQuote({ key: quoteKey, failed: true });
+      });
+    return () => controller.abort();
+  }, [paidTypeId, totalQuantity, quoteKey, event.slug, quoteAttempt]);
+
+  const currentQuote = quote?.key === quoteKey ? quote : null;
 
   // Keep a ref to hold credentials for cleanup on unmount
   const activeHoldRef = useRef<HoldDto | null>(null);
@@ -196,7 +234,7 @@ export function Checkout({ event }: CheckoutProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isBooking || totalQuantity === 0) return;
+    if (isBooking || totalQuantity === 0 || paidSelection) return;
 
     setSubmittedOnce(true);
     const formErrors = validateCheckoutForm({ name, email });
@@ -345,9 +383,13 @@ export function Checkout({ event }: CheckoutProps) {
                     <div className={styles.ticketInfo}>
                       <div className={styles.ticketName}>{type.name}</div>
                       <div className={styles.ticketMeta}>
-                        {isSoldOut
-                          ? 'Free · all taken'
-                          : `Free · up to ${type.maxPerOrder} per order`}
+                        {type.allInPriceCents > 0
+                          ? `${formatAud(type.allInPriceCents)} each, all-in · ${
+                              isSoldOut ? 'all taken' : `up to ${type.maxPerOrder} per order`
+                            }`
+                          : isSoldOut
+                            ? 'Free · all taken'
+                            : `Free · up to ${type.maxPerOrder} per order`}
                       </div>
                     </div>
 
@@ -467,22 +509,70 @@ export function Checkout({ event }: CheckoutProps) {
           </section>
 
           <section className={styles.card} aria-label="Order summary">
-            <div className={styles.summaryRow}>
-              <span>Total</span>
-              <span>Free</span>
-            </div>
+            {paidSelection && selectedType ? (
+              <div aria-live="polite">
+                {currentQuote?.pricing ? (
+                  <>
+                    <div className={styles.summaryRow}>
+                      <span>
+                        {totalQuantity} × {selectedType.name}
+                      </span>
+                      <span>{formatAud(currentQuote.pricing.ticketPriceCents)}</span>
+                    </div>
+                    <div className={styles.summaryRow}>
+                      <span>Booking fees</span>
+                      <span>{formatAud(currentQuote.pricing.buyerFeesCents)}</span>
+                    </div>
+                    <div className={styles.summaryRow}>
+                      <span>Total</span>
+                      <span>{formatAud(currentQuote.pricing.buyerPaysCents)}</span>
+                    </div>
+                    <p className={styles.footnote}>
+                      Includes GST. This is the price you saw on the event page.
+                    </p>
+                  </>
+                ) : currentQuote?.failed ? (
+                  <div>
+                    <p>Couldn't load the total.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuote(null);
+                        setQuoteAttempt((n) => n + 1);
+                      }}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.summaryRow}>
+                    <span>Total</span>
+                    <span>Calculating…</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={styles.summaryRow}>
+                <span>Total</span>
+                <span>Free</span>
+              </div>
+            )}
 
             <button
               type="submit"
               className={styles.submitButton}
-              disabled={totalQuantity === 0 || isBooking}
+              disabled={totalQuantity === 0 || isBooking || paidSelection}
               aria-disabled={isBooking}
             >
-              {checkoutButtonLabel(totalQuantity, isBooking)}
+              {paidSelection
+                ? 'Paid checkout opens soon'
+                : checkoutButtonLabel(totalQuantity, isBooking)}
             </button>
 
             <p className={styles.footnote}>
-              Free tickets can be released any time before the event.
+              {paidSelection
+                ? 'Paid tickets cannot be bought yet.'
+                : 'Free tickets can be released any time before the event.'}
             </p>
           </section>
         </form>

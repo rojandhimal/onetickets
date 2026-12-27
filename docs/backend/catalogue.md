@@ -39,7 +39,8 @@ Schema `catalogue`:
   copied from a place venue for browse; online events have none and show in every city.
 - `ticket_types`: belongs to an event, with `organisation_id` repeated so RLS needs no join.
   Capacity 1 to 100,000, max per order at most the capacity, price in whole cents up to
-  1,000,000 (A$10,000, `ticket_types_price_limit`).
+  1,000,000 (A$10,000, `ticket_types_price_limit`). `currency` is `AUD`; `absorb_fees` says whether
+  the organiser pays the fees ([pricing](pricing.md)).
 
 Schema `inventory`:
 
@@ -93,10 +94,10 @@ this module.
 ## Known limits and follow-ups
 
 - SEC-15: per-user rate limit on banner uploads and one image job at a time.
-- Prices: the "from" price rule (cheapest type on sale, else cheapest of all) is one SQL function,
-  `catalogue.from_price_cents` (migration 0006), used by browse, its free/paid filter and the event
-  page. Its on-sale test, `catalogue.ticket_on_sale`, repeats `sales-window.ts`, which still sets each
-  type's `onSale` flag; an integration test keeps the two in step. Fees go on top in `pricing.ts`
-  (Sprint 4), and only ever raise a price above 0, so free stays free.
+- Prices: the "from" price rule (cheapest type on sale, else cheapest of all) starts in one SQL
+  function, `catalogue.from_price_candidates` (migration 0017), used by browse, its free/paid filter
+  and the event page. Its on-sale test, `catalogue.ticket_on_sale`, repeats `sales-window.ts`, which
+  still sets each type's `onSale` flag; an integration test keeps the two in step. The api prices the
+  candidates with `calculatePricing()` ([pricing](pricing.md)). Free stays free.
 - Revalidation is fire-and-forget: a signal lost while the web app is down is not retried, so the
   page is stale until its 60 s cache time ends. An edge purge (Cloudflare) is not wired up yet.

@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!event) return { title: 'Event not found' };
   return {
     title: `Get your tickets · ${event.name}`,
-    description: `Get free tickets to ${event.name}. No account or password needed.`,
+    description: event.ticketTypes.some((t) => t.allInPriceCents > 0)
+      ? `Get tickets to ${event.name}. No account or password needed.`
+      : `Get free tickets to ${event.name}. No account or password needed.`,
   };
 }
 

@@ -7,6 +7,7 @@ import {
   type SalesStart,
   type TicketTypeDto,
   type TicketTypeInput,
+  audInput,
   formatAud,
 } from '@onetickets/shared';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
@@ -23,6 +24,7 @@ import {
 } from '@/lib/ticket-edit';
 import { isSkippedTime, isoToWallClock, wallClockToIso } from '@/lib/zoned-time';
 import { ConnectPayoutsCard } from './ConnectPayoutsCard';
+import { PAID_PRICE_ERROR, paidPrice, TicketPricingFields } from './TicketPricingFields';
 import styles from './wizard.module.css';
 
 export type TicketSaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'refused';
@@ -44,9 +46,14 @@ export function maxPerOrderErrorText(capacity: number): string {
 }
 
 export function ticketSummaryLine(
-  ticket: Pick<TicketTypeDto, 'priceCents' | 'capacity' | 'maxPerOrder'>,
+  ticket: Pick<TicketTypeDto, 'priceCents' | 'capacity' | 'maxPerOrder' | 'pricing'>,
 ): string {
-  const price = ticket.priceCents === 0 ? 'Free' : formatAud(ticket.priceCents);
+  const price =
+    ticket.priceCents === 0
+      ? 'Free'
+      : ticket.pricing
+        ? `${formatAud(ticket.pricing.buyerPaysCents)} all-in`
+        : 'Paid ticket unavailable';
   const count = `${ticket.capacity} ${ticket.capacity === 1 ? 'ticket' : 'tickets'}`;
   return `${price} · ${count} · up to ${ticket.maxPerOrder} per order`;
 }
@@ -87,6 +94,10 @@ type DraftFields = {
   endKind: SalesEndKind;
   endDate: string;
   endTime: string;
+  /** Optional so edits kept on the device before S4-2 still restore. */
+  ticketKind?: 'free' | 'paid';
+  priceText?: string;
+  absorbFees?: 'true' | 'false';
 };
 
 function fieldsFromTicket(ticket: TicketTypeDto, tz: string): DraftFields {
@@ -103,6 +114,9 @@ function fieldsFromTicket(ticket: TicketTypeDto, tz: string): DraftFields {
     endKind: ticket.salesEnd.kind,
     endDate: endWall?.date ?? '',
     endTime: endWall?.time ?? '17:00',
+    ticketKind: ticket.priceCents > 0 ? 'paid' : 'free',
+    priceText: ticket.priceCents > 0 ? audInput(ticket.priceCents) : '',
+    absorbFees: ticket.absorbFees ? 'true' : 'false',
   };
 }
 
@@ -121,7 +135,7 @@ function blankTicketFields(): DraftFields {
 }
 
 type ServerFieldErrors = Partial<
-  Record<'name' | 'capacity' | 'maxPerOrder' | 'salesStart' | 'salesEnd', string>
+  Record<'name' | 'capacity' | 'maxPerOrder' | 'priceCents' | 'salesStart' | 'salesEnd', string>
 >;
 
 /** "2.5" or "2,5": a number, but not a whole one. */
@@ -256,10 +270,22 @@ export function TicketsStep({
         salesEndError = SALES_END_BEFORE_START_ERROR;
       }
 
+      const isPaid = current.ticketKind === 'paid';
+      const paidCents = isPaid ? paidPrice(current.priceText) : 0;
+      let priceError: string | null = null;
+      if (isPaid && paidCents === null) {
+        if ((current.priceText ?? '').trim() !== '' || showUntouched || touched.priceCents) {
+          priceError = PAID_PRICE_ERROR;
+        }
+      } else if (serverErrors.priceCents) {
+        priceError = serverErrors.priceCents;
+      }
+
       const hasClientError = !!(
         nameError ||
         capacityError ||
         maxPerOrderError ||
+        priceError ||
         startError ||
         salesEndError
       );
@@ -275,12 +301,16 @@ export function TicketsStep({
         maxOrd <= cap &&
         maxOrd <= EVENT_LIMITS.maxPerOrder &&
         salesStart &&
-        salesEnd
+        salesEnd &&
+        paidCents !== null
           ? {
               name: trimmedName,
               capacity: cap,
               maxPerOrder: maxOrd,
-              priceCents: 0,
+              priceCents: paidCents,
+              ...(currentEvent.paidTicketsEnabled || isPaid
+                ? { absorbFees: isPaid && current.absorbFees === 'true' }
+                : {}),
               salesStart,
               salesEnd,
             }
@@ -290,6 +320,7 @@ export function TicketsStep({
         nameError,
         capacityError,
         maxPerOrderError,
+        priceError,
         startError,
         salesEndError,
         hasClientError,
@@ -346,7 +377,7 @@ export function TicketsStep({
 
       if (result.kind === 'invalid') {
         const msg = mapServerErrorMessage(result.message, result.code, fieldsRef.current);
-        const field = (result.field ??
+        const field = ((result.field === 'absorbFees' ? 'priceCents' : result.field) ??
           (result.code === 'sales_end_before_start'
             ? 'salesEnd'
             : result.code === 'max_per_order_over_capacity'
@@ -580,11 +611,8 @@ export function TicketsStep({
 
   const collapsedTypes = event.ticketTypes.filter((t) => t.id !== activeId);
   const activeTicket = event.ticketTypes.find((t) => t.id === activeId) ?? null;
-  const { nameError, capacityError, maxPerOrderError, startError, salesEndError } = evaluate(
-    fields,
-    event,
-    false,
-  );
+  const { nameError, capacityError, maxPerOrderError, priceError, startError, salesEndError } =
+    evaluate(fields, event, false);
 
   const startSkipped = !!(
     fields.startKind === 'at' &&
@@ -610,10 +638,12 @@ export function TicketsStep({
         </h1>
       </div>
 
-      <ConnectPayoutsCard
-        organisationId={event.organisationId}
-        returnPath={`/organiser/events/new/tickets?draft=${encodeURIComponent(event.id)}`}
-      />
+      {(fields.ticketKind === 'paid' || event.ticketTypes.some((t) => t.priceCents > 0)) && (
+        <ConnectPayoutsCard
+          organisationId={event.organisationId}
+          returnPath={`/organiser/events/new/tickets?draft=${encodeURIComponent(event.id)}`}
+        />
+      )}
 
       {bannerError && (
         <div role="alert" className={`${screen.notice} ${screen.noticeError}`}>
@@ -659,12 +689,47 @@ export function TicketsStep({
         aria-label={fields.name.trim() ? `${fields.name.trim()} ticket` : 'Ticket type'}
       >
         <div className={styles.ticketCardHeader}>
-          <div className={styles.freeLine}>
-            <span className={styles.tick}>
-              <Icon name="check" size={16} />
-            </span>
-            <span>Free ticket. No fees for you or your guests.</span>
-          </div>
+          {event.paidTicketsEnabled ? (
+            <div
+              className={`${styles.segmented} ${styles.ticketKind}`}
+              role="group"
+              aria-label="Ticket price type"
+            >
+              <button
+                type="button"
+                className={styles.segment}
+                aria-pressed={fields.ticketKind !== 'paid'}
+                onClick={() => {
+                  clearServerError('priceCents');
+                  updateFields({ ticketKind: 'free', absorbFees: 'false' }, true);
+                }}
+              >
+                Free
+              </button>
+              <button
+                type="button"
+                className={styles.segment}
+                aria-pressed={fields.ticketKind === 'paid'}
+                onClick={() => {
+                  clearServerError('priceCents');
+                  updateFields({ ticketKind: 'paid' }, true);
+                }}
+              >
+                Paid
+              </button>
+            </div>
+          ) : fields.ticketKind === 'paid' ? (
+            <div className={styles.freeLine}>
+              <span>Paid tickets are not available yet.</span>
+            </div>
+          ) : (
+            <div className={styles.freeLine}>
+              <span className={styles.tick}>
+                <Icon name="check" size={16} />
+              </span>
+              <span>Free ticket. No fees for you or your guests.</span>
+            </div>
+          )}
           {canRemoveActive && (
             <button
               type="button"
@@ -696,6 +761,37 @@ export function TicketsStep({
           />
           <FieldError id="tt-name-error" message={nameError} />
         </div>
+
+        {event.paidTicketsEnabled && fields.ticketKind !== 'paid' && (
+          <div className={styles.freeLine}>
+            <span className={styles.tick}>
+              <Icon name="check" size={16} />
+            </span>
+            <span>Free ticket. No fees for you or your guests.</span>
+          </div>
+        )}
+
+        {event.paidTicketsEnabled && fields.ticketKind === 'paid' && (
+          <TicketPricingFields
+            event={event}
+            priceText={fields.priceText ?? ''}
+            absorbFees={fields.absorbFees === 'true'}
+            error={priceError}
+            onPriceChange={(priceText) => {
+              clearServerError('priceCents');
+              updateFields({ priceText });
+            }}
+            onAbsorbChange={(absorb) => {
+              clearServerError('priceCents');
+              updateFields({ absorbFees: absorb ? 'true' : 'false' }, true);
+            }}
+            onBlur={() => void handleBlur('priceCents')}
+          />
+        )}
+
+        {fields.ticketKind === 'paid' && !event.paidTicketsEnabled && priceError && (
+          <FieldError id="tt-price-error" message={priceError} />
+        )}
 
         <div className={styles.field}>
           <label htmlFor="tt-capacity">How many tickets?</label>
