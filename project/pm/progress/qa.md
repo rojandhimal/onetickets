@@ -2,7 +2,29 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Sprint 4 checklist scaffold
+
+- **Done:** Scaffolded `project/qa/sprint-4-checklist.md` (S4-1..S4-4, SEC-1, SEC-2, ARCH-1,
+  INV-7..INV-10) with empty evidence while stories ship. Noted `FEATURE_PAID_TICKETS` default
+  off, fake Stripe (`STRIPE_CONNECT_FAKE`) for CI, and R4/R5 tegs assumptions (A$50→A$53.35
+  until R5). Confirmed #130 still **QA: pass at 51914f3** — no product commits since that
+  pass; no re-review.
+- **Next:** Open checklist PR; fill evidence as S4 PRs land; review remaining S3 follow-ups
+  when needed.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor)
+
+- **Done:** Passed #126 SEC-13 at f52a918. Checked `FEATURE_ASK_ORGANISER` (off → 404), no
+  organiser email in responses, same `202 accepted` for known/unknown/no-contact,
+  per-email/IP/global rate limits + spoofed XFF, shared contract + unit + CI integration,
+  docs (privacy/API/threat-model). Abuse reporting deferred to tegs — non-blocking
+  (documented). Mutation probe: unknown→404 fails the same-response unit test. Graph:
+  `reviews.qa=pass@f52a918`.
+- **Next:** Next ready review or sprint.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor) — earlier
 
 - **Done:** #116 merged at `53a533d`. Sprint 3 acceptance is on main.
 - **Next:** Next ready review or sprint.

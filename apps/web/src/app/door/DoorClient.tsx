@@ -1,12 +1,21 @@
 'use client';
 
-import { DOOR_NAME_PRESETS, type DoorEventDto } from '@onetickets/shared';
+import { DOOR_NAME_PRESETS, type DoorEventDto, type OfflinePackDto } from '@onetickets/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { signOut } from '@/lib/auth-client';
 import { clearDoorPick, fetchDoorEvents, saveDoorPick, scanHref } from '@/lib/door';
-import { clearOfflinePacks, fetchOfflinePack } from '@/lib/offline-pack';
+import {
+  clearOfflinePacks,
+  DoorEventEndedError,
+  doorTimeRemaining,
+  fetchOfflinePack,
+  listQueuedScans,
+  subscribeDoorChanges,
+  wipeExpiredDoorData,
+} from '@/lib/offline-pack';
 import { eventEyebrow } from '@/lib/zoned-time';
+import { DoorDeletionStatus, DoorEndingWarning, DoorSyncNotices } from './DoorNotices';
 import styles from './door.module.css';
 
 type Step = 'pick' | 'ready';
@@ -35,6 +44,35 @@ export function DoorClient({
   const [signingOut, setSigningOut] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [pack, setPack] = useState<PackProgress | null>(null);
+  const [downloadedPack, setDownloadedPack] = useState<OfflinePackDto | null>(null);
+  const [endedEventId, setEndedEventId] = useState<string | null>(null);
+  const [pendingSync, setPendingSync] = useState(0);
+  const endedHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (step === 'ready' && endedEventId && endedEventId === eventId) {
+      endedHeadingRef.current?.focus();
+    }
+  }, [step, endedEventId, eventId]);
+
+  useEffect(() => {
+    if (step !== 'ready' || !eventId) return;
+    let cancelled = false;
+    const refresh = () => {
+      void listQueuedScans(eventId).then(
+        (rows) => {
+          if (!cancelled) setPendingSync(rows.length);
+        },
+        () => undefined,
+      );
+    };
+    refresh();
+    const unsubscribe = subscribeDoorChanges(refresh);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [step, eventId]);
 
   useEffect(() => {
     void fetchDoorEvents(organisationId).then((items) => setEvents(items ?? []));
@@ -43,6 +81,81 @@ export function DoorClient({
   const doorName = doorPreset === 'Other…' ? otherDoor.trim() : doorPreset;
   const selected = events?.find((e) => e.id === eventId) ?? null;
   const canContinue = Boolean(selected && doorName.length > 0 && doorName.length <= 64);
+
+  function applyDownloadedPack(
+    downloaded: Awaited<ReturnType<typeof fetchOfflinePack>>,
+  ): PackProgress {
+    if (!downloaded) {
+      return {
+        guests: false,
+        key: false,
+        revoked: false,
+        checkIns: false,
+        error: 'Download failed. Check Wi‑Fi and try again.',
+      };
+    }
+    const hasKey = downloaded.keys.length > 0;
+    return {
+      guests: true,
+      key: hasKey,
+      revoked: true,
+      checkIns: true,
+      // S3-7: Start scanning waits for all four checklist items (handoff-s3).
+      error: hasKey
+        ? null
+        : 'Signing key missing from this pack. Start scanning stays locked until a key downloads.',
+    };
+  }
+
+  useEffect(() => {
+    if (!downloadedPack) return;
+    const end = () => {
+      setEndedEventId(downloadedPack.eventId);
+      setDownloadedPack(null);
+      setPack(null);
+    };
+    let timer: number | undefined;
+    const check = () => {
+      window.clearTimeout(timer);
+      const remaining = doorTimeRemaining(downloadedPack);
+      if (remaining <= 0) end();
+      else timer = window.setTimeout(check, Math.min(remaining, 60_000));
+    };
+    check();
+    const unsubscribe = subscribeDoorChanges((change) => {
+      const wipe = change.wipes.find((row) => row.eventId === downloadedPack.eventId);
+      if (wipe?.reason === 'ended') end();
+      else if (wipe || change.cleared) {
+        setDownloadedPack(null);
+        setPack(null);
+      }
+    });
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [downloadedPack]);
+
+  function downloadPackFor(eventId: string) {
+    setDownloading(true);
+    void fetchOfflinePack(organisationId, eventId)
+      .then((downloaded) => {
+        setDownloadedPack(downloaded);
+        setPack(applyDownloadedPack(downloaded));
+      })
+      .catch((error: unknown) => {
+        setDownloadedPack(null);
+        if (error instanceof DoorEventEndedError) {
+          setEndedEventId(eventId);
+          setPack(null);
+        } else {
+          setPack(applyDownloadedPack(null));
+        }
+      })
+      .finally(() => setDownloading(false));
+  }
 
   function onContinue() {
     if (!selected || !canContinue) return;
@@ -57,31 +170,9 @@ export function DoorClient({
     saveDoorPick(pick);
     setStep('ready');
     setPack(null);
-    setDownloading(true);
-    void fetchOfflinePack(organisationId, selected.id)
-      .then((downloaded) => {
-        if (!downloaded) {
-          setPack({
-            guests: false,
-            key: false,
-            revoked: false,
-            checkIns: false,
-            error: 'Download failed. Check Wi‑Fi and try again.',
-          });
-          return;
-        }
-        setPack({
-          guests: true,
-          key: downloaded.keys.length > 0,
-          revoked: true,
-          checkIns: true,
-          error:
-            downloaded.keys.length === 0
-              ? 'Online only until a signing key is available — offline QR verify needs the key.'
-              : null,
-        });
-      })
-      .finally(() => setDownloading(false));
+    setDownloadedPack(null);
+    setEndedEventId(null);
+    downloadPackFor(selected.id);
   }
 
   async function onSignOut() {
@@ -93,9 +184,13 @@ export function DoorClient({
     else setSigningOut(false);
   }
 
-  const packReady = Boolean(pack && pack.guests && pack.revoked && pack.checkIns && !downloading);
+  // Handoff S3-3 / S3-7: CTA only when all four pack items (including signing key) are done.
+  const packReady = Boolean(
+    pack && pack.guests && pack.key && pack.revoked && pack.checkIns && !downloading,
+  );
 
   if (step === 'ready' && selected) {
+    const ended = endedEventId === selected.id;
     const progress = pack
       ? [pack.guests, pack.key, pack.revoked, pack.checkIns].filter(Boolean).length
       : 0;
@@ -103,7 +198,13 @@ export function DoorClient({
       <div className={styles.page}>
         <header className={styles.header}>
           <div>
-            <h1>Ready to scan</h1>
+            {ended ? (
+              <h1 ref={endedHeadingRef} tabIndex={-1}>
+                This event has ended
+              </h1>
+            ) : (
+              <h1>Ready to scan</h1>
+            )}
             <p className={styles.org}>{organisationName}</p>
           </div>
           <button
@@ -124,82 +225,86 @@ export function DoorClient({
             </span>
             <span className={styles.hint}>Door: {doorName}</span>
           </div>
-          <p className={styles.hint}>Do this on Wi‑Fi before doors.</p>
-          <div
-            className={styles.progress}
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={4}
-            aria-valuenow={progress}
-            aria-label="Offline pack download"
-          >
-            <span style={{ width: `${(progress / 4) * 100}%` }} />
-          </div>
-          <ul className={styles.checklist}>
-            <li data-done={pack?.guests ? 'true' : 'false'}>Tickets and guest names</li>
-            <li data-done={pack?.key ? 'true' : 'false'}>Signing key</li>
-            <li data-done={pack?.revoked ? 'true' : 'false'}>Refunded and cancelled tickets</li>
-            <li data-done={pack?.checkIns ? 'true' : 'false'}>Check-ins from other doors</li>
-          </ul>
-          {pack?.error ? (
-            <p className={styles.hint} role="status">
-              {pack.error}
-            </p>
-          ) : null}
-          {downloading ? <p className={styles.hint}>Downloading…</p> : null}
-          {packReady ? (
-            <a
-              className={styles.primary}
-              href={scanHref({ organisationId, eventId: selected.id, doorName })}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textDecoration: 'none',
-              }}
-            >
-              Start scanning
-            </a>
-          ) : (
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={downloading}
-              onClick={() => {
-                if (!selected) return;
-                setDownloading(true);
-                void fetchOfflinePack(organisationId, selected.id)
-                  .then((downloaded) => {
-                    if (!downloaded) {
-                      setPack({
-                        guests: false,
-                        key: false,
-                        revoked: false,
-                        checkIns: false,
-                        error: 'Download failed. Check Wi‑Fi and try again.',
-                      });
-                      return;
-                    }
-                    setPack({
-                      guests: true,
-                      key: downloaded.keys.length > 0,
-                      revoked: true,
-                      checkIns: true,
-                      error:
-                        downloaded.keys.length === 0
-                          ? 'No signing key on this API yet — online scan still works.'
-                          : null,
-                    });
-                  })
-                  .finally(() => setDownloading(false));
-              }}
-            >
-              {downloading ? 'Downloading…' : 'Retry download'}
+          {ended ? <DoorDeletionStatus /> : null}
+          <DoorSyncNotices />
+          {ended ? (
+            <button type="button" className={styles.primary} onClick={() => setStep('pick')}>
+              Change event or door
             </button>
+          ) : (
+            <>
+              <p className={styles.hint}>Do this on Wi‑Fi before doors.</p>
+              <p className={styles.hint}>
+                This phone deletes this event&apos;s offline data when the event ends. Connect to
+                Wi‑Fi before then to sync any offline check-ins.
+              </p>
+              <DoorEndingWarning
+                timing={downloadedPack}
+                pending={pendingSync}
+                timeZone={selected.timeZone}
+              />
+              <div
+                className={styles.progress}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={4}
+                aria-valuenow={progress}
+                aria-label="Offline pack download"
+              >
+                <span style={{ width: `${(progress / 4) * 100}%` }} />
+              </div>
+              <ul className={styles.checklist}>
+                <li data-done={pack?.guests ? 'true' : 'false'}>Tickets and guest names</li>
+                <li data-done={pack?.key ? 'true' : 'false'}>Signing key</li>
+                <li data-done={pack?.revoked ? 'true' : 'false'}>Refunded and cancelled tickets</li>
+                <li data-done={pack?.checkIns ? 'true' : 'false'}>Check-ins from other doors</li>
+              </ul>
+              {pack?.error ? (
+                <p className={styles.hint} role="status">
+                  {pack.error}
+                </p>
+              ) : null}
+              {downloading ? <p className={styles.hint}>Downloading…</p> : null}
+              {endedEventId === selected.id ? null : packReady ? (
+                <a
+                  className={styles.primary}
+                  href={scanHref({ organisationId, eventId: selected.id, doorName })}
+                  onClick={(event) => {
+                    if (downloadedPack && doorTimeRemaining(downloadedPack) <= 0) {
+                      event.preventDefault();
+                      setEndedEventId(selected.id);
+                      setDownloadedPack(null);
+                      setPack(null);
+                      void wipeExpiredDoorData().catch(() => undefined);
+                    }
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Start scanning
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.primary}
+                  disabled={downloading}
+                  onClick={() => {
+                    if (!selected) return;
+                    downloadPackFor(selected.id);
+                  }}
+                >
+                  {downloading ? 'Downloading…' : 'Retry download'}
+                </button>
+              )}
+              <button type="button" className={styles.signOut} onClick={() => setStep('pick')}>
+                Change event or door
+              </button>
+            </>
           )}
-          <button type="button" className={styles.signOut} onClick={() => setStep('pick')}>
-            Change event or door
-          </button>
         </main>
       </div>
     );
@@ -222,6 +327,7 @@ export function DoorClient({
         </button>
       </header>
       <main className={styles.main}>
+        <DoorSyncNotices />
         <h2 className={styles.title}>Pick tonight&apos;s event</h2>
         <p className={styles.hint}>
           Only today&apos;s and upcoming published events for {organisationName}.

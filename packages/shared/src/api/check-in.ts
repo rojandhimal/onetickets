@@ -21,6 +21,15 @@ export const checkInByNameBody = z.object({
 });
 export type CheckInByNameBody = z.infer<typeof checkInByNameBody>;
 
+/** Max length for GET …/check-ins/guests?q= (SEC-26). Same budget as venue search. */
+export const CHECK_IN_GUESTS_Q_MAX = 100;
+
+/** GET …/check-ins/guests query. Short queries still return an empty list in the service. */
+export const checkInGuestsQuery = z.object({
+  q: z.string().trim().max(CHECK_IN_GUESTS_Q_MAX).optional().default(''),
+});
+export type CheckInGuestsQuery = z.infer<typeof checkInGuestsQuery>;
+
 /** One guest row from name search (S3-4). Email is masked for the door screen. */
 export interface CheckInGuestDto {
   ticketId: string;
@@ -106,8 +115,24 @@ export interface CheckInConflictDto {
   doors: { doorName: string; scannedAt: string }[];
 }
 
+/**
+ * Organiser acknowledgement of a double-admit conflict (S3-6 / handoff 9c).
+ * Does not undo either check-in — clears the conflict from organiser review only.
+ *
+ * `POST …/check-ins/conflicts/:ticketId/acknowledge` → 204.
+ * Backend: persist when a conflicts table exists; until then the web app dismisses locally.
+ */
+export const acknowledgeCheckInConflictParams = z.object({
+  ticketId: z.string().uuid(),
+});
+export type AcknowledgeCheckInConflictParams = z.infer<typeof acknowledgeCheckInConflictParams>;
+
 /** Live door header / organiser tally (S3-5). */
 export interface CheckInCountDto {
+  /** Current event end, so an online scanner follows changes to the event time (SEC-27). */
+  endsAt?: string | null;
+  /** Server time, used to correct the device clock for event-end cleanup. */
+  serverTime?: string;
   checkedIn: number;
   issued: number;
   /** ISO timestamp of the most recent check-in, or null if none yet. */
@@ -165,11 +190,13 @@ export interface OfflinePackCheckInDto {
   scannedAt: string;
 }
 
-/** Download before doors (S3-3). Kept on-device until sign-out. */
+/** Download before doors (S3-3). Kept on-device until the event ends or sign-out (SEC-27). */
 export interface OfflinePackDto {
   organisationId: string;
   eventId: string;
   downloadedAt: string;
+  /** Event end. Packs saved before SEC-27 have no end time and are deleted from the device. */
+  endsAt?: string | null;
   keys: OfflinePackKeyDto[];
   tickets: OfflinePackTicketDto[];
   checkIns: OfflinePackCheckInDto[];

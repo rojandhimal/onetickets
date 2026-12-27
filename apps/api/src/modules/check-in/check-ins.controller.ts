@@ -11,10 +11,12 @@ import {
 } from '@nestjs/common';
 import {
   checkInByNameBody,
+  checkInGuestsQuery,
   checkInScanBody,
   type CheckInByNameBody,
   type CheckInCountDto,
   type CheckInGuestListDto,
+  type CheckInGuestsQuery,
   type CheckInScanBody,
   type CheckInScanDto,
   type OfflinePackDto,
@@ -29,7 +31,7 @@ import { CheckInsService } from './check-ins.service.js';
 
 /**
  * Door check-in (S3-2 / S3-4 name / S3-5 count). Owners, admins, finance and door_staff
- * (`scanTickets`). Behind FEATURE_CHECK_IN for scans and name check-in.
+ * (`scanTickets`). Behind FEATURE_CHECK_IN for scans, name check-in, pack download and guests.
  */
 @Controller('organisations/:organisationId/events/:eventId/check-ins')
 export class CheckInsController {
@@ -60,10 +62,10 @@ export class CheckInsController {
   async guests(
     @Req() request: AppRequest,
     @Param('eventId', ParseUUIDPipe) eventId: string,
-    @Query('q') q?: string,
+    @Query(new ZodBody(checkInGuestsQuery)) query: CheckInGuestsQuery,
   ): Promise<CheckInGuestListDto> {
     const organisation = request.organisation as OrganisationContext;
-    return this.checkIns.searchGuests(organisation.id, eventId, request.auth!.userId, q ?? '');
+    return this.checkIns.searchGuests(organisation.id, eventId, request.auth!.userId, query.q);
   }
 
   @Post()

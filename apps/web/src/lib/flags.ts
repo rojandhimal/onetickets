@@ -49,6 +49,14 @@ export function isMemberInvitesEnabled(): boolean {
 }
 
 /**
+ * SEC-13 "Ask the organiser" form on the public event page. Must match the api's
+ * FEATURE_ASK_ORGANISER (exactly `true`).
+ */
+export function isAskOrganiserEnabled(): boolean {
+  return process.env.FEATURE_ASK_ORGANISER === 'true';
+}
+
+/**
  * S4 paid tickets / Connect UI. Must match the api's FEATURE_PAID_TICKETS (`on`, not `true`).
  * The Connect status endpoint also returns featureEnabled=false when the api flag is off.
  */

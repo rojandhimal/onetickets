@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  isAskOrganiserEnabled,
   isAttendeeTicketsEnabled,
   isDoorCheckInEnabled,
   isMemberInvitesEnabled,
@@ -28,6 +29,18 @@ describe('door check-in flags (S3-1)', () => {
     vi.stubEnv('FEATURE_MEMBER_INVITES', 'true');
     expect(isDoorCheckInEnabled()).toBe(true);
     expect(isMemberInvitesEnabled()).toBe(true);
+  });
+});
+
+describe('isAskOrganiserEnabled (SEC-13)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is off unless FEATURE_ASK_ORGANISER is exactly true', () => {
+    expect(isAskOrganiserEnabled()).toBe(false);
+    vi.stubEnv('FEATURE_ASK_ORGANISER', 'on');
+    expect(isAskOrganiserEnabled()).toBe(false);
+    vi.stubEnv('FEATURE_ASK_ORGANISER', 'true');
+    expect(isAskOrganiserEnabled()).toBe(true);
   });
 });
 

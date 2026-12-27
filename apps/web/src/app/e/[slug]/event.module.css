@@ -265,6 +265,87 @@
   font-weight: 600;
 }
 
+/* SEC-13 Ask the organiser (behind FEATURE_ASK_ORGANISER). */
+.askLead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.askForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.askField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.askField label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.askOptional {
+  font-weight: 500;
+  color: var(--slate);
+}
+.askField input,
+.askField textarea {
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-divider);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.askField textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.askField input:focus,
+.askField textarea:focus {
+  outline: 2px solid var(--indigo);
+  outline-offset: 1px;
+}
+.askCount {
+  font-size: 13px;
+  color: var(--slate);
+  align-self: flex-end;
+}
+.askError {
+  font-size: 13px;
+  color: var(--danger, #b42318);
+}
+.askBanner {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 14px;
+}
+.askSubmit {
+  align-self: flex-start;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--indigo);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.askSubmit:hover:not(:disabled) {
+  background: var(--indigo-hover);
+}
+.askSubmit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .map {
   display: block;
   height: 140px;

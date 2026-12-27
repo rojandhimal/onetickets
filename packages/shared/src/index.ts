@@ -38,6 +38,8 @@ export type { ScrubbableBreadcrumb, ScrubbableEvent, ScrubbableSpan } from './te
 export {
   ACCESSIBILITY_FEATURES,
   accessibilityFeature,
+  ASK_ORGANISER_LIMITS,
+  askOrganiserBody,
   BANNER_CONTENT_TYPES,
   BROWSE_WHEN,
   browseQuery,
@@ -64,6 +66,8 @@ export {
 } from './api/events.js';
 export type {
   AccessibilityFeature,
+  AskOrganiserBody,
+  AskOrganiserResultDto,
   BannerDto,
   BrowseCardDto,
   BrowseQuery,
@@ -138,13 +142,17 @@ export type {
 } from './api/attendee.js';
 
 export {
+  CHECK_IN_GUESTS_Q_MAX,
   CHECK_IN_INVALID_REASONS,
   CHECK_IN_RESULTS,
   DOOR_NAME_PRESETS,
+  acknowledgeCheckInConflictParams,
   checkInByNameBody,
+  checkInGuestsQuery,
   checkInScanBody,
 } from './api/check-in.js';
 export type {
+  AcknowledgeCheckInConflictParams,
   CheckInAdmitDto,
   CheckInAlreadyInDto,
   CheckInByNameBody,
@@ -153,6 +161,7 @@ export type {
   CheckInDoorStatDto,
   CheckInGuestDto,
   CheckInGuestListDto,
+  CheckInGuestsQuery,
   CheckInInvalidDto,
   CheckInInvalidReason,
   CheckInResultKind,

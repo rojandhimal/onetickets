@@ -339,6 +339,22 @@ export class EventsRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Server-only target for Ask the organiser (SEC-13). Reads contact_email for a published
+   * slug; callers must never put that address in a response body.
+   */
+  async contactForwardTarget(
+    tx: pg.PoolClient,
+    slug: string,
+  ): Promise<{ name: string; contact_email: string | null } | null> {
+    const { rows } = await tx.query<{ name: string; contact_email: string | null }>(
+      `select name, contact_email from catalogue.events
+       where slug = $1 and status = 'published'`,
+      [slug],
+    );
+    return rows[0] ?? null;
+  }
+
   async findPublishedById(tx: pg.PoolClient, eventId: string): Promise<PublicEventRow | null> {
     const { rows } = await tx.query<PublicEventRow>(
       `select ${PUBLIC_EVENT_COLUMNS} from catalogue.events where id = $1 and status = 'published'`,

@@ -2,6 +2,139 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — SEC-27 ready for tegs
+
+**Done**
+
+- Recorded Design, Security and QA passes on #142 at `740c9b3`, with no blockers. Marked #142
+  ready for review. PM to track the remaining non-blocking notes before public launch.
+
+**Next**
+
+- S4-3 paid checkout once S4-1, S4-2, SEC-1 and ARCH-1 are done.
+
+**Blocked**
+
+- tegs merge of #142.
+
+## 2026-12-27 (Cursor) — SEC-27 review fixes
+
+**Done**
+
+- Recorded the #142 reviews at `eedfcad`: Design changes needed, Security pass, QA pass.
+- Fixed the Design findings with a persistent count-only notice for deleted unsynced check-ins,
+  final upload results, a warning before the event ends, and an updated ended state. Personal data
+  is still deleted at event end.
+
+**Next**
+
+- Re-review of #142, then S4-3 paid checkout once S4-1, S4-2, SEC-1 and ARCH-1 are done.
+
+**Blocked**
+
+- Re-review of #142, then tegs merge.
+
+## 2026-12-27 (Cursor) — SEC-27 event-end door data cleanup
+
+**Done**
+
+- Recorded [#139](https://github.com/rojandhimal/onetickets/pull/139) SEC-13-UI merged to `main`,
+  plus S3-6 and S3-7. [#142](https://github.com/rojandhimal/onetickets/pull/142) deletes door
+  offline packs and queued scans at event end.
+
+**Next**
+
+- S4-3 paid checkout once S4-1, S4-2, SEC-1 and ARCH-1 are done.
+
+**Blocked**
+
+- QA, Security and ProductDesign reviews on #142, then tegs merge.
+
+## 2026-12-20 (Cursor) — SEC-13-UI onto main
+
+**Done**
+
+- Merged `main` into #132 after #126; Prettier on `copy-s0-s2.md`. #132 then merged into leftover
+  `security/sec-13-ask-organiser`, so the Ask form never reached `main`. Re-PR from
+  `frontend/sec-13-ui` onto `main` (no remaining conflicts). Flag stays off by default.
+
+**Next**
+
+- CI green; QA/Design/Security; tegs merge.
+
+**Blocked**
+
+- Reviews + CI on the re-PR.
+
+## 2026-12-14 (Cursor) — S3-6 rebased onto main
+
+**Done**
+
+- Rebased [#125](https://github.com/rojandhimal/onetickets/pull/125) onto latest `main` (kept SEC-26
+  pack/guests docs + contracts; layered S3-6 acknowledge contract and Mark as checked UI).
+- Prior QA + Design pass still applies to the feature; graph refreshed for tegs.
+
+**Next**
+
+- tegs merge #125; rebase S3-7; then SEC-27.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 ready for tegs
+
+**Done**
+
+- [#125](https://github.com/rojandhimal/onetickets/pull/125) undrafted; QA + Design pass at
+  `87fc262`; CI green on head after check-in header meta contrast fix (mist on ink, not
+  `screen.text` / ink-soft).
+- Graph: S3-6 `status=review`, `#125` reviews.qa/design set; frontend now ready for tegs.
+
+**Next**
+
+- tegs merge #125; then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 QA fix (per-ticket busy)
+
+**Done**
+
+- Fixed QA/Design blocker on [#125](https://github.com/rojandhimal/onetickets/pull/125): busy state is
+  per ticket id (`Set` + ref), so sibling **Mark as checked** rows stay usable while one shows
+  Saving…. Unit covers concurrent dismiss while first ack is in flight.
+
+**Next**
+
+- QA + Design re-review on #125; then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
+## 2026-12-14 (Cursor) — S3-6 Mark as checked
+
+**Done**
+
+- Organiser conflict card **Mark as checked** (handoff 9c / S3-6): marigold row control,
+  Saving… busy state, polite live status, focus handoff, empty section after last dismiss.
+- Shared contract `acknowledgeCheckInConflictParams` +
+  `POST …/check-ins/conflicts/:ticketId/acknowledge` documented for Backend; web falls back to
+  per-user `sessionStorage` dismiss when the route is 404/501 (no conflicts table yet).
+- Unit tests (`LiveCount`, `check-in-conflicts`) + door e2e with routed conflict payload; docs in
+  `docs/api/check-in.md` and `docs/web/navigation.md`.
+
+**Next**
+
+- QA + Design review on draft [#125](https://github.com/rojandhimal/onetickets/pull/125); then S3-7 if free.
+
+**Blocked**
+
+- nothing.
+
 ## 2026-12-14 (Cursor)
 
 **Done**

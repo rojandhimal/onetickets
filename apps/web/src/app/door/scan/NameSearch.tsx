@@ -4,9 +4,10 @@ import type { CheckInGuestDto, CheckInScanDto, OfflinePackDto } from '@oneticket
 import { useEffect, useState } from 'react';
 import {
   checkInGuestOffline,
-  enqueueScan,
-  saveOfflinePack,
+  isDoorDataExpired,
+  recordOfflineScan,
   searchGuestsInPack,
+  wipeExpiredDoorData,
 } from '@/lib/offline-pack';
 import styles from '../door.module.css';
 import scanStyles from './scan.module.css';
@@ -45,9 +46,10 @@ export function NameSearch({
     }
 
     if (!online) {
-      if (!pack) {
+      if (!pack || isDoorDataExpired(pack)) {
         setItems([]);
         setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+        if (pack) void wipeExpiredDoorData().catch(() => undefined);
         return;
       }
       setItems(searchGuestsInPack(pack, q));
@@ -70,7 +72,7 @@ export function NameSearch({
           setItems(body.items);
           setError(null);
         } catch {
-          if (pack) {
+          if (pack && !isDoorDataExpired(pack)) {
             setItems(searchGuestsInPack(pack, q));
             setError(null);
             return;
@@ -88,7 +90,9 @@ export function NameSearch({
     try {
       if (!online) {
         const localPack = pack;
-        if (!localPack) {
+        if (!localPack || isDoorDataExpired(localPack)) {
+          if (localPack) await wipeExpiredDoorData();
+          setItems([]);
           setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
           return;
         }
@@ -102,9 +106,7 @@ export function NameSearch({
               { ticketId: body.ticketId, doorName, scannedAt: body.scannedAt },
             ],
           };
-          await saveOfflinePack(nextPack);
-          onPackChange(nextPack);
-          await enqueueScan({
+          const saved = await recordOfflineScan(nextPack, {
             id: clientCheckInId,
             kind: 'name_search',
             organisationId,
@@ -114,6 +116,12 @@ export function NameSearch({
             clientCheckInId,
             queuedAt: new Date().toISOString(),
           });
+          if (!saved) {
+            setItems([]);
+            setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+            return;
+          }
+          onPackChange(nextPack);
           onPendingSync();
         }
         onResult(body);

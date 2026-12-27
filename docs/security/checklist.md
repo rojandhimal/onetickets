@@ -67,7 +67,7 @@ How to use it: every story ticks **Always**. A story that touches an area below 
 
 - [ ] Emails, names, phones, addresses, IPs, auth headers, cookies, tokens and Stripe secrets are masked in logs, Sentry and traces (tested)
 - [ ] No request or response bodies sent to Sentry; URL query strings stripped; Session Replay off or fully masked
-- [ ] New personal data fields are listed in the privacy notes with a reason and retention period
+- [ ] New personal data fields are listed in the [privacy notes](privacy-notes.md) with a reason and retention period
 - [ ] Contact details organisers enter for attendees (email, phone) never appear on public pages or public api responses, and a test checks the public response for them
 - [ ] Application logs are kept 30 days in staging and 90 days in production; VPC flow logs 30 days; the audit log 1 year in Postgres (SEC-9). Longer retention needs a Security decision
 - [ ] Exports of personal data are permission-checked and audit-logged

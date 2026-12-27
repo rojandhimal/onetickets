@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from '@onetickets/shared';
+import { clearDoorSyncNotices } from './door-sync-notice';
 import { clearDeviceDrafts } from './draft-store';
 
 type Failure =
@@ -75,6 +76,7 @@ export const GOOGLE_START_URL = '/api/auth/google/start';
  */
 export async function signOut(): Promise<boolean> {
   const res = await post('/auth/sign-out', {});
+  clearDoorSyncNotices();
   await clearDeviceDrafts().catch(() => undefined);
   return res?.ok ?? false;
 }

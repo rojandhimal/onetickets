@@ -8,6 +8,18 @@ Newest first. Format: date, Done, Next, Blocked.
 - **Next:** S4-2 fee calculator UI when ready.
 - **Blocked:** nothing.
 
+## 2026-12-14 (Cursor) — Design approve #132 (SEC-13-UI)
+
+- **Done:** Design: approved [#132](https://github.com/rojandhimal/onetickets/pull/132) at tip after polish. Matches handoff-s1 SEC-13 intent: flag-gated Ask the organiser form, no organiser email, fixed success, generic rate-limit banner, 44 px submit, 16 px inputs, `#ask` deep links from empty access row (and Accessibility section when notes exist). Polish pushed: focus to success heading, message `n / 2000` count, handoff-s1 + copy-s0-s2 rows. Stacked on #126 — do not rebase to main until #126 merges. Graph: `#132` + design role.
+- **Next:** Design-review #125 (S3-6 implementation) against #122 AC; S3-7 when open.
+- **Blocked:** nothing for this PR beyond #126 merge/retarget.
+
+## 2026-12-14 (Cursor) — S3-6 Mark as checked AC
+
+- **Done:** Added S3-6 interaction states to [handoff-s3.md](../../design/handoff-s3.md) (default, pressed, dismissed, empty conflicts) so Frontend/QA have AC for the organiser conflict dismiss control. Branch `design/s3-6-mark-checked-spec`.
+- **Next:** Design-review the Frontend S3-6 PR when it opens; stand by for S3-7.
+- **Blocked on tegs (Sprint 4):** handoff-s4.md is drafted, but open **design** questions for PM/tegs: R4 Stripe hold length; R5 fee GST; ADR 0010 merchant-of-record wording for ARCH-1. Until those land, treat handoff-s4 as ready draft for build that does not invent fee/GST/hold policy.
+
 ## 2026-12-14 (Cursor) — re-review #114
 
 - **Done:** Re-reviewed #114 at 552af50 (`2cf2556..HEAD`). Verdict: pass. Prior must-fix done: Find guest by name searches the offline pack, check-in queues `name_search` and shows the same result UX; sync banner names the other door; signing-key hint clarified. Graph: `reviews.design=pass@552af50e3e135445809493f56c9655d71f55ab0b`. Comment: https://github.com/rojandhimal/onetickets/pull/114#issuecomment-7683739208

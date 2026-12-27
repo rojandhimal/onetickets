@@ -52,7 +52,7 @@ export default async function EventCheckInPage(props: Props) {
           <div className={styles.greeting}>
             <span className={styles.orgName}>{organisation.name}</span>
             <h1 className={`${screen.display} ${screen.pageTitle}`}>Check-in</h1>
-            <p className={screen.text}>
+            <p className={styles.eventMeta}>
               {event.name}
               {event.startsAt ? ` · ${eventEyebrow(event.startsAt, event.timeZone)}` : ''}
             </p>
@@ -60,7 +60,7 @@ export default async function EventCheckInPage(props: Props) {
         </div>
       </header>
       <main className={screen.main}>
-        <LiveCount organisationId={organisation.id} eventId={eventId} />
+        <LiveCount organisationId={organisation.id} eventId={eventId} userId={session.user.id} />
         <section className={styles.intro} aria-labelledby="invite-staff">
           <h2 id="invite-staff">Invite door staff</h2>
           <p className={screen.text}>

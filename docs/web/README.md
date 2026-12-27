@@ -26,6 +26,7 @@ The api must be running on `API_URL` for sign-up to work. Without it, sign-up sh
 | `FEATURE_ATTENDEE_TICKETS`                          | server, at request time | `true` turns on `/my-tickets` and `/my-tickets/verify` (S2-4). Turn on the api's matching flag with it.                                                                                |
 | `FEATURE_DOOR_CHECK_IN`                             | server, at request time | `true` turns on `/invite`, `/door`, `/door/scan` and organiser Check-in invite (S3-1). Pair with api `FEATURE_MEMBER_INVITES` and `FEATURE_CHECK_IN`.                                  |
 | `FEATURE_MEMBER_INVITES`                            | server, at request time | Mirrors the api flag so the Check-in invite form knows pending invites are on.                                                                                                         |
+| `FEATURE_ASK_ORGANISER`                             | server, at request time | `true` shows the Ask the organiser form on `/e/{slug}` when the event has a contact email (SEC-13). Pair with the api's `FEATURE_ASK_ORGANISER=true`. Never shows the organiser email. |
 | `TURNSTILE_ENABLED`, `TURNSTILE_SITE_KEY`           | server, at request time | `true` and a site key put the Cloudflare Turnstile widget on `/signin` and `/signup` and let Cloudflare into those pages' CSP (SEC-10). Turn on the api's `TURNSTILE_ENABLED` with it. |
 | `WEB_URL`                                           | server, at request time | Public address of the site, used for absolute share-image links in event link previews.                                                                                                |
 | `REVALIDATE_SECRET`                                 | server, at request time | Bearer secret the api sends to `POST /internal/revalidate`. Unset turns the route off (404).                                                                                           |
@@ -39,7 +40,7 @@ The api must be running on `API_URL` for sign-up to work. Without it, sign-up sh
 | Route                                                           | What it does                                                                                                                                                                                                                                                              |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                                             | Public browse of upcoming published events in Sydney and Melbourne (`GET /public/events`), with deselectable When and Price chips (S1-5, artboard 1). Header links to organiser sign-in and, when the attendee flag is on, My tickets.                                    |
-| `/e/{slug}`                                                     | Public event page and 1200 × 630 Open Graph share image (`GET /public/events/:slug`), served under an enforced per-request nonce CSP (S1-3, artboards 2 and 2b).                                                                                                          |
+| `/e/{slug}`                                                     | Public event page and 1200 × 630 Open Graph share image (`GET /public/events/:slug`), served under an enforced per-request nonce CSP (S1-3, artboards 2 and 2b). Ask the organiser form when `FEATURE_ASK_ORGANISER` is on (SEC-13).                                      |
 | `/e/{slug}/tickets`                                             | One-screen free checkout (S2-2). Behind `FEATURE_BOOKING`.                                                                                                                                                                                                                |
 | `/signup`                                                       | Email-only sign-up, or continue with Google. Signed-in organisers are sent to `/organiser`.                                                                                                                                                                               |
 | `/signin`                                                       | The same form with returning-organiser copy.                                                                                                                                                                                                                              |
@@ -312,8 +313,13 @@ for 60 seconds under the `browse` tag) using the URL query parameters (`?city=`,
 
 The browser only calls `/api/*` on the web origin. `next.config.ts` rewrites those to `API_URL`, so the
 session cookie stays first-party and the api needs no CORS. Next forwards `Origin` and any incoming
-`X-Forwarded-For` unchanged. Nothing is stored in `localStorage`. The device keeps two things:
+`X-Forwarded-For` unchanged. The device keeps
 unsynced wizard edits in IndexedDB, and the attendee's own ticket screen in Cache Storage (ADR 0020).
+Door phones also keep the chosen event and door in local and session storage, and an offline
+check-in pack and queued scans in IndexedDB. The pack and queued scans are deleted at the event's
+end or on door sign-out ([event-end cleanup](../api/check-in.md#event-end-cleanup-sec-27)).
+If cleanup deletes queued scans, local storage keeps only their counts until the door user dismisses
+the notice, signs out, or seven days pass.
 Wizard edits are tied to the signed-in organiser. They are wiped when
 someone else opens the wizard or the organiser signs out, and they expire after 7 days (ADR 0016).
 

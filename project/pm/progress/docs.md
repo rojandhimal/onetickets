@@ -2,6 +2,15 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — Sprint 3 shipped notes
+
+- **Done:** Marked Sprint 3 check-in as accepted on `main` in README, `docs/roadmap.md` and
+  `docs/web/navigation.md`. Linked [sprint-3-acceptance.md](../../qa/sprint-3-acceptance.md).
+  Kept camera continuous-scan as staging/demo (CI uses paste/token). Draft PR
+  `docs/sprint-3-shipped-notes`.
+- **Next:** tegs review/merge of the docs PR; then idle unless another doc drift lands.
+- **Blocked:** nothing.
+
 ## 2026-10-09 (evening)
 
 - **Done:** PR #8 passed QA re-check, CI green, no conflicts. ADR numbers settled with PM (FrontendDev 0001-0003, BackendDev 0004 and 0015, docs 0005-0014, next free 0016). local-development.md now links DevOps's run-locally.md (#11); two pages for two readers, agreed with PM

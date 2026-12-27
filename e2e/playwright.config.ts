@@ -59,6 +59,11 @@ export default defineConfig({
         FEATURE_MEMBER_INVITES: 'true',
         // A fixed test-only key: 32 bytes, base64.
         MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+        // Local Ed25519 seed for offline QR + door pack keys (ADR 0011). Must be development/test
+        // or the signer refuses to load; without a key the pack stays empty and Start scanning
+        // stays locked (S3-7).
+        NODE_ENV: 'development',
+        TICKET_SIGNING_KEY: Buffer.alloc(32, 8).toString('base64'),
       },
     },
     {

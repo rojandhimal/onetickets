@@ -2,11 +2,45 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — S4-1 synced with main
+
+- **Done:** Merged `main` into #130 and resolved conflicts, keeping both Stripe Connect and Ask the
+  organiser. Recorded previously merged #124, #129, #133 and #142, and preserved the open
+  D-SEC-13-ABUSE decision from the outdated #131.
+- **Next:** CI on #130, then merge into `main`.
+- **Blocked:** Live Stripe platform account still waits on tegs.
+
 ## 2026-12-14 (Cursor) — S4-1 Stripe Connect
 
 - **Done:** Started S4-1: Express Connect behind `FEATURE_PAID_TICKETS` (migration 0016, payments module, Account Link + status + `account.updated` webhook, publish `payouts` gate, Tickets/Review UI card). Flag off by default; fake gateway for tests.
 - **Next:** Open draft PR; CI; reviews. Live Stripe platform keys still tegs.
 - **Blocked:** tegs Stripe Connect platform account for real onboarding (test keys work locally).
+
+## 2026-12-14 (Cursor), SEC-26 rebase onto main
+
+- **Done:** Rebased `backend/sec-26-check-in-get-hardening` onto `origin/main` (`b7e2b1a` Sprint 4
+  kickoff). Resolved `graph.jsonl` role conflicts (kept main S4 pm/frontend/qa/design; kept SEC-26
+  backend/security/#124 nodes). Format/lint/typecheck + check-in unit (11) and API integration
+  suite green. Force-with-lease push for tegs mergeability.
+- **Next:** tegs merge #124.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor), SEC-26 ready for tegs
+
+- **Done:** CI green on #124 head `ad5da42`. Security pass@`c2d9250`. Marked PR ready for
+  review. Graph: `#124` reviews.security=pass, ci=green; SEC-26 status=review, noted ready for tegs.
+- **Next:** tegs merge #124.
+- **Blocked:** nothing.
+
+## 2026-12-14 (Cursor), SEC-26 check-in GET hardening
+
+- **Done:** Claimed **SEC-26**. Gated `GET …/check-ins/pack` and `GET …/guests` behind
+  `FEATURE_CHECK_IN` (404 `not_found` when off; POSTs keep soft `feature_off`). Capped guests
+  `q` at 100 (Zod + service; wildcard escape unchanged). Audit-logged pack downloads as
+  `check_in.pack_downloaded` with `eventId` only (org/actor on the audit row). Unit +
+  integration tests; `docs/api/check-in.md` updated. Draft PR for Security review.
+- **Next:** Security (and QA) review; address feedback.
+- **Blocked:** nothing.
 
 ## 2026-12-14 (Cursor), SEC-7 merge prep
 
