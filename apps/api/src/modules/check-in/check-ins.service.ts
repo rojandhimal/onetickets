@@ -55,8 +55,11 @@ export class CheckInsService {
     return this.uow.run({ organisationId, userId }, async (tx) => {
       const counts = await this.checkIns.counts(tx, organisationId, eventId);
       const doorRows = await this.checkIns.doorStats(tx, organisationId, eventId);
+      const endsAt = await this.checkIns.eventEnd(tx, organisationId, eventId);
       const now = Date.now();
       return {
+        endsAt: endsAt ? endsAt.toISOString() : null,
+        serverTime: new Date(now).toISOString(),
         checkedIn: counts.checkedIn,
         issued: counts.issued,
         lastAt: counts.lastAt ? counts.lastAt.toISOString() : null,
@@ -89,16 +92,19 @@ export class CheckInsService {
   ): Promise<OfflinePackDto> {
     this.assertCheckInEnabled();
     return this.uow.run({ organisationId, userId }, async (tx) => {
+      const endsAt = await this.checkIns.eventEnd(tx, organisationId, eventId);
+      const ended = !endsAt || endsAt.getTime() <= Date.now();
       const keys: OfflinePackDto['keys'] = [];
-      if (this.signer) {
+      if (this.signer && !ended) {
         const publicKey = await this.signer.publicKey();
         keys.push({
           keyId: this.signer.keyId,
           publicKey: Buffer.from(publicKey).toString('base64url'),
         });
       }
-      const tickets = await this.checkIns.packTickets(tx, organisationId, eventId);
-      const checkIns = await this.checkIns.packCheckIns(tx, organisationId, eventId);
+      // Ended events (or unknown ones) return no attendee data.
+      const tickets = ended ? [] : await this.checkIns.packTickets(tx, organisationId, eventId);
+      const checkIns = ended ? [] : await this.checkIns.packCheckIns(tx, organisationId, eventId);
       await recordAudit(tx, organisationId, userId, 'check_in.pack_downloaded', null, {
         eventId,
       });
@@ -106,6 +112,7 @@ export class CheckInsService {
         organisationId,
         eventId,
         downloadedAt: new Date().toISOString(),
+        endsAt: endsAt ? endsAt.toISOString() : null,
         keys,
         tickets: tickets.map((row) => ({
           ticketId: row.ticket_id,

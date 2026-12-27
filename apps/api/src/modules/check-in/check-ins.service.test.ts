@@ -72,12 +72,24 @@ describe('CheckInsService.offlinePack', () => {
     const query = vi.fn().mockResolvedValue({ rows: [] });
     const packTickets = vi.fn().mockResolvedValue([]);
     const packCheckIns = vi.fn().mockResolvedValue([]);
+    const endsAt = new Date(Date.now() + 60 * 60 * 1000);
+    const eventEnd = vi.fn().mockResolvedValue(endsAt);
     const uow = {
       run: (_ctx: unknown, fn: (tx: { query: typeof query }) => Promise<unknown>) => fn({ query }),
     };
-    const service = new CheckInsService(uow as never, { packTickets, packCheckIns } as never, null);
+    const service = new CheckInsService(
+      uow as never,
+      { packTickets, packCheckIns, eventEnd } as never,
+      null,
+    );
     const pack = await service.offlinePack(ORG_ID, EVENT_ID, USER_ID);
-    expect(pack).toMatchObject({ organisationId: ORG_ID, eventId: EVENT_ID, tickets: [] });
+    expect(pack).toMatchObject({
+      organisationId: ORG_ID,
+      eventId: EVENT_ID,
+      tickets: [],
+      endsAt: endsAt.toISOString(),
+    });
+    expect(eventEnd).toHaveBeenCalledWith(expect.anything(), ORG_ID, EVENT_ID);
     expect(query).toHaveBeenCalledWith(expect.stringContaining('identity.audit_events'), [
       ORG_ID,
       USER_ID,
@@ -86,6 +98,32 @@ describe('CheckInsService.offlinePack', () => {
       { eventId: EVENT_ID },
     ]);
   });
+});
+
+describe('CheckInsService.offlinePack after the event (SEC-27)', () => {
+  it.each([new Date(Date.now() - 1000), null])(
+    'returns no attendee data when the event end is %s',
+    async (endsAt) => {
+      vi.stubEnv('FEATURE_CHECK_IN', 'true');
+      const query = vi.fn().mockResolvedValue({ rows: [] });
+      const packTickets = vi.fn();
+      const packCheckIns = vi.fn();
+      const eventEnd = vi.fn().mockResolvedValue(endsAt);
+      const uow = {
+        run: (_ctx: unknown, fn: (tx: { query: typeof query }) => Promise<unknown>) =>
+          fn({ query }),
+      };
+      const service = new CheckInsService(
+        uow as never,
+        { packTickets, packCheckIns, eventEnd } as never,
+        null,
+      );
+      const pack = await service.offlinePack(ORG_ID, EVENT_ID, USER_ID);
+      expect(pack).toMatchObject({ tickets: [], checkIns: [], keys: [] });
+      expect(packTickets).not.toHaveBeenCalled();
+      expect(packCheckIns).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('CheckInsService.checkInByName', () => {
@@ -116,8 +154,15 @@ describe('CheckInsService.count', () => {
     const uow = {
       run: (_ctx: unknown, fn: (tx: unknown) => Promise<unknown>) => fn({}),
     };
-    const service = new CheckInsService(uow as never, { counts, doorStats } as never, null);
+    const eventEnd = vi.fn().mockResolvedValue(new Date('2027-01-10T10:00:00Z'));
+    const service = new CheckInsService(
+      uow as never,
+      { counts, doorStats, eventEnd } as never,
+      null,
+    );
     await expect(service.count(ORG_ID, EVENT_ID, USER_ID)).resolves.toEqual({
+      endsAt: '2027-01-10T10:00:00.000Z',
+      serverTime: expect.any(String),
       checkedIn: 3,
       issued: 40,
       lastAt: lastAt.toISOString(),

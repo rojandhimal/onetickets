@@ -2,6 +2,22 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — SEC-27 event-end door data cleanup
+
+**Done**
+
+- Recorded [#139](https://github.com/rojandhimal/onetickets/pull/139) SEC-13-UI merged to `main`,
+  plus S3-6 and S3-7. [#142](https://github.com/rojandhimal/onetickets/pull/142) deletes door
+  offline packs and queued scans at event end.
+
+**Next**
+
+- S4-3 paid checkout once S4-1, S4-2, SEC-1 and ARCH-1 are done.
+
+**Blocked**
+
+- QA, Security and ProductDesign reviews on #142, then tegs merge.
+
 ## 2026-12-20 (Cursor) — SEC-13-UI onto main
 
 **Done**

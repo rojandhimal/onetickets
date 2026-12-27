@@ -201,7 +201,13 @@ describe('check-in (S3-2, INV-6)', () => {
     expect(body).toMatchObject({
       organisationId: org,
       eventId: event.id,
+      endsAt: event.endsAt,
     });
+    const { body: tally } = await as(doorStaff)
+      .get(`/organisations/${org}/events/${event.id}/check-ins`)
+      .expect(200);
+    expect(tally.endsAt).toBe(event.endsAt);
+    expect(Number.isFinite(Date.parse(tally.serverTime))).toBe(true);
     expect(body.tickets).toEqual([
       expect.objectContaining({
         holderName: 'Guest Example',
@@ -257,6 +263,26 @@ describe('check-in (S3-2, INV-6)', () => {
     const tooLong = 'a'.repeat(101);
     const rejected = await as(doorStaff).get(`${base}?q=${tooLong}`).expect(422);
     expect(rejected.body.code).toBe('invalid_request');
+  });
+
+  it('returns no offline attendee data after the event ends (SEC-27)', async () => {
+    const event = await publishedEvent();
+    await signedTicketQr(event);
+    await withOwner(async (client) => {
+      await client.query(
+        `update catalogue.events
+         set starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour'
+         where id = $1`,
+        [event.id],
+      );
+    });
+    const { body } = await as(doorStaff)
+      .get(`/organisations/${org}/events/${event.id}/check-ins/pack`)
+      .expect(200);
+    expect(body.tickets).toEqual([]);
+    expect(body.checkIns).toEqual([]);
+    expect(body.keys).toEqual([]);
+    expect(Date.parse(body.endsAt)).toBeLessThan(Date.now());
   });
 
   it('hides pack and guests when FEATURE_CHECK_IN is off (SEC-26)', async () => {

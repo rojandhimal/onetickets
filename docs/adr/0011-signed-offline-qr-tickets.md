@@ -55,4 +55,6 @@ forwarded and resold.
 - A leaked environment key means reissuing every live ticket in that environment, not one event's.
 - Until the signing worker exists in AWS, tickets there stay unsigned (`qr: null`).
 - Lost phones are a privacy risk, so the scanner keeps minimal attendee data and wipes it at event
-  end (see the threat model).
+  end (see the threat model). SEC-27 implements this: the pack and queued scans are deleted at the
+  event's `endsAt`, or on the next visit if the browser was closed
+  ([check-in API](../api/check-in.md#event-end-cleanup-sec-27)).

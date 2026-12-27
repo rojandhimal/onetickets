@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectAccessible } from './a11y';
 import { inviteTokenFromMail, signInLink, signUpOrganiser } from './session';
@@ -17,7 +18,69 @@ test('door pick loads for a signed-in organiser and is accessible', async ({ pag
   await expectAccessible(page);
 });
 
-test('owner publishes then picks event and door through ready', async ({ page }) => {
+async function doorData(page: Page) {
+  return page.evaluate(async () => {
+    return new Promise<{ packs: { eventId: string; endsAt?: string }[]; queue: unknown[] }>(
+      (resolve, reject) => {
+        const open = indexedDB.open('onetickets-door', 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(['packs', 'queue'], 'readonly');
+          const packs = tx.objectStore('packs').getAll();
+          const queue = tx.objectStore('queue').getAll();
+          tx.oncomplete = () => {
+            db.close();
+            resolve({ packs: packs.result, queue: queue.result });
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      },
+    );
+  });
+}
+
+async function addQueuedScan(page: Page) {
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('onetickets-door', 1);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction(['packs', 'queue'], 'readwrite');
+        const packs = tx.objectStore('packs').getAll();
+        packs.onsuccess = () => {
+          const pack = packs.result[0];
+          tx.objectStore('queue').put({
+            id: 'e2e-queued-scan',
+            organisationId: pack.organisationId,
+            eventId: pack.eventId,
+            doorName: 'Main door',
+            clientCheckInId: '66666666-6666-4666-8666-666666666666',
+            queuedAt: new Date().toISOString(),
+            kind: 'name_search',
+            ticketId: '22222222-2222-4222-8222-222222222222',
+            endsAt: pack.endsAt,
+            clockOffsetMs: pack.clockOffsetMs ?? 0,
+          });
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error);
+        };
+      };
+    });
+  });
+}
+
+test('owner publishes then picks event and door through ready', async ({ page, context }) => {
   await signUpOrganiser(page, 'Door E2E Club');
 
   await page.getByRole('link', { name: /Workshop/ }).click();
@@ -51,6 +114,22 @@ test('owner publishes then picks event and door through ready', async ({ page })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Door scanner/i);
   await expect(page.getByText(/checked in/i)).toBeVisible();
   await expectAccessible(page);
+
+  // SEC-27: the downloaded pack and queued scans are deleted when the event ends, even offline.
+  const stored = await doorData(page);
+  expect(stored.packs).toHaveLength(1);
+  const endsAt = stored.packs[0]!.endsAt;
+  expect(endsAt).toBeTruthy();
+  await addQueuedScan(page);
+  expect((await doorData(page)).queue).toHaveLength(1);
+
+  await context.setOffline(true);
+  await page.clock.setFixedTime(new Date(Date.parse(endsAt!) + 1000));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByRole('heading', { level: 1, name: 'This event has ended' })).toBeVisible();
+  await expect.poll(() => doorData(page)).toEqual({ packs: [], queue: [] });
+  await expectAccessible(page);
+  await context.setOffline(false);
 });
 
 test('invite page without a token explains and stays accessible', async ({ page }) => {

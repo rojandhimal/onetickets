@@ -313,8 +313,11 @@ for 60 seconds under the `browse` tag) using the URL query parameters (`?city=`,
 
 The browser only calls `/api/*` on the web origin. `next.config.ts` rewrites those to `API_URL`, so the
 session cookie stays first-party and the api needs no CORS. Next forwards `Origin` and any incoming
-`X-Forwarded-For` unchanged. Nothing is stored in `localStorage`. The device keeps two things:
+`X-Forwarded-For` unchanged. The device keeps
 unsynced wizard edits in IndexedDB, and the attendee's own ticket screen in Cache Storage (ADR 0020).
+Door phones also keep the chosen event and door in local and session storage, and an offline
+check-in pack and queued scans in IndexedDB. The pack and queued scans are deleted at the event's
+end or on door sign-out ([event-end cleanup](../api/check-in.md#event-end-cleanup-sec-27)).
 Wizard edits are tied to the signed-in organiser. They are wiped when
 someone else opens the wizard or the organiser signs out, and they expire after 7 days (ADR 0016).
 

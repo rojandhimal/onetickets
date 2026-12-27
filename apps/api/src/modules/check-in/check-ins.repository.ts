@@ -74,6 +74,17 @@ export class CheckInsRepository {
     return rows;
   }
 
+  /** Effective end of an event in this organisation; null when the event is missing. */
+  async eventEnd(tx: pg.PoolClient, organisationId: string, eventId: string): Promise<Date | null> {
+    const { rows } = await tx.query<{ ends_at: Date | null }>(
+      `select coalesce(ends_at, starts_at) as ends_at
+       from catalogue.events
+       where organisation_id = $1 and id = $2`,
+      [organisationId, eventId],
+    );
+    return rows[0]?.ends_at ?? null;
+  }
+
   async ticketForCheckIn(
     tx: pg.PoolClient,
     organisationId: string,

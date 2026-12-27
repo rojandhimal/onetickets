@@ -3,11 +3,18 @@
 import type { CheckInCountDto, CheckInScanDto, OfflinePackDto } from '@onetickets/shared';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  enqueueScan,
+  doorClockOffset,
+  doorTimeRemaining,
+  isDoorDataExpired,
   listQueuedScans,
   loadOfflinePack,
+  recordOfflineScan,
   removeQueuedScan,
-  saveOfflinePack,
+  subscribeDoorChanges,
+  updateDoorEventEnd,
+  uploadQueuedScan,
+  wipeExpiredDoorData,
+  type DoorTiming,
 } from '@/lib/offline-pack';
 import { verifyOfflineScan } from '@/lib/offline-verify';
 import styles from '../door.module.css';
@@ -103,6 +110,86 @@ export function ScanClient({
   const [pendingSync, setPendingSync] = useState(0);
   const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const nextGuestRef = useRef<HTMLButtonElement>(null);
+  const endedRef = useRef(false);
+  const endedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const timingRef = useRef<DoorTiming | null>(null);
+  const [timing, setTiming] = useState<DoorTiming | null>(null);
+  const [ended, setEnded] = useState(false);
+  const [unsyncedAtEnd, setUnsyncedAtEnd] = useState(0);
+
+  const rememberTiming = useCallback((next: DoorTiming) => {
+    timingRef.current = next;
+    setTiming(next);
+  }, []);
+
+  const endEvent = useCallback((unsynced = 0) => {
+    endedRef.current = true;
+    setEnded(true);
+    setPack(null);
+    setResult(null);
+    setToken('');
+    setError(null);
+    setNameSearch(false);
+    setCount(null);
+    setPendingSync(0);
+    setSyncBanner(null);
+    if (unsynced > 0) setUnsyncedAtEnd((n) => n + unsynced);
+  }, []);
+
+  const hasEnded = useCallback(() => {
+    if (endedRef.current) return true;
+    if (timingRef.current && isDoorDataExpired(timingRef.current)) {
+      endEvent();
+      void wipeExpiredDoorData().catch(() => undefined);
+      return true;
+    }
+    return false;
+  }, [endEvent]);
+
+  useEffect(() => {
+    return subscribeDoorChanges((change) => {
+      if (change.cleared) {
+        setPack(null);
+        setResult(null);
+        setToken('');
+        setNameSearch(false);
+        setPendingSync(0);
+      }
+      for (const wipe of change.wipes) {
+        if (wipe.eventId !== eventId) continue;
+        if (wipe.reason === 'ended') endEvent(wipe.unsyncedScans);
+        else {
+          setPack(null);
+          setPendingSync(0);
+          setError('Download the offline pack again before scanning offline.');
+        }
+      }
+    });
+  }, [eventId, endEvent]);
+
+  useEffect(() => {
+    if (!timing || ended) return;
+    let timer: number | undefined;
+    const check = () => {
+      window.clearTimeout(timer);
+      if (hasEnded()) return;
+      timer = window.setTimeout(check, Math.min(doorTimeRemaining(timing), 60_000));
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    window.addEventListener('focus', check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+      window.removeEventListener('focus', check);
+    };
+  }, [timing, ended, hasEnded]);
+
+  useEffect(() => {
+    if (ended) endedHeadingRef.current?.focus();
+  }, [ended]);
 
   const refreshCount = useCallback(async () => {
     try {
@@ -111,13 +198,33 @@ export function ScanClient({
         { cache: 'no-store' },
       );
       if (!response.ok) return;
-      setCount((await response.json()) as CheckInCountDto);
+      const body = (await response.json()) as CheckInCountDto;
+      if (endedRef.current) return;
+      if (typeof body.endsAt === 'string') {
+        const next: DoorTiming = {
+          endsAt: body.endsAt,
+          clockOffsetMs: doorClockOffset(body.serverTime),
+        };
+        const previous = timingRef.current;
+        if (
+          !previous ||
+          previous.endsAt !== next.endsAt ||
+          Math.abs((previous.clockOffsetMs ?? 0) - (next.clockOffsetMs ?? 0)) >= 5_000
+        ) {
+          rememberTiming(next);
+          setPack((current) => (current ? { ...current, ...next } : current));
+          await updateDoorEventEnd(organisationId, eventId, body.endsAt, next.clockOffsetMs ?? 0);
+        }
+        if (hasEnded()) return;
+      }
+      if (!endedRef.current) setCount(body);
     } catch {
       // keep last
     }
-  }, [organisationId, eventId]);
+  }, [organisationId, eventId, rememberTiming, hasEnded]);
 
   function applyResult(body: CheckInScanDto) {
+    if (hasEnded()) return;
     setResult(body);
     setNameSearch(false);
     playTone(body.result);
@@ -133,41 +240,17 @@ export function ScanClient({
 
   const flushQueue = useCallback(async () => {
     const queued = await listQueuedScans(eventId);
+    if (endedRef.current) return;
     setPendingSync(queued.length);
     if (queued.length === 0 || !navigator.onLine) return;
     let synced = 0;
     let conflict = 0;
     const conflictDoors = new Set<string>();
     for (const item of queued) {
+      if (hasEnded()) return;
       try {
-        const response =
-          item.kind === 'name_search'
-            ? await fetch(
-                `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/by-name`,
-                {
-                  method: 'POST',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({
-                    ticketId: item.ticketId,
-                    doorName: item.doorName,
-                    clientCheckInId: item.clientCheckInId,
-                  }),
-                },
-              )
-            : await fetch(
-                `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins`,
-                {
-                  method: 'POST',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({
-                    token: item.token,
-                    doorName: item.doorName,
-                    clientCheckInId: item.clientCheckInId,
-                  }),
-                },
-              );
-        if (!response.ok) continue;
-        const body = (await response.json()) as CheckInScanDto;
+        const body = await uploadQueuedScan(item, { organisationId, eventId });
+        if (!body) continue;
         await removeQueuedScan(item.id);
         synced += 1;
         if (
@@ -183,6 +266,7 @@ export function ScanClient({
       }
     }
     const remaining = await listQueuedScans(eventId);
+    if (endedRef.current) return;
     setPendingSync(remaining.length);
     if (synced > 0) {
       const parts = [`Synced ${synced} scan${synced === 1 ? '' : 's'}.`];
@@ -195,12 +279,32 @@ export function ScanClient({
       setSyncBanner(parts.join(' '));
       void refreshCount();
     }
-  }, [organisationId, eventId, refreshCount]);
+  }, [organisationId, eventId, refreshCount, hasEnded]);
 
   useEffect(() => {
-    void loadOfflinePack(eventId).then(setPack);
-    void listQueuedScans(eventId).then((rows) => setPendingSync(rows.length));
-  }, [eventId]);
+    let cancelled = false;
+    void loadOfflinePack(eventId).then((loaded) => {
+      if (cancelled || endedRef.current) return;
+      if (loaded && isDoorDataExpired(loaded)) {
+        endEvent();
+        void wipeExpiredDoorData().catch(() => undefined);
+        return;
+      }
+      if (loaded && !timingRef.current) {
+        rememberTiming({
+          endsAt: loaded.endsAt,
+          clockOffsetMs: (loaded as OfflinePackDto & DoorTiming).clockOffsetMs ?? 0,
+        });
+      }
+      setPack(loaded);
+    });
+    void listQueuedScans(eventId).then((rows) => {
+      if (!cancelled && !endedRef.current) setPendingSync(rows.length);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, endEvent, rememberTiming]);
 
   useEffect(() => {
     const on = () => {
@@ -232,17 +336,25 @@ export function ScanClient({
 
   async function onScan(event: FormEvent) {
     event.preventDefault();
+    if (hasEnded()) return;
     setError(null);
     setBusy(true);
     const trimmed = token.trim();
     try {
       if (!navigator.onLine) {
         const localPack = pack ?? (await loadOfflinePack(eventId));
+        if (hasEnded()) return;
         if (!localPack) {
           setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
           return;
         }
+        if (isDoorDataExpired(localPack)) {
+          endEvent();
+          void wipeExpiredDoorData().catch(() => undefined);
+          return;
+        }
         const body = await verifyOfflineScan(localPack, trimmed, doorName);
+        if (hasEnded()) return;
         if (body.result === 'admit') {
           const clientCheckInId = crypto.randomUUID();
           const nextPack: OfflinePackDto = {
@@ -252,9 +364,7 @@ export function ScanClient({
               { ticketId: body.ticketId, doorName, scannedAt: body.scannedAt },
             ],
           };
-          await saveOfflinePack(nextPack);
-          setPack(nextPack);
-          await enqueueScan({
+          const saved = await recordOfflineScan(nextPack, {
             id: clientCheckInId,
             organisationId,
             eventId,
@@ -263,6 +373,13 @@ export function ScanClient({
             clientCheckInId,
             queuedAt: new Date().toISOString(),
           });
+          if (hasEnded()) return;
+          if (!saved) {
+            setPack(null);
+            setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+            return;
+          }
+          setPack(nextPack);
           setPendingSync((n) => n + 1);
         }
         applyResult(body);
@@ -277,16 +394,49 @@ export function ScanClient({
           body: JSON.stringify({ token: trimmed, doorName }),
         },
       );
+      if (hasEnded()) return;
       if (!response.ok) {
         setError(`Scan failed (${response.status}). Check you are still signed in.`);
         return;
       }
       applyResult((await response.json()) as CheckInScanDto);
     } catch {
-      setError('Could not reach the API. Check you are online, then try again.');
+      if (!hasEnded()) {
+        setError('Could not reach the API. Check you are online, then try again.');
+      }
     } finally {
       setBusy(false);
     }
+  }
+
+  if (ended) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <div>
+            <h1 ref={endedHeadingRef} tabIndex={-1}>
+              This event has ended
+            </h1>
+          </div>
+        </header>
+        <main className={styles.main}>
+          <p className={styles.hint}>
+            This event&apos;s offline data has been removed from this phone.
+          </p>
+          {unsyncedAtEnd > 0 ? (
+            <p className={styles.hint} role="status">
+              {unsyncedAtEnd === 1
+                ? '1 offline scan was waiting to sync when the event ended.'
+                : `${unsyncedAtEnd} offline scans were waiting to sync when the event ended.`}{' '}
+              Check the organiser&apos;s check-in count.
+            </p>
+          ) : null}
+          <a href="/door" className={styles.signOut}>
+            Change event or door
+          </a>
+        </main>
+      </div>
+    );
   }
 
   if (result) {
@@ -376,8 +526,12 @@ export function ScanClient({
             doorName={doorName}
             online={online}
             pack={pack}
-            onPackChange={setPack}
-            onPendingSync={() => setPendingSync((n) => n + 1)}
+            onPackChange={(next) => {
+              if (!hasEnded()) setPack(next);
+            }}
+            onPendingSync={() => {
+              if (!endedRef.current) setPendingSync((n) => n + 1);
+            }}
             onResult={applyResult}
             onClose={() => setNameSearch(false)}
           />

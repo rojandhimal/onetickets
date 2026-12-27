@@ -29,3 +29,9 @@ The board card also names "abuse reporting". Not shipped in this PR. Needs a pro
 3. Retention if reports are stored (vs email-only like Ask the organiser).
 
 Until decided, attendees can still reply to booking confirmation mail (organiser in Reply-To only).
+
+## Door offline pack (S3-3 / SEC-27)
+
+| Field / data                                                                                              | Purpose                                      | Retention                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Door phone IndexedDB: holder name, masked email, ticket reference, ticket ids, check-ins and queued scans | Offline check-in and name search at the door | Until the event ends or door sign-out, whichever comes first. If the browser is closed at event end, deleted on the next visit. |

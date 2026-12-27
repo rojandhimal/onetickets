@@ -75,6 +75,25 @@ audit event `check_in.pack_downloaded` with `detail.eventId` only (actor user id
 id sit on the audit row; no emails or other PII). The web door app stores the pack in IndexedDB,
 verifies QR tokens offline, queues admits with `clientCheckInId`, and syncs when back online.
 
+## Event-end cleanup (SEC-27)
+
+The pack includes `endsAt`, the event's end time. The live count (`GET …/check-ins`) also returns
+the current `endsAt` and `serverTime`, so an online scanner follows a change the organiser makes to
+the event. The device records the difference between the server clock and its own clock.
+
+At `endsAt`, the web app deletes that event's pack and queued scans from IndexedDB in one
+transaction. Other events keep their data until their own end. If the phone is online, it tries
+once to upload the removed queued scans from memory; nothing is written back to the device. Scans
+that can't be uploaded are lost, and the scanner tells door staff to check the organiser's count.
+This follows the threat model: local door data is wiped at event end.
+
+Cleanup runs on a timer on every page, when the page becomes visible or regains focus, when the
+connection returns, and whenever door data is read or written. A closed browser can't run cleanup,
+so it deletes expired data the next time any OneTickets page opens. Packs saved before this change
+have no end time and are deleted; door staff download a new pack. The API returns no tickets,
+check-ins or keys for an event that has ended. Sign-out on the door screen still deletes all door
+data, and a download that finishes after sign-out is discarded.
+
 ## Web UI
 
 With `FEATURE_DOOR_CHECK_IN=true` on the web app (and `FEATURE_MEMBER_INVITES` + `FEATURE_CHECK_IN`

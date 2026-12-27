@@ -1,11 +1,18 @@
 'use client';
 
-import { DOOR_NAME_PRESETS, type DoorEventDto } from '@onetickets/shared';
+import { DOOR_NAME_PRESETS, type DoorEventDto, type OfflinePackDto } from '@onetickets/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { signOut } from '@/lib/auth-client';
 import { clearDoorPick, fetchDoorEvents, saveDoorPick, scanHref } from '@/lib/door';
-import { clearOfflinePacks, fetchOfflinePack } from '@/lib/offline-pack';
+import {
+  clearOfflinePacks,
+  DoorEventEndedError,
+  doorTimeRemaining,
+  fetchOfflinePack,
+  subscribeDoorChanges,
+  wipeExpiredDoorData,
+} from '@/lib/offline-pack';
 import { eventEyebrow } from '@/lib/zoned-time';
 import styles from './door.module.css';
 
@@ -35,6 +42,8 @@ export function DoorClient({
   const [signingOut, setSigningOut] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [pack, setPack] = useState<PackProgress | null>(null);
+  const [downloadedPack, setDownloadedPack] = useState<OfflinePackDto | null>(null);
+  const [endedEventId, setEndedEventId] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchDoorEvents(organisationId).then((items) => setEvents(items ?? []));
@@ -69,10 +78,53 @@ export function DoorClient({
     };
   }
 
+  useEffect(() => {
+    if (!downloadedPack) return;
+    const end = () => {
+      setEndedEventId(downloadedPack.eventId);
+      setDownloadedPack(null);
+      setPack(null);
+    };
+    let timer: number | undefined;
+    const check = () => {
+      window.clearTimeout(timer);
+      const remaining = doorTimeRemaining(downloadedPack);
+      if (remaining <= 0) end();
+      else timer = window.setTimeout(check, Math.min(remaining, 60_000));
+    };
+    check();
+    const unsubscribe = subscribeDoorChanges((change) => {
+      const wipe = change.wipes.find((row) => row.eventId === downloadedPack.eventId);
+      if (wipe?.reason === 'ended') end();
+      else if (wipe || change.cleared) {
+        setDownloadedPack(null);
+        setPack(null);
+      }
+    });
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [downloadedPack]);
+
   function downloadPackFor(eventId: string) {
     setDownloading(true);
     void fetchOfflinePack(organisationId, eventId)
-      .then((downloaded) => setPack(applyDownloadedPack(downloaded)))
+      .then((downloaded) => {
+        setDownloadedPack(downloaded);
+        setPack(applyDownloadedPack(downloaded));
+      })
+      .catch((error: unknown) => {
+        setDownloadedPack(null);
+        if (error instanceof DoorEventEndedError) {
+          setEndedEventId(eventId);
+          setPack(null);
+        } else {
+          setPack(applyDownloadedPack(null));
+        }
+      })
       .finally(() => setDownloading(false));
   }
 
@@ -89,6 +141,8 @@ export function DoorClient({
     saveDoorPick(pick);
     setStep('ready');
     setPack(null);
+    setDownloadedPack(null);
+    setEndedEventId(null);
     downloadPackFor(selected.id);
   }
 
@@ -157,11 +211,25 @@ export function DoorClient({
               {pack.error}
             </p>
           ) : null}
+          {endedEventId === selected.id ? (
+            <p className={styles.hint} role="status">
+              This event has ended. Its offline data has been removed from this phone.
+            </p>
+          ) : null}
           {downloading ? <p className={styles.hint}>Downloading…</p> : null}
-          {packReady ? (
+          {endedEventId === selected.id ? null : packReady ? (
             <a
               className={styles.primary}
               href={scanHref({ organisationId, eventId: selected.id, doorName })}
+              onClick={(event) => {
+                if (downloadedPack && doorTimeRemaining(downloadedPack) <= 0) {
+                  event.preventDefault();
+                  setEndedEventId(selected.id);
+                  setDownloadedPack(null);
+                  setPack(null);
+                  void wipeExpiredDoorData().catch(() => undefined);
+                }
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
