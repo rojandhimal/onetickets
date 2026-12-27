@@ -2,6 +2,13 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — S4-1 merged; continue Sprint 4
+
+- **Done:** Recorded S4-1 #130 merged at `4109f82`; updated the board and roadmap. tegs asked
+  Cursor to lead as PM and resolve and merge reviewed PRs.
+- **Next:** Backend S4-2; parallel frontend and security follow-ups; review Dependabot PRs.
+- **Blocked:** Live Stripe account, R4/R5, RES-1, PRE-1 and AWS remain with tegs; local work continues.
+
 ## 2026-12-14 (Cursor) — Sprint 4 kickoff
 
 - **Done:** Rolling kickoff of Sprint 4 after S3 acceptance (tegs: start next sprint when
