@@ -36,3 +36,9 @@ Until decided, attendees can still reply to booking confirmation mail (organiser
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | Door phone IndexedDB: holder name, masked email, ticket reference, ticket ids, check-ins and queued scans                      | Offline check-in and name search at the door                 | Until the event ends or door sign-out, whichever comes first. If the browser is closed at event end, deleted on the next visit. |
 | Door phone local storage: counts of check-ins uploaded or deleted by event-end cleanup, with a random notice id and timestamps | Tell door staff about check-ins the organiser may be missing | Until dismissed, on sign-out, or after seven days. Shown only on door screens.                                                  |
+
+## Banner upload rate limits (SEC-15)
+
+| Field / data                       | Purpose                                       | Retention                                                                                            |
+| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| User id (hashed in rate-limit key) | Limit banner uploads per user (`banner:user`) | Opaque SHA-256 keys in `identity.rate_limits`, with the same retention as other rate-limit counters. |

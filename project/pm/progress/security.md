@@ -2,6 +2,14 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor)
+
+- **Done:** SEC-15 [#145](https://github.com/rojandhimal/onetickets/pull/145): per-user banner
+  upload rate limit using the existing Postgres counters, bounded in-flight uploads, and one image
+  processing job at a time with release on errors. Added unit and integration tests and docs.
+- **Next:** Independent QA and Security reviews of #145.
+- **Blocked:** Docker unavailable locally; integration and e2e tests run in CI.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** #126 SEC-13 ready for tegs: CI green on head `5c4c772` (product SHA still
