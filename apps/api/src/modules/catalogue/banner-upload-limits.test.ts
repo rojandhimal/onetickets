@@ -2,7 +2,8 @@ import 'reflect-metadata';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnitOfWork } from '../../database/database.module.js';
-import { type AppRequest, RateLimiter } from '../identity/index.js';
+import { HttpStatus } from '@nestjs/common';
+import { ApiError, type AppRequest, RateLimiter } from '../identity/index.js';
 import {
   BANNER_UPLOAD_WINDOW_MS,
   BANNER_UPLOADS_IN_FLIGHT,
@@ -27,6 +28,8 @@ describe('banner upload limits', () => {
   let uow: UnitOfWork;
   let controller: EventsController;
   const setBanner = vi.fn();
+  const assertBannerEvent = vi.fn();
+  let writes: number;
 
   function upload(
     userId = 'user-a',
@@ -65,22 +68,34 @@ describe('banner upload limits', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(START);
     counters = new Map();
+    writes = 0;
+    assertBannerEvent.mockReset().mockResolvedValue(undefined);
     uow = {
       run: async (_scope: unknown, work: (tx: unknown) => Promise<unknown>) =>
         work({
-          query: async (_sql: string, [key, windowStart, previous]: [string, Date, Date]) => {
+          query: async (
+            sql: string,
+            [key, windowStart, previous, overlap, max]: [string, Date, Date, number, number],
+          ) => {
             const current = `${key}|${windowStart.getTime()}`;
+            const before = counters.get(`${key}|${previous.getTime()}`) ?? 0;
+            if (
+              sql.includes('do update') &&
+              sql.includes('where identity.rate_limits.count') &&
+              (counters.get(current) ?? 0) + Math.floor(before * overlap) >= max
+            ) {
+              return { rows: [] };
+            }
             const count = (counters.get(current) ?? 0) + 1;
             counters.set(current, count);
-            return {
-              rows: [{ count, previous: counters.get(`${key}|${previous.getTime()}`) ?? 0 }],
-            };
+            writes += 1;
+            return { rows: [{ count, previous: before }] };
           },
         }),
     } as unknown as UnitOfWork;
     setBanner.mockReset().mockResolvedValue({ id: 'event-a' });
     controller = new EventsController(
-      { setBanner } as unknown as EventsService,
+      { setBanner, assertBannerEvent } as unknown as EventsService,
       new RateLimiter(uow),
     );
   });
@@ -109,7 +124,7 @@ describe('banner upload limits', () => {
 
     // Another API process shares the same stored counters.
     controller = new EventsController(
-      { setBanner } as unknown as EventsService,
+      { setBanner, assertBannerEvent } as unknown as EventsService,
       new RateLimiter(uow),
     );
     await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
@@ -132,7 +147,10 @@ describe('banner upload limits', () => {
     const failing = {
       hit: vi.fn().mockRejectedValue(new Error('database unavailable')),
     } as unknown as RateLimiter;
-    controller = new EventsController({ setBanner } as unknown as EventsService, failing);
+    controller = new EventsController(
+      { setBanner, assertBannerEvent } as unknown as EventsService,
+      failing,
+    );
     const attempt = upload();
     await expect(controller.setBanner(attempt.request, 'event-a')).rejects.toThrow(
       'database unavailable',
@@ -191,5 +209,73 @@ describe('banner upload limits', () => {
     hold.resolve();
     await Promise.all(pending);
     await expect(send('another-user')).resolves.toEqual({ id: 'event-a' });
+  });
+
+  it('allows 20 uploads per 15-minute rolling window across window boundaries', async () => {
+    const minute = 60_000;
+    vi.setSystemTime(START + 14 * minute);
+    for (let i = 0; i < 20; i++) {
+      await expect(send('user-a')).resolves.toEqual({ id: 'event-a' });
+    }
+    await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+
+    vi.setSystemTime(START + 15 * minute - 1);
+    await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+
+    // The new window still carries all 20 uploads from the previous one.
+    vi.setSystemTime(START + 15 * minute);
+    await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+
+    // Halfway through, half of the previous window's uploads still count.
+    vi.setSystemTime(START + 22.5 * minute);
+    for (let i = 0; i < 10; i++) {
+      await expect(send('user-a')).resolves.toEqual({ id: 'event-a' });
+    }
+    await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+
+    // Two full windows later, nothing carries over.
+    vi.setSystemTime(START + 45 * minute);
+    for (let i = 0; i < 20; i++) {
+      await expect(send('user-a')).resolves.toEqual({ id: 'event-a' });
+    }
+    await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('does not write to the rate-limit store for uploads already over the limit', async () => {
+    for (let i = 0; i < 20; i++) await send('user-a');
+    expect(writes).toBe(20);
+    for (let i = 0; i < 5; i++) {
+      await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+    }
+    vi.setSystemTime(START + 15 * 60_000);
+    await expect(send('user-a')).rejects.toMatchObject({ status: 429 });
+    expect(writes).toBe(20);
+    expect([...counters.values()]).toEqual([20]);
+
+    await expect(send('user-b')).resolves.toEqual({ id: 'event-a' });
+    expect(writes).toBe(21);
+  });
+
+  it('checks event ownership before taking a slot or reading the image', async () => {
+    const missing = new ApiError(HttpStatus.NOT_FOUND, 'event_not_found', 'Event not found.');
+    assertBannerEvent.mockRejectedValue(missing);
+    for (let i = 0; i < 3; i++) {
+      const attempt = upload('user-a', { organisationId: 'org-b' });
+      await expect(controller.setBanner(attempt.request, 'foreign-event')).rejects.toBe(missing);
+      expect(attempt.read).not.toHaveBeenCalled();
+    }
+    expect(assertBannerEvent).toHaveBeenCalledWith(
+      { organisationId: 'org-b', userId: 'user-a' },
+      'foreign-event',
+    );
+    expect(setBanner).not.toHaveBeenCalled();
+
+    // Over the rate limit, the event is not looked up at all.
+    for (let i = 3; i < 20; i++) {
+      await expect(send('user-a', {}, 'foreign-event')).rejects.toBe(missing);
+    }
+    assertBannerEvent.mockClear();
+    await expect(send('user-a', {}, 'foreign-event')).rejects.toMatchObject({ status: 429 });
+    expect(assertBannerEvent).not.toHaveBeenCalled();
   });
 });

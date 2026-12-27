@@ -94,7 +94,9 @@ Likelihood and impact are H/M/L. "Story" is where the control should land as acc
 **Banner uploads (SEC-15).** An organiser could exhaust API CPU or memory with repeated or
 parallel banner uploads. Each user is limited to 20 upload attempts per 15-minute rolling window
 and two uploads in flight. Each API process admits eight uploads and processes one image at a
-time, releasing its slot on errors. See [catalogue](../backend/catalogue.md#banner-upload-limits-sec-15).
+time, releasing its slot on errors. The API checks event ownership before reading the upload, and
+releases the slot if the body takes more than 60 seconds or stalls for 15 seconds (SEC-29). See
+[catalogue](../backend/catalogue.md#banner-upload-limits-sec-15).
 
 ### 3. Payments (Sprints 4, 5, 7)
 

@@ -54,6 +54,9 @@ event_not_found`, the same as one that does not exist.
   returns `429 rate_limited`; when the process is full it returns `503 banner_busy`. Each API
   process processes one image at a time, including its link preview, and queues other admitted
   images in order. Removing a banner is not subject to these upload limits.
+  The event must belong to the caller's organisation; otherwise the API returns
+  `404 event_not_found` before reading the body. The body must arrive within 60 seconds, and no
+  more than 15 seconds may pass without data, or the API returns `408 upload_timeout` (SEC-29).
 - **Publishing** needs a name, a start and end in the future with the end after the start, a venue
   or online link, at least one ticket type and a saved contact email. Otherwise `422 not_ready` lists what is missing in
   `missing` (`name`, `date_time`, `venue`, `ticket_type`, `contact_email`), in checklist order. The event gets a
@@ -168,6 +171,7 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 | 409    | `stale_draft`            | Autosave sent an old `version`; `current` holds the draft as it is            |
 | 409    | `last_ticket_type`       | Removing the only ticket type of a live event                                 |
 | 409    | `tickets_sold_or_held`   | Capacity below the tickets sold or held, or removing such a type              |
+| 408    | `upload_timeout`         | Banner body did not arrive in time                                            |
 | 413    | `image_too_large`        | Banner over 10 MB                                                             |
 | 415    | `unsupported_image`      | Banner is not a readable JPEG, PNG or WebP                                    |
 | 422    | `invalid_request`        | Validation failed; `field` names the first bad field                          |
