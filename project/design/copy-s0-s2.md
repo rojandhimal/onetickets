@@ -134,6 +134,10 @@ FrontendDev's current strings for all of the above are approved as they are; onl
 | Max per order over capacity                      | Can't be more than {capacity}, the number of tickets                                                                     |
 | Sales end before start                           | Sales need to end after they start                                                                                       |
 | Banner too big / wrong type                      | That file is over 10 MB. Try a smaller photo. / Use a JPG or PNG image.                                                  |
+| Banner upload limit (DES-12)                     | You've uploaded too many banners recently. Wait a few minutes and try again.                                             |
+| Banner uploads in progress (DES-12)              | You have other banner uploads in progress. Wait for them to finish and try again.                                        |
+| Banner uploads busy (DES-12)                     | Banner uploads are busy right now. Try again in a moment.                                                                |
+| Banner upload timed out (DES-12)                 | The image took too long to upload. Check your connection and try again.                                                  |
 | Publish blocked                                  | **Add {missing item} to publish.** Everything else is ready. (Several: **Add a venue and a ticket type to publish.**)    |
 | Autosave failed while online                     | Couldn't save. We'll keep trying. (status, no alert; switches back to "Draft saved")                                     |
 | Header while the api refuses a field             | Couldn't save one field. Check the message under it. (status; the field keeps its value with the api's message under it) |

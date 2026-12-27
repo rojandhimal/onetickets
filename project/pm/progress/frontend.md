@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-28 (Cursor) — DES-12 ready for review
+
+**Done**
+
+- Recorded SEC-28 #146 as merged with Design, Security and QA passes. Added SEC-31 to the backlog
+  for the non-blocking notes from those reviews.
+- DES-12 #150: banner uploads now explain rate limits, concurrent uploads, a busy API and timeouts.
+  Added regression tests and updated docs and design copy. The DES-12 card was only on #149, so
+  this PR adds it from `main`.
+
+**Next**
+
+- Independent QA and Design reviews of #150.
+
+**Blocked**
+
+- Nothing.
+
 ## 2026-12-28 (Cursor) — SEC-28 ready for review
 
 **Done**

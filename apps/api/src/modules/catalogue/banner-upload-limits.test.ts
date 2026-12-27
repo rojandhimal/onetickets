@@ -173,6 +173,7 @@ describe('banner upload limits', () => {
     const refused = upload('user-a', { organisationId: 'org-b' });
     await expect(controller.setBanner(refused.request, 'event-a')).rejects.toMatchObject({
       status: 429,
+      response: { code: 'rate_limited', reason: 'concurrent_uploads' },
     });
     expect(refused.read).not.toHaveBeenCalled();
 
