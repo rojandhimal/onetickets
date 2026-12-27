@@ -14,6 +14,8 @@ export interface Limit {
   rolling?: boolean;
   /** Logged once, on the first request over the limit in a window. */
   warning?: string;
+  /** Stop writing once the limit is reached; later requests in that window are refused read-only. */
+  stopCountingAtLimit?: boolean;
 }
 
 /**
@@ -32,6 +34,38 @@ export class RateLimiter {
       const results: boolean[] = [];
       for (const limit of limits) {
         const windowStart = Math.floor(now / limit.windowMs) * limit.windowMs;
+        const overlap = limit.rolling ? 1 - (now - windowStart) / limit.windowMs : 0;
+        if (limit.stopCountingAtLimit) {
+          // One statement: the insert and the conflicting update both check the limit, so
+          // concurrent requests cannot exceed it and refused requests write nothing.
+          const { rows } = await tx.query<{ count: number }>(
+            `insert into identity.rate_limits (key, window_start, count)
+             select $1::text, $2::timestamptz, 1
+              where floor(coalesce((select count from identity.rate_limits
+                                     where key = $1::text and window_start = $3::timestamptz), 0)
+                          * $4::double precision)
+                    + coalesce((select count from identity.rate_limits
+                                 where key = $1::text and window_start = $2::timestamptz), 0)
+                    < $5::integer
+             on conflict (key, window_start) do update
+               set count = identity.rate_limits.count + 1
+               where identity.rate_limits.count
+                     + floor(coalesce((select count from identity.rate_limits
+                                        where key = $1::text and window_start = $3::timestamptz), 0)
+                             * $4::double precision)
+                     < $5::integer
+             returning count`,
+            [
+              limit.key,
+              new Date(windowStart),
+              new Date(windowStart - limit.windowMs),
+              overlap,
+              limit.max,
+            ],
+          );
+          results.push(rows.length === 0);
+          continue;
+        }
         const { rows } = await tx.query<{ count: number; previous: number }>(
           `with hit as (
              insert into identity.rate_limits (key, window_start, count) values ($1, $2, 1)
@@ -45,7 +79,6 @@ export class RateLimiter {
           [limit.key, new Date(windowStart), new Date(windowStart - limit.windowMs)],
         );
         const { count, previous } = rows[0]!;
-        const overlap = limit.rolling ? 1 - (now - windowStart) / limit.windowMs : 0;
         const carried = Math.floor(previous * overlap);
         const total = carried + count;
         if (total > limit.max && total - 1 <= limit.max && limit.warning) {

@@ -14,6 +14,23 @@ export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 
 export class UnsupportedImageError extends Error {}
+export class BannerBusyError extends Error {}
+
+/** Waiting image jobs, besides the one being processed, in this API process. */
+export const BANNER_MAX_WAITING = 7;
+
+let processing = false;
+const waiting: Array<() => void> = [];
+
+function releaseProcessing(): void {
+  const next = waiting.shift();
+  if (next) {
+    // Hand the slot straight to the next job, so a new arrival cannot start alongside it.
+    next();
+  } else {
+    processing = false;
+  }
+}
 
 /**
  * Turns an upload into a 2:1 WebP banner. The image is decoded and re-encoded, so only pixels
@@ -40,6 +57,22 @@ export async function processBanner(upload: Buffer): Promise<ProcessedBanner> {
   if (!looksLikeAllowedImage(upload)) {
     throw new UnsupportedImageError('Only JPEG, PNG or WebP images.');
   }
+  if (processing) {
+    if (waiting.length >= BANNER_MAX_WAITING) {
+      throw new BannerBusyError('Too many banner images are waiting to be processed.');
+    }
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  } else {
+    processing = true;
+  }
+  try {
+    return await decodeBanner(upload);
+  } finally {
+    releaseProcessing();
+  }
+}
+
+async function decodeBanner(upload: Buffer): Promise<ProcessedBanner> {
   let metadata: Awaited<ReturnType<ReturnType<typeof sharp>['metadata']>>;
   try {
     metadata = await sharp(upload, { limitInputPixels: 40_000_000 }).metadata();

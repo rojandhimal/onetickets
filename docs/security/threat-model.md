@@ -91,6 +91,13 @@ Likelihood and impact are H/M/L. "Story" is where the control should land as acc
 - Step-up MFA (TOTP or passkey) for owner and finance, required before: payout screens and Stripe Express dashboard links, granting owner/finance, changing the account email, refunds above a threshold, and bulk attendee CSV export. The backlog only names payout screens; the rest are **NEW**.
 - MFA recovery codes are hashed; MFA reset by support needs identity verification and holds payouts 48 h.
 
+**Banner uploads (SEC-15).** An organiser could exhaust API CPU or memory with repeated or
+parallel banner uploads. Each user is limited to 20 upload attempts per 15-minute rolling window
+and two uploads in flight. Each API process admits eight uploads and processes one image at a
+time, releasing its slot on errors. The API checks event ownership before reading the upload, and
+releases the slot if the body takes more than 60 seconds or stalls for 15 seconds (SEC-29). See
+[catalogue](../backend/catalogue.md#banner-upload-limits-sec-15).
+
 ### 3. Payments (Sprints 4, 5, 7)
 
 **Threats:** card testing, forged or replayed webhooks, price tampering, double fulfilment, refund abuse, payout redirection, dispute losses, platform seen as merchant of record (architecture review fix 1).

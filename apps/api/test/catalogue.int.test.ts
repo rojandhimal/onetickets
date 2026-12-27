@@ -1,16 +1,22 @@
 import 'reflect-metadata';
+import { createHash, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { EventDraftDto } from '@onetickets/shared';
 import type { NextFunction, Response } from 'express';
 import sharp from 'sharp';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  BANNER_UPLOAD_WINDOW_MS,
+  BANNER_UPLOADS_PER_WINDOW,
+} from '../src/modules/catalogue/banner-upload-limits.js';
 import { AppModule } from '../src/app.module.js';
 import { EventsRepository } from '../src/modules/catalogue/events.repository.js';
 import { PlacesProvider } from '../src/modules/catalogue/places.js';
 import { onSale } from '../src/modules/catalogue/sales-window.js';
-import type { AppRequest } from '../src/modules/identity/index.js';
+import { RateLimiter, type AppRequest } from '../src/modules/identity/index.js';
+import { BannerStorage } from '../src/modules/catalogue/banner-storage.js';
 import { appDatabaseUrl, seedOrganisation, seedUser, uniqueEmail, withOwner } from './db.js';
 import pg from 'pg';
 
@@ -1110,6 +1116,160 @@ describe('events and ticket types API', () => {
       await as(door)
         .put(path, 'image/jpeg', await photo())
         .expect(403);
+    });
+
+    it('rate-limits banner uploads per user across organisations (SEC-15)', async () => {
+      const uploader = await seedUser(uniqueEmail('banner-uploader'));
+      const colleague = await seedUser(uniqueEmail('banner-colleague'));
+      const firstOrg = await seedOrganisation('Banner One', [
+        { userId: uploader, role: 'owner' },
+        { userId: colleague, role: 'admin' },
+      ]);
+      const secondOrg = await seedOrganisation('Banner Two', [{ userId: uploader, role: 'owner' }]);
+      const create = async (organisationId: string) => {
+        const { body } = await as(uploader)
+          .post(events(organisationId), { template: 'workshop' })
+          .expect(201);
+        return `${events(organisationId)}/${(body as EventDraftDto).id}/banner`;
+      };
+      const firstPath = await create(firstOrg);
+      const secondPath = await create(secondOrg);
+      const small = await sharp({
+        create: { width: 40, height: 20, channels: 3, background: '#c86432' },
+      })
+        .png()
+        .toBuffer();
+
+      const fixed = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(fixed);
+      try {
+        await as(uploader).put(firstPath, 'image/png', small).expect(200);
+        for (let i = 1; i < BANNER_UPLOADS_PER_WINDOW; i++) {
+          await as(uploader).put(firstPath, 'image/png', Buffer.from('not an image')).expect(415);
+        }
+
+        const refused = await as(uploader)
+          .put(secondPath, 'image/png', small)
+          .set('x-forwarded-for', '203.0.113.20')
+          .expect(429);
+        expect(refused.body.code).toBe('rate_limited');
+        const unchanged = await as(uploader)
+          .get(secondPath.replace(/\/banner$/, ''))
+          .expect(200);
+        expect(unchanged.body.banner).toBeNull();
+
+        await as(colleague).put(firstPath, 'image/png', small).expect(200);
+        await as(uploader).delete(firstPath).expect(200);
+
+        clock.mockReturnValue(fixed + 2 * BANNER_UPLOAD_WINDOW_MS);
+        await as(uploader).put(secondPath, 'image/png', small).expect(200);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
+    it("refuses banners for missing or other organisations' events before reading them (SEC-29)", async () => {
+      const uploader = await seedUser(uniqueEmail('banner-other-tenant'));
+      const callerOrg = await seedOrganisation('Banner Caller', [
+        { userId: uploader, role: 'owner' },
+      ]);
+      const hidden = await draft();
+      const published = await publishable();
+      await publish(published);
+      const storage = app.get(BannerStorage);
+      const put = vi.spyOn(storage, 'put');
+      try {
+        const responses = [];
+        for (const eventId of [hidden.id, published.id, randomUUID()]) {
+          const path = `${events(callerOrg)}/${eventId}/banner`;
+          const response = await as(uploader)
+            .put(path, 'image/png', Buffer.from('not an image'))
+            .expect(404);
+          responses.push(response.body);
+          // Ownership is checked before the body: an empty upload is also 404, not 422.
+          await as(uploader).put(path, 'image/png', Buffer.alloc(0)).expect(404);
+        }
+        expect(responses[0]).toEqual({
+          statusCode: 404,
+          code: 'event_not_found',
+          message: 'Event not found.',
+        });
+        expect(responses[1]).toEqual(responses[0]);
+        expect(responses[2]).toEqual(responses[0]);
+        expect(put).not.toHaveBeenCalled();
+
+        for (const event of [hidden, published]) {
+          const current = await as(owner).get(`${events()}/${event.id}`).expect(200);
+          expect(current.body.banner).toBeNull();
+        }
+      } finally {
+        put.mockRestore();
+      }
+    });
+
+    it('stores only accepted banner attempts and enforces 20 per 15-minute rolling window (SEC-29)', async () => {
+      const uploader = await seedUser(uniqueEmail('banner-rolling'));
+      const callerOrg = await seedOrganisation('Banner Rolling', [
+        { userId: uploader, role: 'owner' },
+      ]);
+      const created = await as(uploader)
+        .post(events(callerOrg), { template: 'workshop' })
+        .expect(201);
+      const path = `${events(callerOrg)}/${(created.body as EventDraftDto).id}/banner`;
+      const key = `banner:user:${createHash('sha256').update(uploader).digest('base64url')}`;
+      const stored = () =>
+        withOwner(async (client) => {
+          const { rows } = await client.query<{ count: number; xmin: string }>(
+            'select count, xmin::text as xmin from identity.rate_limits where key = $1 order by window_start',
+            [key],
+          );
+          return rows;
+        });
+      const attempt = () => as(uploader).put(path, 'image/png', Buffer.from('not an image'));
+      const minute = 60_000;
+      const start = Math.floor(Date.now() / (15 * minute)) * 15 * minute;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(start + 14 * minute);
+      try {
+        for (let i = 0; i < 18; i++) await attempt().expect(415);
+        // Concurrent attempts compete for the last two places in the window.
+        const limiter = app.get(RateLimiter);
+        const results = await Promise.allSettled(
+          Array.from({ length: 4 }, () =>
+            limiter.hit({
+              key,
+              max: 20,
+              windowMs: 15 * minute,
+              rolling: true,
+              stopCountingAtLimit: true,
+            }),
+          ),
+        );
+        expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(2);
+        const rejected = results.filter((result) => result.status === 'rejected');
+        expect(rejected).toHaveLength(2);
+        for (const result of rejected) {
+          expect(result.reason).toMatchObject({ status: 429 });
+        }
+
+        const before = await stored();
+        expect(before.map((row) => row.count)).toEqual([20]);
+        await attempt().expect(429);
+        expect(await stored()).toEqual(before);
+
+        clock.mockReturnValue(start + 15 * minute);
+        await attempt().expect(429);
+        expect(await stored()).toEqual(before);
+
+        clock.mockReturnValue(start + 22.5 * minute);
+        for (let i = 0; i < 10; i++) await attempt().expect(415);
+        await attempt().expect(429);
+        expect((await stored()).map((row) => row.count)).toEqual([20, 10]);
+
+        clock.mockReturnValue(start + 45 * minute);
+        await attempt().expect(415);
+      } finally {
+        clock.mockRestore();
+      }
     });
 
     it('serves only api-made banner keys', async () => {

@@ -46,6 +46,16 @@ event_not_found`, the same as one that does not exist.
   2160 × 1080), re-encodes it as WebP and drops all metadata (EXIF, GPS). Each upload gets a new
   URL. The crop focus is set with `bannerFocus` in the autosave. Each banner also gets a
   1200 × 630 JPEG for link previews (`BannerDto.ogUrl`), cut from the 2:1 banner.
+- **Banner limits (SEC-15).** Each signed-in user may attempt 20 banner uploads per 15-minute
+  rolling window, across all their events and organisations. Failed attempts that reach the
+  upload handler also count. A user may have two uploads in flight, and each API process admits
+  eight uploads in flight. These checks run before the body is read: over the user limits the API
+  returns `429 rate_limited`; when the process is full it returns `503 banner_busy`. Each API
+  process processes one image at a time, including its link preview, and queues other admitted
+  images in order. Removing a banner is not subject to these upload limits.
+  The event must belong to the caller's organisation; otherwise the API returns
+  `404 event_not_found` before reading the body. The body must arrive within 60 seconds, and no
+  more than 15 seconds may pass without data, or the API returns `408 upload_timeout` (SEC-29).
 - **Publishing** needs a name, a start and end in the future with the end after the start, a venue
   or online link, at least one ticket type and a saved contact email. Otherwise `422 not_ready` lists what is missing in
   `missing` (`name`, `date_time`, `venue`, `ticket_type`, `contact_email`), in checklist order. The event gets a
@@ -149,6 +159,7 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 | 409    | `stale_draft`            | Autosave sent an old `version`; `current` holds the draft as it is   |
 | 409    | `last_ticket_type`       | Removing the only ticket type of a live event                        |
 | 409    | `tickets_sold_or_held`   | Capacity below the tickets sold or held, or removing such a type     |
+| 408    | `upload_timeout`         | Banner body did not arrive in time                                   |
 | 413    | `image_too_large`        | Banner over 10 MB                                                    |
 | 415    | `unsupported_image`      | Banner is not a readable JPEG, PNG or WebP                           |
 | 422    | `invalid_request`        | Validation failed; `field` names the first bad field                 |
@@ -159,7 +170,8 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 | 422    | `paid_tickets_disabled`  | A price above 0 while the `paid_tickets` flag is off                 |
 | 422    | `not_ready`              | Publishing with something missing; see `missing`                     |
 | 422    | `required_when_live`     | Clearing the venue of a live event                                   |
-| 429    | `rate_limited`           | Ask-organiser or other send caps                                     |
+| 429    | `rate_limited`           | Ask-organiser or other send caps; banner upload limit per user       |
+| 503    | `banner_busy`            | Banner upload capacity of this API process is full                   |
 | 404    | `not_found`              | Ask-organiser while `FEATURE_ASK_ORGANISER` is off                   |
 
 Validation messages for ticket types are codes too: `max_per_order_over_capacity` and

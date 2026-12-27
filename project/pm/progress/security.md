@@ -2,6 +2,24 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — SEC-29
+
+- **Done:** Recorded SEC-15 as merged (#145, `3fa20fe`). SEC-29
+  [#148](https://github.com/rojandhimal/onetickets/pull/148): banner upload timeouts, early event
+  ownership check, no counter writes for already rate-limited uploads, and tests with literal
+  limits. No database migration.
+- **Next:** Independent QA and Security reviews of #148. The organiser UI message for limited
+  uploads can be a separate design task.
+- **Blocked:** Docker unavailable locally; integration and e2e tests run in CI.
+
+## 2026-12-27 (Cursor)
+
+- **Done:** SEC-15 [#145](https://github.com/rojandhimal/onetickets/pull/145): per-user banner
+  upload rate limit using the existing Postgres counters, bounded in-flight uploads, and one image
+  processing job at a time with release on errors. Added unit and integration tests and docs.
+- **Next:** Independent QA and Security reviews of #145.
+- **Blocked:** Docker unavailable locally; integration and e2e tests run in CI.
+
 ## 2026-12-14 (Cursor)
 
 - **Done:** #126 SEC-13 ready for tegs: CI green on head `5c4c772` (product SHA still

@@ -29,8 +29,15 @@ import {
   type AppRequest,
   OrganisationAccess,
   type OrganisationContext,
+  RateLimiter,
   ZodBody,
 } from '../identity/index.js';
+import {
+  BANNER_UPLOAD_IDLE_TIMEOUT_MS,
+  BANNER_UPLOAD_TIMEOUT_MS,
+  limitBannerUpload,
+  withBannerUploadSlot,
+} from './banner-upload-limits.js';
 import { type Actor, EventsService } from './events.service.js';
 
 function actor(request: AppRequest): Actor {
@@ -45,7 +52,10 @@ const uuid = new ParseUUIDPipe({
 /** Organiser routes: owners and admins of the organisation in the path. */
 @Controller('organisations/:organisationId/events')
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly limiter: RateLimiter,
+  ) {}
 
   @Post()
   @HttpCode(201)
@@ -131,15 +141,21 @@ export class EventsController {
     @Req() request: AppRequest,
     @Param('eventId', uuid) eventId: string,
   ): Promise<EventDraftDto> {
-    const type = (request.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
-    if (!(BANNER_CONTENT_TYPES as readonly string[]).includes(type)) {
-      throw new ApiError(
-        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-        'unsupported_image',
-        'Use a JPG, PNG or WebP image.',
-      );
-    }
-    return this.events.setBanner(actor(request), eventId, await readUpload(request));
+    const who = actor(request);
+    await limitBannerUpload(this.limiter, who.userId);
+    // Before taking an upload slot or reading the body.
+    await this.events.assertBannerEvent(who, eventId);
+    return withBannerUploadSlot(who.userId, async () => {
+      const type = (request.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+      if (!(BANNER_CONTENT_TYPES as readonly string[]).includes(type)) {
+        throw new ApiError(
+          HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+          'unsupported_image',
+          'Use a JPG, PNG or WebP image.',
+        );
+      }
+      return this.events.setBanner(who, eventId, await readUpload(request));
+    });
   }
 
   @Delete(':eventId/banner')
@@ -159,18 +175,86 @@ const tooLarge = () =>
 async function readUpload(request: AppRequest): Promise<Buffer> {
   const declared = Number(request.header('content-length') ?? '0');
   if (declared > EVENT_LIMITS.bannerBytes) throw tooLarge();
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > EVENT_LIMITS.bannerBytes) {
-      request.destroy();
-      throw tooLarge();
+  const body = await new Promise<Buffer>((resolve, reject) => {
+    let chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
+
+    const cleanup = () => {
+      settled = true;
+      clearTimeout(deadline);
+      clearTimeout(idle);
+      request.off('data', onData);
+      request.off('end', onEnd);
+      request.off('error', onError);
+      request.off('close', onClose);
+      request.off('aborted', onAborted);
+    };
+    const fail = (error: unknown) => {
+      if (settled) return;
+      cleanup();
+      chunks = [];
+      reject(error);
+    };
+    const timeout = () => {
+      if (settled) return;
+      request.pause();
+      // Close the connection after the error response, so the rest of the body is not received.
+      const response = request.res;
+      if (response && !response.headersSent) {
+        response.setHeader('connection', 'close');
+      }
+      fail(
+        new ApiError(
+          HttpStatus.REQUEST_TIMEOUT,
+          'upload_timeout',
+          'The image took too long to upload. Try again.',
+        ),
+      );
+    };
+    const onData = (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > EVENT_LIMITS.bannerBytes) {
+        fail(tooLarge());
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+      if (chunk.length > 0) {
+        clearTimeout(idle);
+        idle = setTimeout(timeout, BANNER_UPLOAD_IDLE_TIMEOUT_MS);
+      }
+    };
+    const onEnd = () => {
+      if (settled) return;
+      cleanup();
+      resolve(Buffer.concat(chunks));
+    };
+    const onError = (error: Error) => fail(error);
+    const onAborted = () => fail(new Error('Banner upload aborted.'));
+    const onClose = () => {
+      if (!request.readableEnded) onAborted();
+    };
+
+    const deadline = setTimeout(timeout, BANNER_UPLOAD_TIMEOUT_MS);
+    let idle = setTimeout(timeout, BANNER_UPLOAD_IDLE_TIMEOUT_MS);
+
+    if (request.aborted || (request.destroyed && !request.readableEnded)) {
+      onAborted();
+      return;
     }
-    chunks.push(chunk);
-  }
-  if (size === 0) {
+    if (request.readableEnded) {
+      onEnd();
+      return;
+    }
+    request.on('data', onData);
+    request.on('end', onEnd);
+    request.on('error', onError);
+    request.on('close', onClose);
+    request.on('aborted', onAborted);
+  });
+  if (body.length === 0) {
     throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'invalid_request', 'No image sent.');
   }
-  return Buffer.concat(chunks);
+  return body;
 }

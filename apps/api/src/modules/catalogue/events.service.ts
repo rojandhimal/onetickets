@@ -19,7 +19,8 @@ import type pg from 'pg';
 import { UnitOfWork } from '../../database/database.module.js';
 import { ApiError, recordAudit } from '../identity/index.js';
 import { ConnectRepository } from '../payments/index.js';
-import { processBanner, UnsupportedImageError } from './banner-image.js';
+import { BannerBusyError, processBanner, UnsupportedImageError } from './banner-image.js';
+import { bannerBusy } from './banner-upload-limits.js';
 import { BannerStorage, ogKeyFor } from './banner-storage.js';
 import { CATALOGUE_CONFIG, type CatalogueConfig } from './catalogue.config.js';
 import {
@@ -234,8 +235,17 @@ export class EventsService {
     return this.announce(dto);
   }
 
+  /** Same 404 for a missing event and another organisation's event, including published ones. */
+  async assertBannerEvent(actor: Actor, eventId: string): Promise<void> {
+    await this.inScope(actor, async (tx) => {
+      const event = await this.events.find(tx, actor.organisationId, eventId);
+      if (!event) throw eventNotFound();
+    });
+  }
+
   /** Re-encodes the upload, stores it under a fresh key and drops the previous banner. */
   async setBanner(actor: Actor, eventId: string, upload: Buffer): Promise<EventDraftDto> {
+    await this.assertBannerEvent(actor, eventId);
     let processed;
     try {
       processed = await processBanner(upload);
@@ -247,6 +257,7 @@ export class EventsService {
           'Use a JPG, PNG or WebP image.',
         );
       }
+      if (error instanceof BannerBusyError) throw bannerBusy();
       throw error;
     }
     const key = `${randomUUID()}.webp`;
