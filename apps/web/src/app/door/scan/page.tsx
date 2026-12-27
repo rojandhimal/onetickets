@@ -38,6 +38,7 @@ export default async function DoorScanPage(props: { searchParams?: SearchParams 
       eventId={eventId}
       doorName={doorName}
       eventName="Event"
+      userId={session.user.id}
     />
   );
 }

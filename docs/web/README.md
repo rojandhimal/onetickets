@@ -152,7 +152,8 @@ booked of capacity for live events, and one action: "Open event page", or "Finis
 which returns to the step the draft was left on. The step is saved as soon as it changes.
 
 The organiser header has "View site" and "Sign out" (SEC-16). Sign out calls `POST /auth/sign-out`,
-then `clearDeviceDrafts()` whether or not the api answered. Only when the api confirms does it load
+then `clearDeviceDrafts()` whether or not the api answered. It also clears door data and aborts door
+uploads in every tab. Only when the api confirms does it load
 `/signin` in full. If the call fails (offline or an error), the session may still be live, so the
 page stays put with "We couldn't sign you out. Check your connection and try again." and the button
 comes back, rather than looking signed out on a shared computer. The api also sends
@@ -316,8 +317,9 @@ session cookie stays first-party and the api needs no CORS. Next forwards `Origi
 `X-Forwarded-For` unchanged. The device keeps
 unsynced wizard edits in IndexedDB, and the attendee's own ticket screen in Cache Storage (ADR 0020).
 Door phones also keep the chosen event and door in local and session storage, and an offline
-check-in pack and queued scans in IndexedDB. The pack and queued scans are deleted at the event's
-end or on door sign-out ([event-end cleanup](../api/check-in.md#event-end-cleanup-sec-27)).
+check-in pack and queued scans in IndexedDB. The pack and queued scans are tied to the user who
+downloaded them and are deleted at the event's end, on any sign-out, or when a different user signs
+in ([event-end cleanup](../api/check-in.md#event-end-cleanup-sec-27)).
 If cleanup deletes queued scans, local storage keeps only their counts until the door user dismisses
 the notice, signs out, or seven days pass.
 Wizard edits are tied to the signed-in organiser. They are wiped when

@@ -8,9 +8,14 @@ import { clearDoorPick, fetchDoorEvents, saveDoorPick, scanHref } from '@/lib/do
 import {
   clearOfflinePacks,
   DoorEventEndedError,
+  doorGeneration,
+  type DoorTiming,
   doorTimeRemaining,
+  ensureDoorUser,
   fetchOfflinePack,
+  isDoorDataExpired,
   listQueuedScans,
+  loadOfflinePack,
   subscribeDoorChanges,
   wipeExpiredDoorData,
 } from '@/lib/offline-pack';
@@ -31,9 +36,11 @@ type PackProgress = {
 export function DoorClient({
   organisationId,
   organisationName,
+  userId,
 }: {
   organisationId: string;
   organisationName: string;
+  userId?: string;
 }) {
   const router = useRouter();
   const [events, setEvents] = useState<DoorEventDto[] | null>(null);
@@ -56,21 +63,37 @@ export function DoorClient({
   }, [step, endedEventId, eventId]);
 
   useEffect(() => {
+    if (!userId) return;
+    void ensureDoorUser(userId).catch(() => undefined);
+  }, [userId]);
+
+  useEffect(() => {
     if (step !== 'ready' || !eventId) return;
     let cancelled = false;
+    let sequence = 0;
     const refresh = () => {
+      const current = ++sequence;
       void listQueuedScans(eventId).then(
         (rows) => {
-          if (!cancelled) setPendingSync(rows.length);
+          if (!cancelled && current === sequence) setPendingSync(rows.length);
         },
         () => undefined,
       );
     };
     refresh();
     const unsubscribe = subscribeDoorChanges(refresh);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    const interval = window.setInterval(refresh, 10_000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refresh);
     return () => {
       cancelled = true;
       unsubscribe();
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', refresh);
     };
   }, [step, eventId]);
 
@@ -122,25 +145,64 @@ export function DoorClient({
       else timer = window.setTimeout(check, Math.min(remaining, 60_000));
     };
     check();
+    let cancelled = false;
     const unsubscribe = subscribeDoorChanges((change) => {
       const wipe = change.wipes.find((row) => row.eventId === downloadedPack.eventId);
       if (wipe?.reason === 'ended') end();
       else if (wipe || change.cleared) {
         setDownloadedPack(null);
         setPack(null);
+      } else {
+        const started = doorGeneration();
+        void loadOfflinePack(downloadedPack.eventId, userId)
+          .then((stored) => {
+            if (cancelled || started !== doorGeneration()) return;
+            if (!stored) {
+              if (isDoorDataExpired(downloadedPack)) end();
+              else {
+                setDownloadedPack(null);
+                setPack(null);
+              }
+              return;
+            }
+            if (
+              stored.endsAt !== downloadedPack.endsAt ||
+              Math.abs(
+                ((stored as OfflinePackDto & DoorTiming).clockOffsetMs ?? 0) -
+                  ((downloadedPack as OfflinePackDto & DoorTiming).clockOffsetMs ?? 0),
+              ) >= 5_000
+            ) {
+              setDownloadedPack(stored);
+            }
+          })
+          .catch(() => undefined);
       }
     });
     document.addEventListener('visibilitychange', check);
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       unsubscribe();
       document.removeEventListener('visibilitychange', check);
     };
-  }, [downloadedPack]);
+  }, [downloadedPack, userId]);
 
   function downloadPackFor(eventId: string) {
     setDownloading(true);
-    void fetchOfflinePack(organisationId, eventId)
+    const started = doorGeneration();
+    const download = async () => {
+      if (userId) await ensureDoorUser(userId);
+      const before = doorGeneration();
+      const downloaded = await fetchOfflinePack(organisationId, eventId, userId);
+      // A different user's data may have been cleared by this download; only show a pack that
+      // is still stored for the current user.
+      if (downloaded && before !== doorGeneration()) {
+        return loadOfflinePack(eventId, userId);
+      }
+      if (!userId && started !== doorGeneration()) return null;
+      return downloaded;
+    };
+    void download()
       .then((downloaded) => {
         setDownloadedPack(downloaded);
         setPack(applyDownloadedPack(downloaded));
@@ -178,7 +240,7 @@ export function DoorClient({
   async function onSignOut() {
     setSigningOut(true);
     clearDoorPick();
-    await clearOfflinePacks();
+    await clearOfflinePacks().catch(() => undefined);
     const ok = await signOut();
     if (ok) router.replace('/signin');
     else setSigningOut(false);
@@ -225,7 +287,25 @@ export function DoorClient({
             </span>
             <span className={styles.hint}>Door: {doorName}</span>
           </div>
-          {ended ? <DoorDeletionStatus /> : null}
+          {ended ? (
+            <DoorDeletionStatus
+              eventId={selected.id}
+              organisationId={organisationId}
+              onExtended={() => {
+                const started = doorGeneration();
+                void loadOfflinePack(selected.id, userId)
+                  .then((stored) => {
+                    if (!stored || started !== doorGeneration() || isDoorDataExpired(stored)) {
+                      return;
+                    }
+                    setEndedEventId(null);
+                    setDownloadedPack(stored);
+                    setPack(applyDownloadedPack(stored));
+                  })
+                  .catch(() => undefined);
+              }}
+            />
+          ) : null}
           <DoorSyncNotices />
           {ended ? (
             <button type="button" className={styles.primary} onClick={() => setStep('pick')}>

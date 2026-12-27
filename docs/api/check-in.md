@@ -81,6 +81,11 @@ The pack includes `endsAt`, the event's end time. The live count (`GET …/check
 the current `endsAt` and `serverTime`, so an online scanner follows a change the organiser makes to
 the event. The device records the difference between the server clock and its own clock.
 
+Published events must have an end time. For any other event without one, both responses use the
+event's start time as its effective end, so door data is not kept indefinitely. If the event is
+missing or has neither time, the API returns `endsAt: null`, and the device deletes stored data
+without a valid end time.
+
 At `endsAt`, the web app deletes that event's pack and queued scans from IndexedDB in one
 transaction. Other events keep their data until their own end. If the phone is online, it tries
 once to upload the removed queued scans from memory; no attendee or ticket data is written back to
@@ -88,8 +93,10 @@ the device. Scans that can't be uploaded are lost. This follows the threat model
 wiped at event end.
 
 Whenever cleanup deletes queued scans, including after the browser is reopened, on another page, or
-for a legacy pack, the phone keeps a count-only notice in local storage
-(`ot_door_sync_notice_v1`). The next door screen shows whether the final upload is in progress, how
+for a legacy pack, the phone keeps a count-only notice in local storage. Each notice has its own
+key (`ot_door_sync_notice_v1:<random id>`), and its upload result is stored separately, so concurrent
+tabs don't overwrite each other's counts. Notices saved by SEC-27 under `ot_door_sync_notice_v1` are
+still read until dismissed or expired. The next door screen shows whether the final upload is in progress, how
 many check-ins were uploaded, and how many were deleted without syncing, and tells door staff to
 inform the organiser about missing ones. The notice contains no attendee, ticket or event
 identifiers and is never shown on public pages. It is deleted when dismissed, on sign-out, or after
@@ -97,15 +104,43 @@ seven days. If the browser closes during the final upload, check-ins without a r
 shown as missing after 15 seconds.
 
 During the last 15 minutes of an event, the ready screen and scanner warn door staff if check-ins
-are still waiting to sync. The ended screens confirm deletion only after the deletion transaction
-succeeds, and offer a retry if it fails.
+are still waiting to sync, showing the end time in the event's time zone. The ready screen recounts
+when queued scans upload. The ended screens confirm deletion only after checking that this event's
+pack and queued scans are gone, and offer a retry if data remains. If another tab stored an extended
+end time, the screen follows that extension.
 
 Cleanup runs on a timer on every page, when the page becomes visible or regains focus, when the
 connection returns, and whenever door data is read or written. A closed browser can't run cleanup,
-so it deletes expired data the next time any OneTickets page opens. Packs saved before this change
-have no end time and are deleted; door staff download a new pack. The API returns no tickets,
-check-ins or keys for an event that has ended. Sign-out on the door screen still deletes all door
-data, and a download that finishes after sign-out is discarded.
+so it deletes expired data the next time any OneTickets page opens. If the cleanup module fails to
+load, the page retries on visibility, focus, reconnection, navigation, or after a minute. Packs saved
+before this change have no end time and are deleted; door staff download a new pack. The API returns
+no tickets, check-ins or keys for an event that has ended.
+
+### Shared devices and changed end times (SEC-28)
+
+The pack and live count include `userId`, the signed-in user, and `timeZone`, the event's time zone.
+The device stores the downloading user's id with the pack and each queued scan. Every queued upload,
+including the final upload at event end, sends that id as `ownerUserId`. The API returns
+`409 door_user_changed` without recording the check-in if the session belongs to another user.
+Online check-ins from the door screens send the same field.
+
+When the device detects a different signed-in user, on a door screen, on another page, or when
+downloading a pack, it deletes the previous user's door data and notices without uploading them.
+Packs and scans saved before SEC-28 have no user id; they are deleted as legacy data and are not
+uploaded, because their original user can't be verified. If the phone is offline during that
+upgrade, unsynced legacy check-ins are lost, and the count-only notice tells door staff about them.
+This preserves the SEC-27 rule that data without a verifiable retention limit or owner is removed.
+
+Every sign-out, from the door screen or the organiser header, clears door data, aborts uploads and
+tells other tabs. The IndexedDB database (version 2) keeps a shared clearing generation. A download
+or offline scan started before a clear can't save data afterwards, even if that tab missed the
+broadcast. Offline check-ins are merged into the pack currently stored, preserving a newer download
+from another tab.
+
+Every page refreshes the end times of stored packs when it opens, when the user navigates, when the
+device reconnects, when the page becomes visible or focused, and once a minute while visible. Pages
+on a device without door data make no such request. Each request receives a sequence number shared
+across tabs, and a response older than one already applied to that event is ignored.
 
 ## Web UI
 

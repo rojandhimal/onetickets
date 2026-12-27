@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -22,6 +23,7 @@ import {
   type OfflinePackDto,
 } from '@onetickets/shared';
 import {
+  ApiError,
   type AppRequest,
   OrganisationAccess,
   type OrganisationContext,
@@ -77,6 +79,7 @@ export class CheckInsController {
     @Body(new ZodBody(checkInScanBody)) body: CheckInScanBody,
   ): Promise<CheckInScanDto> {
     const organisation = request.organisation as OrganisationContext;
+    assertOwner(body.ownerUserId, request.auth!.userId);
     return this.checkIns.scan(organisation.id, eventId, request.auth!.userId, body);
   }
 
@@ -89,6 +92,18 @@ export class CheckInsController {
     @Body(new ZodBody(checkInByNameBody)) body: CheckInByNameBody,
   ): Promise<CheckInScanDto> {
     const organisation = request.organisation as OrganisationContext;
+    assertOwner(body.ownerUserId, request.auth!.userId);
     return this.checkIns.checkInByName(organisation.id, eventId, request.auth!.userId, body);
+  }
+}
+
+/** Never record a check-in under a different user from the one who made it (SEC-28). */
+function assertOwner(ownerUserId: string | undefined, userId: string): void {
+  if (ownerUserId !== undefined && ownerUserId !== userId) {
+    throw new ApiError(
+      HttpStatus.CONFLICT,
+      'door_user_changed',
+      'A different user is signed in on this device.',
+    );
   }
 }

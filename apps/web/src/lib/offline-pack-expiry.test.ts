@@ -22,6 +22,7 @@ const END = START + 60 * 60 * 1000;
 function makePack(eventId = 'event-a', end = END): OfflinePackDto {
   return {
     organisationId: ORG,
+    userId: '44444444-4444-4444-8444-444444444444',
     eventId,
     downloadedAt: new Date(Date.now()).toISOString(),
     endsAt: new Date(end).toISOString(),
@@ -46,6 +47,7 @@ function makeScan(eventId = 'event-a'): QueuedScan {
   return {
     id: `scan-${eventId}`,
     organisationId: ORG,
+    userId: '44444444-4444-4444-8444-444444444444',
     eventId,
     doorName: 'Main door',
     clientCheckInId: `client-${eventId}`,
@@ -61,10 +63,18 @@ function raw<T>(
   action: (s: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('onetickets-door', 1);
+    const open = indexedDB.open('onetickets-door', 2);
     open.onupgradeneeded = () => {
-      open.result.createObjectStore('packs', { keyPath: 'eventId' });
-      open.result.createObjectStore('queue', { keyPath: 'id' });
+      const db = open.result;
+      if (!db.objectStoreNames.contains('packs')) {
+        db.createObjectStore('packs', { keyPath: 'eventId' });
+      }
+      if (!db.objectStoreNames.contains('queue')) {
+        db.createObjectStore('queue', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('meta')) {
+        db.createObjectStore('meta', { keyPath: 'id' });
+      }
     };
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
@@ -108,7 +118,11 @@ describe('door data at event end (SEC-27)', () => {
     expect(await recordOfflineScan(pack, makeScan())).toBe(true);
     vi.setSystemTime(END - 1);
     expect(await wipeExpiredDoorData()).toBe(1);
-    expect(await loadOfflinePack('event-a')).toEqual({ ...pack, clockOffsetMs: 0 });
+    expect(await loadOfflinePack('event-a')).toEqual({
+      ...pack,
+      clockOffsetMs: 0,
+      clearing: expect.any(String),
+    });
     expect(await listQueuedScans('event-a')).toHaveLength(1);
   });
 
