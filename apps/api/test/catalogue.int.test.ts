@@ -6,6 +6,10 @@ import type { NextFunction, Response } from 'express';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BANNER_UPLOAD_WINDOW_MS,
+  BANNER_UPLOADS_PER_WINDOW,
+} from '../src/modules/catalogue/banner-upload-limits.js';
 import { AppModule } from '../src/app.module.js';
 import { EventsRepository } from '../src/modules/catalogue/events.repository.js';
 import { PlacesProvider } from '../src/modules/catalogue/places.js';
@@ -1117,6 +1121,56 @@ describe('events and ticket types API', () => {
       await as(door)
         .put(path, 'image/jpeg', await photo())
         .expect(403);
+    });
+
+    it('rate-limits banner uploads per user across organisations (SEC-15)', async () => {
+      const uploader = await seedUser(uniqueEmail('banner-uploader'));
+      const colleague = await seedUser(uniqueEmail('banner-colleague'));
+      const firstOrg = await seedOrganisation('Banner One', [
+        { userId: uploader, role: 'owner' },
+        { userId: colleague, role: 'admin' },
+      ]);
+      const secondOrg = await seedOrganisation('Banner Two', [{ userId: uploader, role: 'owner' }]);
+      const create = async (organisationId: string) => {
+        const { body } = await as(uploader)
+          .post(events(organisationId), { template: 'workshop' })
+          .expect(201);
+        return `${events(organisationId)}/${(body as EventDraftDto).id}/banner`;
+      };
+      const firstPath = await create(firstOrg);
+      const secondPath = await create(secondOrg);
+      const small = await sharp({
+        create: { width: 40, height: 20, channels: 3, background: '#c86432' },
+      })
+        .png()
+        .toBuffer();
+
+      const fixed = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(fixed);
+      try {
+        await as(uploader).put(firstPath, 'image/png', small).expect(200);
+        for (let i = 1; i < BANNER_UPLOADS_PER_WINDOW; i++) {
+          await as(uploader).put(firstPath, 'image/png', Buffer.from('not an image')).expect(415);
+        }
+
+        const refused = await as(uploader)
+          .put(secondPath, 'image/png', small)
+          .set('x-forwarded-for', '203.0.113.20')
+          .expect(429);
+        expect(refused.body.code).toBe('rate_limited');
+        const unchanged = await as(uploader)
+          .get(secondPath.replace(/\/banner$/, ''))
+          .expect(200);
+        expect(unchanged.body.banner).toBeNull();
+
+        await as(colleague).put(firstPath, 'image/png', small).expect(200);
+        await as(uploader).delete(firstPath).expect(200);
+
+        clock.mockReturnValue(fixed + 2 * BANNER_UPLOAD_WINDOW_MS);
+        await as(uploader).put(secondPath, 'image/png', small).expect(200);
+      } finally {
+        clock.mockRestore();
+      }
     });
 
     it('serves only api-made banner keys', async () => {

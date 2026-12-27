@@ -22,7 +22,7 @@ events can use OneTickets early. Launch is planned for May 2027 in Sydney and Me
 | 10     | 12 to 23 Apr                                         | Launch readiness: pen test, legal, restore drill, go/no-go             |
 | Launch | May 2027                                             | Public launch                                                          |
 
-## Current progress: Sprint 3 done; Sprint 4 awaits tegs
+## Current progress: Sprint 4 in progress
 
 QA accepted Sprint 0 (15 Oct), Sprint 1 (18 Oct), Sprint 2 (15 Nov; acceptance e2e #95 merged
 13 Dec) and Sprint 3 (14 Dec; [sprint-3-acceptance.md](../project/qa/sprint-3-acceptance.md),
@@ -36,8 +36,9 @@ tab (S3-5). Design: [handoff-s3.md](../project/design/handoff-s3.md). Feature fl
 VoiceOver on device remain staging demos — local CI covers the paste/token path, not a physical
 camera stream.
 
-Sprint 4 (paid tickets) waits on tegs (Stripe R4/R5). Non-blocking Sprint 3 follow-ups may land in
-parallel. AWS remains unapplied. Staging deferrals (real email, Google OAuth, 4G perf, edge checks)
+Sprint 4 (paid tickets) is in progress. S4-1 Stripe Connect onboarding merged in #130 behind
+`FEATURE_PAID_TICKETS`; S4-2 fee calculation is next. Live Stripe setup and decisions R4/R5 remain
+with tegs, and development continues with the documented defaults. AWS remains unapplied. Staging deferrals (real email, Google OAuth, 4G perf, edge checks)
 carry forward. Buffer-week interview synthesis (RES-1) stays with tegs.
 
 <!-- ci-nudge: format verified -->

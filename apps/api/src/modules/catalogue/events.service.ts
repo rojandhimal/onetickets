@@ -24,7 +24,8 @@ import type pg from 'pg';
 import { UnitOfWork } from '../../database/database.module.js';
 import { ApiError, recordAudit } from '../identity/index.js';
 import { ConnectRepository } from '../payments/index.js';
-import { processBanner, UnsupportedImageError } from './banner-image.js';
+import { BannerBusyError, processBanner, UnsupportedImageError } from './banner-image.js';
+import { bannerBusy } from './banner-upload-limits.js';
 import { BannerStorage, ogKeyFor } from './banner-storage.js';
 import { CATALOGUE_CONFIG, type CatalogueConfig } from './catalogue.config.js';
 import {
@@ -300,6 +301,7 @@ export class EventsService {
           'Use a JPG, PNG or WebP image.',
         );
       }
+      if (error instanceof BannerBusyError) throw bannerBusy();
       throw error;
     }
     const key = `${randomUUID()}.webp`;

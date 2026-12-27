@@ -1,15 +1,15 @@
 # OneTickets sprint board
 
 Owner: PM thread ([PM](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefNqxFMiFUjcXL1ZifQpfAfY)). Source plan: [OneTickets MVP Sprint Backlog](https://claude.ai/code/artifact/908caae3-7868-4e89-9a10-4da3f5d376ae).
-Last updated: 14 Dec 2026, by Cursor PM. Graph matches `main` `dfda181`. Sprint 4 rolling kickoff. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
+Last updated: 27 Dec 2026, by Cursor PM. Graph matches `main` `4109f82`. Sprint 4 in progress. Other threads: send changes to PM rather than editing this file directly. [PM progress](progress/pm.md).
 
 ## Where we are
 
-**Phase:** Sprint 4 kicked off (rolling after S3 acceptance). Stories S4-1..S4-4 + SEC-1/SEC-2/ARCH-1 are **ready**. S3 follow-ups run in parallel ([#124](https://github.com/rojandhimal/onetickets/pull/124)–[#128](https://github.com/rojandhimal/onetickets/pull/128)).
-**Health:** 🟢 Sprint 3 accepted; Sprint 4 in progress. Backend should claim **S4-1** (Stripe Connect). Frontend finishes S3-6/S3-7 first.
-**Next milestone:** S4-1 Connect onboarding on a draft PR. tegs still: Stripe Connect platform, R4 (payout hold), R5 (GST on processing fee), RES-1, PRE-1.
+**Phase:** Sprint 4 in progress. [S4-1 Stripe Connect](https://github.com/rojandhimal/onetickets/pull/130) merged behind `FEATURE_PAID_TICKETS`. Sprint 3 follow-ups S3-6, S3-7, SEC-26, SEC-27 and SEC-13 have also merged.
+**Health:** 🟢 Sprint 3 accepted; Sprint 4 in progress. Backend builds **S4-2** (fee calculator and all-in pricing), then S4-3 paid checkout and S4-4 payment webhooks.
+**Next milestone:** S4-2 fee calculator. tegs still: Stripe Connect platform, R4 (payout hold), R5 (GST on processing fee), RES-1, PRE-1, D-SEC-13-ABUSE.
 
-**Merge queue for tegs:** parallel follow-ups first when green (#121 state activate; #124 SEC-26; #125 S3-6; #126 SEC-13; #128 S3-7). Then S4 story PRs as they open.
+**Merge queue:** S4 story PRs in dependency order, after required reviews and green CI. tegs authorised Cursor PM on 27 Dec 2026 to resolve conflicts and merge these PRs.
 
 **Review follow-up:**
 
@@ -46,7 +46,7 @@ Last updated: 14 Dec 2026, by Cursor PM. Graph matches `main` `dfda181`. Sprint 
 | Buffer                     | 14 to 18 Dec                                     | Fix live-event bugs, synthesise interviews              | 🟡 Parallel with S3 (RES-1 still tegs)                                                                                 |
 | Break                      | 21 Dec to 1 Jan                                  | Team off                                                | ⚪ Optional — development continues                                                                                    |
 | 3 Check-in                 | 4 to 15 Jan 2027 (started 13 Dec)                | Door scanner, offline mode, live count                  | 🟢 Done ([#116](https://github.com/rojandhimal/onetickets/pull/116), [acceptance](/project/qa/sprint-3-acceptance.md)) |
-| 4 Paid tickets             | 18 to 29 Jan (started 14 Dec)                    | Stripe Connect, pricing, wallets, webhook               | 🟡 In progress (S4-1 ready; R4/R5 still tegs)                                                                          |
+| 4 Paid tickets             | 18 to 29 Jan (started 14 Dec)                    | Stripe Connect, pricing, wallets, webhook               | 🟡 In progress (S4-1 merged; S4-2 next; R4/R5 still tegs)                                                              |
 | 5 Receipts and refunds     | 1 to 12 Feb                                      | Tax invoices, refunds, cancellations, disputes          | ⚪                                                                                                                     |
 | 6 Organiser dashboard      | 15 to 26 Feb                                     | Home, sales, attendees, CSV, safe edits                 | ⚪                                                                                                                     |
 | 7 Get paid                 | 1 to 12 Mar                                      | Payouts, settlement, reconciliation, admin              | ⚪                                                                                                                     |
@@ -92,22 +92,22 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 
 ### Ready
 
-- `[unassigned]` **SEC-7 Member invites need acceptance** (BackendDev; Security review). Ready after Design fixes land on #104; unblocks S3-1.
+- `[unassigned]` **S4-2 Fee calculator and all-in pricing** (BackendDev; QA, Security, ProductDesign). Uses the existing A$50 → A$53.35 pricing until tegs confirms R5.
 
 ### In progress
 
 - (tegs) RES-1 Recruit 8 organisers and 6 attendees for discovery interviews: tegs (pack ready; fill in screener and video links)
 - `[unassigned]`, blocked: PRE-1 UI design canvas: waiting on tegs about the banner on the event page ([UI design](https://claude.ai/code/project/chan_01VQueTZ8BaEA4xeZ64T5fef?thread=cmsg_01VQueTZ8BaEA4xeZ64T5fefGvsnZc76CTuXRbT6sWV6aW))
-- Sprint 3 backlog (not started): S3-1 (deps SEC-7), S3-3 / S3-4 / S3-5 (deps S3-2)
+- Later in Sprint 4: **S4-3** paid checkout with SEC-1 and ARCH-1; **S4-4** payment webhook with SEC-2.
 
 ### Review
 
-- `[cursor]` **SEC-7 Member invites need acceptance** ([#107](https://github.com/rojandhimal/onetickets/pull/107), BackendDev; Security review).
-- `[cursor]` **S3-2 Online QR check-in** (Security/Design/QA pass — ready for tegs) ([draft #104](https://github.com/rojandhimal/onetickets/pull/104), BackendDev; QA, Security, ProductDesign). Security `pass@c2f9f70`. Design/QA/Security pass on #104 (result icons, focus to Scan next guest, sound/vibration, textarea focus ring) → Backend fix before QA. Camera/offline deferred.
-- `[cursor]` **DEV-9 Auto-deploy soft-gate (Security+QA pass — ready for tegs) on AWS env config** ([draft #103](https://github.com/rojandhimal/onetickets/pull/103), DevOps; Security and QA). Still needs Security and QA. Written only; no AWS apply.
-- `[claude]` **DEV-8** Ticket-signing KMS key and sign-only worker role ([draft #80](https://github.com/rojandhimal/onetickets/pull/80), DevOps; Security and QA). Written infrastructure only, never applied.
+- Dependabot [#134](https://github.com/rojandhimal/onetickets/pull/134), [#136](https://github.com/rojandhimal/onetickets/pull/136), [#137](https://github.com/rojandhimal/onetickets/pull/137), [#140](https://github.com/rojandhimal/onetickets/pull/140), [#141](https://github.com/rojandhimal/onetickets/pull/141).
 
 ### Done
+
+- S4-1 Stripe Connect onboarding ([#130](https://github.com/rojandhimal/onetickets/pull/130)), merged 27 Dec as `4109f82`; QA, Security and ProductDesign passed.
+- Sprint 3 follow-ups: SEC-26 ([#124](https://github.com/rojandhimal/onetickets/pull/124)), S3-6 ([#125](https://github.com/rojandhimal/onetickets/pull/125)), SEC-13 ([#126](https://github.com/rojandhimal/onetickets/pull/126), [#139](https://github.com/rojandhimal/onetickets/pull/139)), S3-7 ([#128](https://github.com/rojandhimal/onetickets/pull/128)), SEC-27 ([#142](https://github.com/rojandhimal/onetickets/pull/142)).
 
 - Sprint 2 QA integrated acceptance ([#95](https://github.com/rojandhimal/onetickets/pull/95)), merged 13 Dec as `34af4ed`. Attendee e2e coverage and checklist sign-off; evidence in [sprint-2-acceptance.md](/project/qa/sprint-2-acceptance.md).
 - DES-11 Event card links pass axe label-in-name ([#102](https://github.com/rojandhimal/onetickets/pull/102)), merged 13 Dec as `3c82df5`. Unblocks Dependabot npm groups.
@@ -262,3 +262,5 @@ Team (Claude threads, orchestrated by PM): BackendDev, FrontendDev, QA (test str
 | 2026-10-16 | Attendee contact email: prefilled with the signed-in user's own email, visible and editable, and shown on the review step. There's no silent fallback, and publishing needs a contact email so replies to booking emails work (SEC-20)                                                                                                                                                                                                            | ProductDesign, Security, PM |
 | 2026-10-22 | Agents in several AI tools work on OneTickets at the same time, towards one goal. Each one starts from the current main, board and open PRs, not from where it left off. Each claims a card with a draft PR before building, and each card has one owner whatever the tool ([working agreement](/project/pm/working-agreement.md), section 4). A shared knowledge graph is being built so agents can check progress without re-reading everything | tegs                        |
 | 2026-10-23 | Every board task names the AI agent working on it (`claude`, `codex`, `gemini`, ...), one task at a time per agent and role. At session start an agent finishes its own task first, then claims an unassigned ready one. PM releases or reassigns a task whose agent has been inactive for more than 5 days (tegs; working agreement section 5, D19)                                                                                              | tegs                        |
+| 2026-12-14 | D-SEC-13-ABUSE remains open: tegs decides who receives abuse reports and whether a public control is required before launch                                                                                                                                                                                                                                                                                                                       | security, PM                |
+| 2026-12-27 | tegs asked Cursor to lead as PM while away, continue through the sprints, and resolve and merge PRs. Required reviews and green CI still apply; AWS remains unapplied                                                                                                                                                                                                                                                                             | tegs                        |

@@ -33,8 +33,10 @@ import {
   type AppRequest,
   OrganisationAccess,
   type OrganisationContext,
+  RateLimiter,
   ZodBody,
 } from '../identity/index.js';
+import { limitBannerUpload, withBannerUploadSlot } from './banner-upload-limits.js';
 import { type Actor, EventsService } from './events.service.js';
 
 function actor(request: AppRequest): Actor {
@@ -49,7 +51,10 @@ const uuid = new ParseUUIDPipe({
 /** Organiser routes: owners and admins of the organisation in the path. */
 @Controller('organisations/:organisationId/events')
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly limiter: RateLimiter,
+  ) {}
 
   @Post()
   @HttpCode(201)
@@ -145,15 +150,19 @@ export class EventsController {
     @Req() request: AppRequest,
     @Param('eventId', uuid) eventId: string,
   ): Promise<EventDraftDto> {
-    const type = (request.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
-    if (!(BANNER_CONTENT_TYPES as readonly string[]).includes(type)) {
-      throw new ApiError(
-        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-        'unsupported_image',
-        'Use a JPG, PNG or WebP image.',
-      );
-    }
-    return this.events.setBanner(actor(request), eventId, await readUpload(request));
+    const who = actor(request);
+    await limitBannerUpload(this.limiter, who.userId);
+    return withBannerUploadSlot(who.userId, async () => {
+      const type = (request.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+      if (!(BANNER_CONTENT_TYPES as readonly string[]).includes(type)) {
+        throw new ApiError(
+          HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+          'unsupported_image',
+          'Use a JPG, PNG or WebP image.',
+        );
+      }
+      return this.events.setBanner(who, eventId, await readUpload(request));
+    });
   }
 
   @Delete(':eventId/banner')
