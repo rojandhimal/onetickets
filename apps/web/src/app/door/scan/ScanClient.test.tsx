@@ -110,7 +110,12 @@ describe('ScanClient at event end (SEC-27)', () => {
     const heading = await screen.findByRole('heading', { name: 'This event has ended' });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.queryByText('Alex Example')).not.toBeInTheDocument();
-    expect(await screen.findByText(/1 offline scan was waiting to sync/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/1 check-in hadn't synced and was deleted from this phone/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Connect to Wi‑Fi or mobile data to choose another event.'),
+    ).toBeInTheDocument();
     expect(await loadOfflinePack(EVENT)).toBeNull();
   });
 

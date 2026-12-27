@@ -5,6 +5,13 @@ import type {
   OfflinePackTicketDto,
 } from '@onetickets/shared';
 
+import {
+  clearDoorSyncNotices,
+  createDoorSyncNotice,
+  finishDoorSyncNotice,
+  readDoorSyncNotices,
+} from './door-sync-notice';
+
 const DB_NAME = 'onetickets-door';
 const DB_VERSION = 1;
 const PACK_STORE = 'packs';
@@ -276,22 +283,24 @@ export async function uploadQueuedScan(
   return (await response.json()) as CheckInScanDto;
 }
 
-/** After deletion, try once to upload removed scans from memory. Nothing is written back. */
-async function syncRemovedScans(scans: QueuedScan[]): Promise<void> {
-  if (scans.length === 0 || typeof navigator === 'undefined' || !navigator.onLine) return;
+/** After deletion, try once to upload removed scans from memory. Only counts are kept. */
+async function syncRemovedScans(scans: QueuedScan[], noticeId: string): Promise<void> {
   const controller = new AbortController();
   finalSyncs.add(controller);
   const timeout = setTimeout(() => controller.abort(), 10_000);
+  let uploaded = 0;
   try {
     for (const scan of scans) {
       if (controller.signal.aborted) break;
-      await uploadQueuedScan(scan, scan, controller.signal);
+      const result = await uploadQueuedScan(scan, scan, controller.signal);
+      if (result?.result === 'admit' || result?.result === 'already_in') uploaded += 1;
     }
   } catch {
     // Best effort only; the data has already left the device.
   } finally {
     clearTimeout(timeout);
     finalSyncs.delete(controller);
+    finishDoorSyncNotice(noticeId, uploaded);
   }
 }
 
@@ -307,14 +316,21 @@ async function doorTransaction<T>(
     return result;
   }, existingOnly);
   if (swept.wipes.length > 0) {
+    let noticeId: string | null = null;
+    const uploading = typeof navigator !== 'undefined' && navigator.onLine;
+    if (swept.removed.length > 0 && started === generation && typeof window !== 'undefined') {
+      noticeId = createDoorSyncNotice(swept.removed.length, uploading);
+    }
     notify({ wipes: swept.wipes });
-    if (started === generation) void syncRemovedScans(swept.removed);
+    if (noticeId && uploading) void syncRemovedScans(swept.removed, noticeId);
   }
   return { value, nextDelay: swept.nextDelay };
 }
 
 /** Deletes every ended event's pack and queued scans. Returns the delay to the next expiry. */
 export async function wipeExpiredDoorData(): Promise<number | null> {
+  // Remove expired count-only notices even when the next visit is not a door screen.
+  if (typeof window !== 'undefined') readDoorSyncNotices();
   const { nextDelay } = await doorTransaction(() => undefined, true);
   return nextDelay;
 }
@@ -358,10 +374,15 @@ export async function loadOfflinePack(eventId: string): Promise<OfflinePackDto |
 export async function clearOfflinePacks(): Promise<void> {
   generation += 1;
   abortFinalSyncs();
-  await transact(({ packStore, queueStore }) => {
-    packStore.clear();
-    queueStore.clear();
-  });
+  clearDoorSyncNotices();
+  try {
+    await transact(({ packStore, queueStore }) => {
+      packStore.clear();
+      queueStore.clear();
+    });
+  } finally {
+    clearDoorSyncNotices();
+  }
   notify({ wipes: [], cleared: true });
 }
 

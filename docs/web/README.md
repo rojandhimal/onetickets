@@ -318,6 +318,8 @@ unsynced wizard edits in IndexedDB, and the attendee's own ticket screen in Cach
 Door phones also keep the chosen event and door in local and session storage, and an offline
 check-in pack and queued scans in IndexedDB. The pack and queued scans are deleted at the event's
 end or on door sign-out ([event-end cleanup](../api/check-in.md#event-end-cleanup-sec-27)).
+If cleanup deletes queued scans, local storage keeps only their counts until the door user dismisses
+the notice, signs out, or seven days pass.
 Wizard edits are tied to the signed-in organiser. They are wiped when
 someone else opens the wizard or the organiser signs out, and they expire after 7 days (ADR 0016).
 

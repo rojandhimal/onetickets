@@ -128,8 +128,27 @@ test('owner publishes then picks event and door through ready', async ({ page, c
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.getByRole('heading', { level: 1, name: 'This event has ended' })).toBeVisible();
   await expect.poll(() => doorData(page)).toEqual({ packs: [], queue: [] });
+  const missing = page.getByText(/1 check-in hadn't synced and was deleted from this phone/);
+  await expect(missing).toBeVisible();
+  await expect(missing).toContainText("Reconnecting won't upload it.");
+  await expect(
+    page.getByText('Connect to Wi‑Fi or mobile data to choose another event.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('This event has ended. Its offline data has been removed from this phone.'),
+  ).toBeVisible();
   await expectAccessible(page);
   await context.setOffline(false);
+
+  // The count-only notice remains on the next door screen until dismissed.
+  await page.goto('/door');
+  await expect(missing).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(missing).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Door check-in/i);
+  await expect(missing).toHaveCount(0);
 });
 
 test('invite page without a token explains and stays accessible', async ({ page }) => {

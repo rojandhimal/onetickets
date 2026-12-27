@@ -2,6 +2,23 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — SEC-27 review fixes
+
+**Done**
+
+- Recorded the #142 reviews at `eedfcad`: Design changes needed, Security pass, QA pass.
+- Fixed the Design findings with a persistent count-only notice for deleted unsynced check-ins,
+  final upload results, a warning before the event ends, and an updated ended state. Personal data
+  is still deleted at event end.
+
+**Next**
+
+- Re-review of #142, then S4-3 paid checkout once S4-1, S4-2, SEC-1 and ARCH-1 are done.
+
+**Blocked**
+
+- Re-review of #142, then tegs merge.
+
 ## 2026-12-27 (Cursor) — SEC-27 event-end door data cleanup
 
 **Done**

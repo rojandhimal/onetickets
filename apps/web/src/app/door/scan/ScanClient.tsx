@@ -17,6 +17,7 @@ import {
   type DoorTiming,
 } from '@/lib/offline-pack';
 import { verifyOfflineScan } from '@/lib/offline-verify';
+import { DoorDeletionStatus, DoorEndingWarning, DoorSyncNotices } from '../DoorNotices';
 import styles from '../door.module.css';
 import { NameSearch } from './NameSearch';
 import scanStyles from './scan.module.css';
@@ -115,14 +116,13 @@ export function ScanClient({
   const timingRef = useRef<DoorTiming | null>(null);
   const [timing, setTiming] = useState<DoorTiming | null>(null);
   const [ended, setEnded] = useState(false);
-  const [unsyncedAtEnd, setUnsyncedAtEnd] = useState(0);
 
   const rememberTiming = useCallback((next: DoorTiming) => {
     timingRef.current = next;
     setTiming(next);
   }, []);
 
-  const endEvent = useCallback((unsynced = 0) => {
+  const endEvent = useCallback(() => {
     endedRef.current = true;
     setEnded(true);
     setPack(null);
@@ -133,7 +133,6 @@ export function ScanClient({
     setCount(null);
     setPendingSync(0);
     setSyncBanner(null);
-    if (unsynced > 0) setUnsyncedAtEnd((n) => n + unsynced);
   }, []);
 
   const hasEnded = useCallback(() => {
@@ -157,7 +156,7 @@ export function ScanClient({
       }
       for (const wipe of change.wipes) {
         if (wipe.eventId !== eventId) continue;
-        if (wipe.reason === 'ended') endEvent(wipe.unsyncedScans);
+        if (wipe.reason === 'ended') endEvent();
         else {
           setPack(null);
           setPendingSync(0);
@@ -420,20 +419,23 @@ export function ScanClient({
           </div>
         </header>
         <main className={styles.main}>
-          <p className={styles.hint}>
-            This event&apos;s offline data has been removed from this phone.
-          </p>
-          {unsyncedAtEnd > 0 ? (
-            <p className={styles.hint} role="status">
-              {unsyncedAtEnd === 1
-                ? '1 offline scan was waiting to sync when the event ended.'
-                : `${unsyncedAtEnd} offline scans were waiting to sync when the event ended.`}{' '}
-              Check the organiser&apos;s check-in count.
-            </p>
-          ) : null}
-          <a href="/door" className={styles.signOut}>
+          <DoorDeletionStatus />
+          <DoorSyncNotices />
+          <a
+            href="/door"
+            className={styles.primary}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textDecoration: 'none',
+            }}
+          >
             Change event or door
           </a>
+          {!online ? (
+            <p className={styles.hint}>Connect to Wi‑Fi or mobile data to choose another event.</p>
+          ) : null}
         </main>
       </div>
     );
@@ -507,6 +509,8 @@ export function ScanClient({
         </span>
       </header>
       <main className={styles.main}>
+        <DoorSyncNotices />
+        <DoorEndingWarning timing={timing} pending={pendingSync} />
         {syncBanner ? (
           <p className={scanStyles.syncBanner} role="status">
             {syncBanner}

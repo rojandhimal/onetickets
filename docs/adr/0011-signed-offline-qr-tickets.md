@@ -56,5 +56,6 @@ forwarded and resold.
 - Until the signing worker exists in AWS, tickets there stay unsigned (`qr: null`).
 - Lost phones are a privacy risk, so the scanner keeps minimal attendee data and wipes it at event
   end (see the threat model). SEC-27 implements this: the pack and queued scans are deleted at the
-  event's `endsAt`, or on the next visit if the browser was closed
+  event's `endsAt`, or on the next visit if the browser was closed. Only a dismissible count of
+  affected check-ins remains to warn door staff
   ([check-in API](../api/check-in.md#event-end-cleanup-sec-27)).
