@@ -8,6 +8,7 @@ import { AttendeeAuthService } from './attendee-auth.service.js';
 import { AttendeeHeadersMiddleware } from './attendee-headers.middleware.js';
 import { AUTH_CONFIG, loadAuthConfig } from './auth.config.js';
 import { AuthController } from './auth.controller.js';
+import { AuthCleanupService } from './auth-cleanup.service.js';
 import { AuthService } from './auth.service.js';
 import { GoogleOidc, OpenIdGoogleOidc } from './google-oidc.js';
 import { GoogleSignInService } from './google-sign-in.service.js';
@@ -41,6 +42,7 @@ import { loadTurnstileSecret, Turnstile } from './turnstile.js';
     OrganisationsService,
     RateLimiter,
     SessionsRepository,
+    AuthCleanupService,
     { provide: Turnstile, useFactory: () => new Turnstile(loadTurnstileSecret()) },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],

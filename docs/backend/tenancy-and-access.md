@@ -41,6 +41,12 @@ the invite by token hash through `identity.lookup_member_invite` (SECURITY DEFIN
 hashed; cancel is a soft `cancelled_at` update (no `DELETE` grant). Behind
 `FEATURE_MEMBER_INVITES`.
 
+## Authentication data cleanup (SEC-9)
+
+The API calls `identity.cleanup_expired_auth_data` (SECURITY DEFINER, pinned `search_path`) every
+hour. It deletes only spent or expired sign-in data and returns counts; `ot_app` still cannot
+delete credentials or sessions directly. See [auth-cleanup.md](auth-cleanup.md).
+
 ## Adding a table
 
 1. Create it in a new migration in `apps/api/migrations`, in the module's schema.
