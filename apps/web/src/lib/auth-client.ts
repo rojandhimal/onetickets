@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from '@onetickets/shared';
+import { abortDoorUploads, clearDoorDataFallback } from './door-clear-signal';
 import { clearDoorSyncNotices } from './door-sync-notice';
 import { clearDeviceDrafts } from './draft-store';
 
@@ -75,8 +76,27 @@ export const GOOGLE_START_URL = '/api/auth/google/start';
  * confirm, because the session may still be live and the person must not be told they're out.
  */
 export async function signOut(): Promise<boolean> {
+  // Abort final uploads and clear other tabs before the session ends, and again afterwards in
+  // case a download or cleanup ran while the request was in flight.
+  abortDoorUploads();
+  const before = clearDoorData();
   const res = await post('/auth/sign-out', {});
+  await before;
+  await clearDoorData();
   clearDoorSyncNotices();
   await clearDeviceDrafts().catch(() => undefined);
   return res?.ok ?? false;
+}
+
+async function clearDoorData(): Promise<void> {
+  if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
+    clearDoorSyncNotices();
+    return;
+  }
+  try {
+    const { clearOfflinePacks } = await import('./offline-pack');
+    await clearOfflinePacks(true);
+  } catch {
+    await clearDoorDataFallback().catch(() => undefined);
+  }
 }

@@ -16,7 +16,10 @@ import { DoorClient } from './DoorClient';
 import { DoorDeletionStatus } from './DoorNotices';
 import { ScanClient } from './scan/ScanClient';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/door',
+}));
 
 const ORG = '33333333-3333-4333-8333-333333333333';
 const EVENT = '11111111-1111-4111-8111-111111111111';
@@ -27,6 +30,7 @@ const END = START + 60 * 60 * 1000;
 function makePack(): OfflinePackDto {
   return {
     organisationId: ORG,
+    userId: '44444444-4444-4444-8444-444444444444',
     eventId: EVENT,
     downloadedAt: new Date(Date.now()).toISOString(),
     endsAt: new Date(END).toISOString(),
@@ -51,6 +55,7 @@ function makeScan(n: number): QueuedScan {
   return {
     id: `scan-${n}`,
     organisationId: ORG,
+    userId: '44444444-4444-4444-8444-444444444444',
     eventId: EVENT,
     doorName: 'Main door',
     clientCheckInId: `client-${n}`,
@@ -78,7 +83,7 @@ async function seed(count = 2) {
 
 function putLegacy() {
   return new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open('onetickets-door', 1);
+    const open = indexedDB.open('onetickets-door', 2);
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
@@ -174,7 +179,9 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     expect(screen.queryByText(missingTwo)).not.toBeInTheDocument();
     other.unmount();
 
-    const stored = window.localStorage.getItem(KEY)!;
+    const noticeKeys = Object.keys(window.localStorage).filter((key) => key.startsWith(`${KEY}:`));
+    expect(noticeKeys).toHaveLength(1);
+    const stored = JSON.stringify([JSON.parse(window.localStorage.getItem(noticeKeys[0]!)!)]);
     expect(stored).not.toMatch(/Alex Example|private-ticket-token|22222222|11111111|33333333/);
     expect(Object.keys(JSON.parse(stored)[0]).sort()).toEqual([
       'expiresAt',
@@ -253,9 +260,7 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     await act(async () => {
       release();
     });
-    expect(
-      await screen.findByText('1 check-in removed from this phone was uploaded successfully.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('1 check-in was uploaded successfully.')).toBeInTheDocument();
     expect(
       screen.getByText(/1 check-in hadn't synced and was deleted from this phone/),
     ).toBeInTheDocument();
@@ -381,7 +386,7 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     const open = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
       throw new Error('storage unavailable');
     });
-    render(<DoorDeletionStatus />);
+    render(<DoorDeletionStatus eventId={EVENT} />);
     expect(await screen.findByText('Offline data not removed')).toBeInTheDocument();
     expect(
       screen.queryByText(

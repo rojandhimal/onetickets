@@ -4,7 +4,9 @@ import type { CheckInGuestDto, CheckInScanDto, OfflinePackDto } from '@oneticket
 import { useEffect, useState } from 'react';
 import {
   checkInGuestOffline,
+  doorGeneration,
   isDoorDataExpired,
+  loadOfflinePack,
   recordOfflineScan,
   searchGuestsInPack,
   wipeExpiredDoorData,
@@ -13,6 +15,7 @@ import styles from '../door.module.css';
 import scanStyles from './scan.module.css';
 
 export function NameSearch({
+  userId,
   organisationId,
   eventId,
   doorName,
@@ -23,6 +26,7 @@ export function NameSearch({
   onResult,
   onClose,
 }: {
+  userId?: string;
   organisationId: string;
   eventId: string;
   doorName: string;
@@ -57,6 +61,7 @@ export function NameSearch({
       return;
     }
 
+    const started = doorGeneration();
     const handle = window.setTimeout(() => {
       void (async () => {
         try {
@@ -64,14 +69,17 @@ export function NameSearch({
             `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/guests?q=${encodeURIComponent(q)}`,
             { cache: 'no-store' },
           );
+          if (started !== doorGeneration()) return;
           if (!response.ok) {
             setError('Search failed. Try again.');
             return;
           }
           const body = (await response.json()) as { items: CheckInGuestDto[] };
+          if (started !== doorGeneration()) return;
           setItems(body.items);
           setError(null);
         } catch {
+          if (started !== doorGeneration()) return;
           if (pack && !isDoorDataExpired(pack)) {
             setItems(searchGuestsInPack(pack, q));
             setError(null);
@@ -87,6 +95,7 @@ export function NameSearch({
   async function checkIn(guest: CheckInGuestDto) {
     setBusy(true);
     setError(null);
+    const started = doorGeneration();
     try {
       if (!online) {
         const localPack = pack;
@@ -116,15 +125,28 @@ export function NameSearch({
             clientCheckInId,
             queuedAt: new Date().toISOString(),
           });
+          if (started !== doorGeneration()) return;
+          const stored = await loadOfflinePack(eventId, userId);
+          if (started !== doorGeneration()) return;
           if (!saved) {
+            const duplicate = stored ? checkInGuestOffline(stored, guest.ticketId, doorName) : null;
+            if (stored && duplicate?.result === 'already_in') {
+              onPackChange(stored);
+              onResult(duplicate);
+              return;
+            }
             setItems([]);
-            setError('No offline pack on this phone. Connect to Wi‑Fi and download again.');
+            setError(
+              stored
+                ? 'This ticket could not be checked in. Download the offline pack again.'
+                : 'No offline pack on this phone. Connect to Wi‑Fi and download again.',
+            );
             return;
           }
-          onPackChange(nextPack);
+          if (stored) onPackChange(stored);
           onPendingSync();
         }
-        onResult(body);
+        if (started === doorGeneration()) onResult(body);
         return;
       }
 
@@ -133,16 +155,22 @@ export function NameSearch({
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ ticketId: guest.ticketId, doorName }),
+          body: JSON.stringify({
+            ticketId: guest.ticketId,
+            doorName,
+            ...(userId ? { ownerUserId: userId } : {}),
+          }),
         },
       );
+      if (started !== doorGeneration()) return;
       if (!response.ok) {
         setError(`Check-in failed (${response.status}).`);
         return;
       }
-      onResult((await response.json()) as CheckInScanDto);
+      const body = (await response.json()) as CheckInScanDto;
+      if (started === doorGeneration()) onResult(body);
     } catch {
-      setError('Could not reach the API.');
+      if (started === doorGeneration()) setError('Could not reach the API.');
     } finally {
       setBusy(false);
     }
