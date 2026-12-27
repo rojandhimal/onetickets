@@ -69,10 +69,18 @@ Invariants the database enforces:
 `EventsController.setBanner` counts uploads with the existing `RateLimiter` and
 `identity.rate_limits` table, under a SHA-256 key derived from the session's user id. The limit is
 20 attempts per user per 15-minute rolling window, shared by every API instance and by all of the
-user's organisations. If the counter cannot be read, the upload fails.
+user's organisations. If the counter cannot be read, the upload fails. Once the limit is reached,
+refused banner uploads do not write to the counter (SEC-29).
+
+After the rate limit, and before taking an upload slot or reading the body, the controller checks
+under RLS that the event belongs to the caller's organisation. A missing event and another
+organisation's event, published or not, both get the same `404 event_not_found`. The service
+checks again before processing and storing, and locks the event when saving.
 
 Before reading the body, the controller also admits at most two in-flight uploads per user and
-eight per API process. `processBanner` runs one image job at a time per process, from reading
+eight per API process. The client must send the whole body within 60 seconds, with no pause of
+15 seconds between chunks; otherwise the API returns `408 upload_timeout`, closes the connection
+and releases the slot. These deadlines apply only while receiving the body. `processBanner` runs one image job at a time per process, from reading
 metadata through encoding the banner and its link preview, with a FIFO queue of at most seven
 waiting jobs. Slots are released in `finally` blocks on success and on errors. Concurrency is per
 API process; the per-user rate limit is shared across processes through Postgres. See

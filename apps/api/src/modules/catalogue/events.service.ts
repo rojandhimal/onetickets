@@ -235,8 +235,17 @@ export class EventsService {
     return this.announce(dto);
   }
 
+  /** Same 404 for a missing event and another organisation's event, including published ones. */
+  async assertBannerEvent(actor: Actor, eventId: string): Promise<void> {
+    await this.inScope(actor, async (tx) => {
+      const event = await this.events.find(tx, actor.organisationId, eventId);
+      if (!event) throw eventNotFound();
+    });
+  }
+
   /** Re-encodes the upload, stores it under a fresh key and drops the previous banner. */
   async setBanner(actor: Actor, eventId: string, upload: Buffer): Promise<EventDraftDto> {
+    await this.assertBannerEvent(actor, eventId);
     let processed;
     try {
       processed = await processBanner(upload);
