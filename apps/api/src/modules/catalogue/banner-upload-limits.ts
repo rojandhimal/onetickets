@@ -4,6 +4,9 @@ import { ApiError, type RateLimiter } from '../identity/index.js';
 
 export const BANNER_UPLOADS_PER_WINDOW = 20;
 export const BANNER_UPLOAD_WINDOW_MS = 15 * 60_000;
+/** Time allowed to receive the whole banner body, and the longest pause between chunks. */
+export const BANNER_UPLOAD_TIMEOUT_MS = 60_000;
+export const BANNER_UPLOAD_IDLE_TIMEOUT_MS = 15_000;
 /** Uploads one user may have in flight, including reading the body, processing and storing. */
 export const BANNER_UPLOADS_IN_FLIGHT_PER_USER = 2;
 /** Uploads this API process holds in memory at once: one being processed and up to seven others. */
@@ -19,6 +22,7 @@ export async function limitBannerUpload(limiter: RateLimiter, userId: string): P
     max: BANNER_UPLOADS_PER_WINDOW,
     windowMs: BANNER_UPLOAD_WINDOW_MS,
     rolling: true,
+    stopCountingAtLimit: true,
   });
 }
 
