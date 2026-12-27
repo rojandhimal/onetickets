@@ -41,6 +41,8 @@ export async function withBannerUploadSlot<T>(userId: string, work: () => Promis
       HttpStatus.TOO_MANY_REQUESTS,
       'rate_limited',
       'Too many banner uploads at once. Wait for the current uploads and try again.',
+      undefined,
+      { reason: 'concurrent_uploads' },
     );
   }
   if (totalInFlight >= BANNER_UPLOADS_IN_FLIGHT) throw bannerBusy();

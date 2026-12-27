@@ -123,7 +123,18 @@ export async function getPlace(placeId: string): Promise<VenueInput | null> {
 
 export type BannerResult =
   | { ok: true; event: EventDraftDto }
-  | { ok: false; kind: 'too-large' | 'wrong-type' | 'offline' | 'failed' };
+  | {
+      ok: false;
+      kind:
+        | 'too-large'
+        | 'wrong-type'
+        | 'offline'
+        | 'failed'
+        | 'rateLimited'
+        | 'concurrent'
+        | 'busy'
+        | 'timeout';
+    };
 
 /** Uploads the image itself as the request body; the api crops, re-encodes and strips metadata. */
 export async function uploadBanner(ref: EventRef, file: Blob): Promise<BannerResult> {
@@ -132,6 +143,15 @@ export async function uploadBanner(ref: EventRef, file: Blob): Promise<BannerRes
     headers: { 'content-type': file.type },
     body: file,
   });
+  if (res?.status === 429) {
+    const body = await json<ApiErrorBody>(res);
+    return {
+      ok: false,
+      kind: body?.reason === 'concurrent_uploads' ? 'concurrent' : 'rateLimited',
+    };
+  }
+  if (res?.status === 503) return { ok: false, kind: 'busy' };
+  if (res?.status === 408) return { ok: false, kind: 'timeout' };
   return bannerResult(res);
 }
 

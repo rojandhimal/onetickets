@@ -95,6 +95,11 @@ wizard then lives on `/organiser/events/new/{step}?draft=…`:
    hand over a JPEG copy of HEIC photos). "Adjust crop" sets the vertical focal point, previewed at
    the widest event page crop, and saves it as `bannerFocus` through autosave. Remove calls
    `DELETE …/banner`. Both return the event with a new `version`, which autosave takes over.
+   If an upload fails, an alert under the banner field says what happened and when to try again
+   (DES-12): wait a few minutes after the upload limit (`429 rate_limited`), wait for current uploads
+   when the user has too many in progress (`429` with `reason: concurrent_uploads`), try again in a
+   moment when the API is busy (`503`), or check the connection after a timeout (`408`). The current
+   banner stays, and the organiser can choose a file to try again.
 2. **Tickets** (S1-2): edits free ticket types (`src/app/organiser/events/new/TicketsStep.tsx`).
    While `paid_tickets` is off, every ticket card shows "Free ticket. No fees for you or your
    guests." with no Free/Paid toggle (`priceCents` is always `0`). Fields are Ticket name, How many
