@@ -102,6 +102,12 @@ With flags on (`FEATURE_DOOR_CHECK_IN`, api `FEATURE_MEMBER_INVITES`, api `FEATU
    **Start scanning** → `/door/scan` (QR admit, name search, Online/Offline badge, sync on reconnect).
 4. Signing in as door staff from `/signin` also redirects `/organiser` → `/door`.
 
+When the event ends, the door screens stop scanning that event and delete its offline pack and
+queued scans from the phone. The ready screen and scanner then show the ended state and move focus
+to its heading. If queued check-ins were deleted, the next door screen shows a dismissible count of
+uploaded and missing check-ins. See
+[event-end cleanup](../api/check-in.md#event-end-cleanup-sec-27).
+
 Local and CI door e2e use the paste/token path. Continuous camera scan on a real phone is a staging
 demo, not asserted in CI.
 

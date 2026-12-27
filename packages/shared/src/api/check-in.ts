@@ -129,6 +129,10 @@ export type AcknowledgeCheckInConflictParams = z.infer<typeof acknowledgeCheckIn
 
 /** Live door header / organiser tally (S3-5). */
 export interface CheckInCountDto {
+  /** Current event end, so an online scanner follows changes to the event time (SEC-27). */
+  endsAt?: string | null;
+  /** Server time, used to correct the device clock for event-end cleanup. */
+  serverTime?: string;
   checkedIn: number;
   issued: number;
   /** ISO timestamp of the most recent check-in, or null if none yet. */
@@ -186,11 +190,13 @@ export interface OfflinePackCheckInDto {
   scannedAt: string;
 }
 
-/** Download before doors (S3-3). Kept on-device until sign-out. */
+/** Download before doors (S3-3). Kept on-device until the event ends or sign-out (SEC-27). */
 export interface OfflinePackDto {
   organisationId: string;
   eventId: string;
   downloadedAt: string;
+  /** Event end. Packs saved before SEC-27 have no end time and are deleted from the device. */
+  endsAt?: string | null;
   keys: OfflinePackKeyDto[];
   tickets: OfflinePackTicketDto[];
   checkIns: OfflinePackCheckInDto[];

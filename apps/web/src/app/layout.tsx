@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import { DoorDataCleanup } from '@/components/DoorDataCleanup';
 import './globals.css';
 
 // Self-hosted (latin subset, variable weight) so builds never depend on Google Fonts being
@@ -31,7 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-AU" className={`${bricolage.variable} ${figtree.variable}`}>
-      <body>{children}</body>
+      <body>
+        <DoorDataCleanup />
+        {children}
+      </body>
     </html>
   );
 }
