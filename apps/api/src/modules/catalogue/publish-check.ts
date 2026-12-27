@@ -7,6 +7,10 @@ export interface PublishCandidate {
   hasVenue: boolean;
   ticketTypeCount: number;
   contactEmail: string | null;
+  /** True when any ticket type has priceCents > 0 (S4-1). */
+  hasPaidTicketTypes?: boolean;
+  /** True when the organisation's Stripe Connect account can take charges. */
+  chargesEnabled?: boolean;
 }
 
 /** What is still needed before an event can be published, in checklist order. */
@@ -19,6 +23,7 @@ export function missingForPublish(event: PublishCandidate, now: Date): PublishRe
   if (!event.hasVenue) missing.push('venue');
   if (event.ticketTypeCount === 0) missing.push('ticket_type');
   if (!event.contactEmail?.trim()) missing.push('contact_email');
+  if (event.hasPaidTicketTypes && !event.chargesEnabled) missing.push('payouts');
   return missing;
 }
 

@@ -17,18 +17,30 @@ vi.mock('next/navigation', () => ({
 
 type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
 
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
 function api(routes: Record<string, Handler>) {
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${url.split('?')[0]}`;
     const handler = routes[key];
-    if (!handler) throw new Error(`unexpected ${key}`);
-    return handler(init);
+    if (handler) return handler(init);
+    // S4-1 Connect status poll on Tickets/Review; paid tickets stay off in wizard tests.
+    if (key === 'GET /api/organisations/org_1/connect') {
+      return json({
+        featureEnabled: false,
+        state: 'not_started',
+        chargesEnabled: false,
+        payoutsEnabled: false,
+        detailsSubmitted: false,
+        bankLast4: null,
+        bankName: null,
+      });
+    }
+    throw new Error(`unexpected ${key}`);
   });
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const patches = (fetch: ReturnType<typeof api>) =>
   fetch.mock.calls
     .filter((c) => c[1]?.method === 'PATCH')
@@ -550,7 +562,7 @@ describe('create-event wizard', () => {
       expect(capInput).toHaveAccessibleDescription(
         expect.stringContaining('Set at least 1 ticket'),
       );
-      expect(fetch).not.toHaveBeenCalled();
+      expect(fetch.mock.calls.every((c) => String(c[0]).includes('/connect'))).toBe(true);
 
       await user.clear(capInput);
       await user.type(capInput, '10');

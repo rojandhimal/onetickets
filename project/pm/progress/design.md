@@ -2,6 +2,12 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-14 (Cursor) — re-review #130
+
+- **Done:** Re-reviewed #130 at 51914f3 (`3270890..HEAD`). Verdict: pass. Diff is Security webhook-only (Account re-fetch, CSRF Origin exempt, returnPath `//` reject, docs/tests). No `apps/web` changes; S4-1 handoff copy still matches (payouts card, Review row, publish block). Graph: `reviews.design=pass@51914f32993f83b7f49452f62584e92b67c7f68b`. Comment: https://github.com/rojandhimal/onetickets/pull/130#issuecomment-7687057718
+- **Next:** S4-2 fee calculator UI when ready.
+- **Blocked:** nothing.
+
 ## 2026-12-14 (Cursor) — Design approve #132 (SEC-13-UI)
 
 - **Done:** Design: approved [#132](https://github.com/rojandhimal/onetickets/pull/132) at tip after polish. Matches handoff-s1 SEC-13 intent: flag-gated Ask the organiser form, no organiser email, fixed success, generic rate-limit banner, 44 px submit, 16 px inputs, `#ask` deep links from empty access row (and Accessibility section when notes exist). Polish pushed: focus to success heading, message `n / 2000` count, handoff-s1 + copy-s0-s2 rows. Stacked on #126 — do not rebase to main until #126 merges. Graph: `#132` + design role.

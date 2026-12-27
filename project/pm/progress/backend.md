@@ -2,6 +2,20 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-27 (Cursor) — S4-1 synced with main
+
+- **Done:** Merged `main` into #130 and resolved conflicts, keeping both Stripe Connect and Ask the
+  organiser. Recorded previously merged #124, #129, #133 and #142, and preserved the open
+  D-SEC-13-ABUSE decision from the outdated #131.
+- **Next:** CI on #130, then merge into `main`.
+- **Blocked:** Live Stripe platform account still waits on tegs.
+
+## 2026-12-14 (Cursor) — S4-1 Stripe Connect
+
+- **Done:** Started S4-1: Express Connect behind `FEATURE_PAID_TICKETS` (migration 0016, payments module, Account Link + status + `account.updated` webhook, publish `payouts` gate, Tickets/Review UI card). Flag off by default; fake gateway for tests.
+- **Next:** Open draft PR; CI; reviews. Live Stripe platform keys still tegs.
+- **Blocked:** tegs Stripe Connect platform account for real onboarding (test keys work locally).
+
 ## 2026-12-14 (Cursor), SEC-26 rebase onto main
 
 - **Done:** Rebased `backend/sec-26-check-in-get-hardening` onto `origin/main` (`b7e2b1a` Sprint 4

@@ -5,7 +5,11 @@ import { AppModule } from './app.module.js';
 import { configureLogging, configureTrustProxy } from './http.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  // rawBody: Stripe webhooks verify Stripe-Signature on the exact bytes (S4-1 / SEC-2).
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+    rawBody: true,
+  });
   configureLogging(app);
   configureTrustProxy(app);
   app.enableShutdownHooks();

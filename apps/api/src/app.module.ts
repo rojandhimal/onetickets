@@ -10,6 +10,7 @@ import { CheckoutModule } from './modules/checkout/index.js';
 import { HealthModule } from './modules/health/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
+import { PaymentsModule } from './modules/payments/index.js';
 import { TicketingModule } from './modules/ticketing/index.js';
 import { loggerParams } from './observability/logging.js';
 
@@ -26,6 +27,7 @@ import { loggerParams } from './observability/logging.js';
     TicketingModule,
     CheckoutModule,
     CheckInModule,
+    PaymentsModule,
   ],
   // Reports unexpected errors to Sentry; ApiError and other HttpExceptions are expected and skipped.
   providers: [{ provide: APP_FILTER, useClass: SentryGlobalFilter }],
