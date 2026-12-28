@@ -160,6 +160,28 @@ describe('check-in (S3-2, INV-6)', () => {
     expect(body).toEqual({ result: 'invalid', reason: 'wrong_event' });
   });
 
+  it('records nothing when ownerUserId is missing or is another user (SEC-31)', async () => {
+    const event = await publishedEvent();
+    const token = await signedTicketQr(event);
+    const path = `/organisations/${org}/events/${event.id}/check-ins`;
+    const { body: found } = await as(doorStaff).get(`${path}/guests?q=Guest`).expect(200);
+    const ticketId = found.items[0].ticketId as string;
+
+    for (const [url, body] of [
+      [path, { token, doorName: 'Main door' }],
+      [`${path}/by-name`, { ticketId, doorName: 'Main door' }],
+    ] as const) {
+      await as(doorStaff).post(url, body).expect(422);
+      const mismatched = await as(doorStaff)
+        .post(url, { ...body, ownerUserId: owner })
+        .expect(409);
+      expect(mismatched.body.code).toBe('door_user_changed');
+    }
+
+    const { body: tally } = await as(doorStaff).get(path).expect(200);
+    expect(tally).toMatchObject({ checkedIn: 0, issued: 1 });
+  });
+
   it('lists published upcoming events for door staff pick (S3-1)', async () => {
     const event = await publishedEvent();
     const { body } = await as(doorStaff).get(`/organisations/${org}/door/events`).expect(200);

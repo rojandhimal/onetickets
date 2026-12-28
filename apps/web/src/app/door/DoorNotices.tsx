@@ -5,11 +5,13 @@ import {
   dismissDoorSyncNotices,
   readDoorSyncNotices,
   subscribeDoorSyncNotices,
+  type DoorNoticeCause,
   type DoorSyncNotice,
 } from '@/lib/door-sync-notice';
 import {
   checkEndedDoorData,
   doorTimeRemaining,
+  ensureDoorUser,
   subscribeDoorChanges,
   wipeExpiredDoorData,
   type DoorServerTiming,
@@ -20,9 +22,73 @@ import styles from './door.module.css';
 
 const count = (n: number) => `${n} check-in${n === 1 ? '' : 's'}`;
 
-/** Dismissible count of check-ins removed by event-end cleanup. Door screens only. */
-export function DoorSyncNotices() {
-  const [notices, setNotices] = useState<DoorSyncNotice[]>([]);
+const CAUSES: DoorNoticeCause[] = ['event_ended', 'session_ended', 'access_removed'];
+
+/** What happened to check-ins that were deleted before they synced, and what staff can do. */
+function MissingCheckIns({ n, cause }: { n: number; cause: DoorNoticeCause | 'signed_out' }) {
+  const them = n === 1 ? 'it' : 'them';
+  return (
+    <p>
+      {count(n)} hadn&apos;t synced and {n === 1 ? 'was' : 'were'} deleted from this phone
+      {cause === 'session_ended'
+        ? ' because your session ended'
+        : cause === 'access_removed'
+          ? ' because you lost access to the organisation'
+          : ''}
+      .{' '}
+      {cause === 'session_ended' || cause === 'signed_out'
+        ? `Signing in again won't bring ${them} back.`
+        : `Reconnecting won't upload ${them}.`}{' '}
+      Tell the organiser {n === 1 ? 'this check-in is' : 'these check-ins are'} missing.
+    </p>
+  );
+}
+
+/**
+ * Count of check-ins deleted before they synced. Signed-in screens pass the user's id: notices
+ * appear only once this phone's door data is confirmed to be theirs, because another user's sign-in
+ * removes them first. Signed-out screens can't know who is looking, so they show the missing count
+ * alone and can't dismiss it; the original user still sees it after signing in.
+ */
+export function DoorSyncNotices({
+  userId,
+  signedOut = false,
+}: {
+  userId?: string;
+  signedOut?: boolean;
+}) {
+  const [stored, setNotices] = useState<DoorSyncNotice[]>([]);
+  const [confirmedUser, setConfirmedUser] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (signedOut || !userId) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const confirm = () => {
+      ensureDoorUser(userId).then(
+        () => {
+          if (cancelled) return;
+          setNotices(readDoorSyncNotices());
+          setConfirmedUser(userId);
+        },
+        () => {
+          // Show nothing until this phone's data is known to belong to this user.
+          if (!cancelled) timer = window.setTimeout(confirm, 5_000);
+        },
+      );
+    };
+    confirm();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [userId, signedOut]);
+
+  const notices = signedOut
+    ? stored.filter((row) => row.missing > 0)
+    : userId && confirmedUser === userId
+      ? stored
+      : [];
 
   useEffect(() => {
     const refresh = () => setNotices(readDoorSyncNotices());
@@ -36,7 +102,7 @@ export function DoorSyncNotices() {
   }, []);
 
   // A final upload interrupted by closing the browser becomes a missing check-in warning.
-  const pendingDeadline = notices
+  const pendingDeadline = stored
     .filter((row) => row.pending > 0)
     .reduce<number | null>(
       (earliest, row) =>
@@ -52,9 +118,9 @@ export function DoorSyncNotices() {
     return () => window.clearTimeout(timer);
   }, [pendingDeadline]);
 
-  const uploaded = notices.reduce((sum, row) => sum + row.uploaded, 0);
+  const uploaded = signedOut ? 0 : notices.reduce((sum, row) => sum + row.uploaded, 0);
   const missing = notices.reduce((sum, row) => sum + row.missing, 0);
-  const pending = notices.reduce((sum, row) => sum + row.pending, 0);
+  const pending = signedOut ? 0 : notices.reduce((sum, row) => sum + row.pending, 0);
   const warning = missing > 0 || pending > 0;
 
   return (
@@ -80,14 +146,17 @@ export function DoorSyncNotices() {
               {count(uploaded)} {uploaded === 1 ? 'was' : 'were'} uploaded successfully.
             </p>
           ) : null}
-          {missing > 0 ? (
-            <p>
-              {count(missing)} hadn&apos;t synced and {missing === 1 ? 'was' : 'were'} deleted from
-              this phone. Reconnecting won&apos;t upload {missing === 1 ? 'it' : 'them'}. Tell the
-              organiser {missing === 1 ? 'this check-in is' : 'these check-ins are'} missing.
-            </p>
-          ) : null}
-          {pending === 0 ? (
+          {signedOut ? (
+            <MissingCheckIns n={missing} cause="signed_out" />
+          ) : (
+            CAUSES.map((cause) => {
+              const n = notices
+                .filter((row) => (row.cause ?? 'event_ended') === cause)
+                .reduce((sum, row) => sum + row.missing, 0);
+              return n > 0 ? <MissingCheckIns key={cause} n={n} cause={cause} /> : null;
+            })
+          )}
+          {pending === 0 && !signedOut ? (
             <button
               type="button"
               className={styles.noticeDismiss}

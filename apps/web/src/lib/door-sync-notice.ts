@@ -9,6 +9,9 @@ const EVENT = 'ot-door-sync-notice';
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const FINAL_UPLOAD_NOTICE_MS = 15_000;
 
+/** Why the check-ins were deleted. Notices saved before SEC-31 have no cause: the event ended. */
+export type DoorNoticeCause = 'event_ended' | 'session_ended' | 'access_removed';
+
 export type DoorSyncNotice = {
   id: string;
   uploaded: number;
@@ -16,6 +19,7 @@ export type DoorSyncNotice = {
   pending: number;
   pendingUntil: number;
   expiresAt: number;
+  cause?: DoorNoticeCause;
 };
 
 let memory: DoorSyncNotice[] = [];
@@ -144,7 +148,11 @@ export function readDoorSyncNotices(): DoorSyncNotice[] {
   );
 }
 
-export function createDoorSyncNotice(count: number, uploading: boolean): string {
+export function createDoorSyncNotice(
+  count: number,
+  uploading: boolean,
+  cause: DoorNoticeCause = 'event_ended',
+): string {
   const now = Date.now();
   const id =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -157,6 +165,7 @@ export function createDoorSyncNotice(count: number, uploading: boolean): string 
     pending: uploading ? count : 0,
     pendingUntil: now + FINAL_UPLOAD_NOTICE_MS,
     expiresAt: now + RETENTION_MS,
+    cause,
   };
   const before = readRaw().filter((row) => row.expiresAt > now);
   memory = [...before, notice];

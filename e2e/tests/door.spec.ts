@@ -83,7 +83,7 @@ async function addQueuedScan(page: Page) {
 }
 
 test('owner publishes then picks event and door through ready', async ({ page, context }) => {
-  await signUpOrganiser(page, 'Door E2E Club');
+  const { email } = await signUpOrganiser(page, 'Door E2E Club');
 
   await page.getByRole('link', { name: /Workshop/ }).click();
   await page.waitForURL(/\/organiser\/events\/new\/basics\?draft=/);
@@ -150,6 +150,40 @@ test('owner publishes then picks event and door through ready', async ({ page, c
   await expect(missing).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Door check-in/i);
+  await expect(missing).toHaveCount(0);
+
+  // SEC-31: an ended session deletes the data and leaves a count for the same user.
+  await page.clock.setFixedTime(new Date());
+  await page.getByRole('radio', { name: /Door night at the shed/i }).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: /Start scanning/i }).click();
+  await expect(page.getByText(/of \d+ checked in/i)).toBeVisible();
+  await addQueuedScan(page);
+  await context.clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(
+    page.getByRole('heading', { level: 1, name: "You've been signed out" }),
+  ).toBeVisible();
+  await expect.poll(() => doorData(page)).toEqual({ packs: [], queue: [] });
+  await expect(missing).toContainText("Signing in again won't bring it back.");
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Sign in again' }).click();
+  await page.waitForURL(/\/signin/);
+  await expect(missing).toBeVisible();
+  await expectAccessible(page);
+
+  const usedLink = signInLink(email);
+  await page.getByLabel(/email/i).fill(email);
+  await page.getByRole('button', { name: /email me/i }).click();
+  await expect
+    .poll(() => signInLink(email), { message: 'second sign-in link in the api log' })
+    .not.toBe(usedLink);
+  await page.goto(signInLink(email)!);
+  await page.waitForURL(/\/organiser$/);
+  await expect(missing).toContainText('because your session ended');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Dismiss' }).click();
   await expect(missing).toHaveCount(0);
 });
 

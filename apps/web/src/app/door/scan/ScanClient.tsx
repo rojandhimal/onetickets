@@ -18,10 +18,12 @@ import {
   updateDoorEventEnd,
   uploadQueuedScan,
   wipeExpiredDoorData,
+  withDoorUploadLock,
   type DoorServerTiming,
   type DoorTiming,
 } from '@/lib/offline-pack';
 import { verifyOfflineScan } from '@/lib/offline-verify';
+import { DoorClearedScreen, type DoorClearedReason } from '../DoorClearedScreen';
 import { DoorDeletionStatus, DoorEndingWarning, DoorSyncNotices } from '../DoorNotices';
 import styles from '../door.module.css';
 import { NameSearch } from './NameSearch';
@@ -94,19 +96,9 @@ function vibrateFor(kind: CheckInScanDto['result']): void {
   else navigator.vibrate(400);
 }
 
-/** Adds the message after mounting so screen readers announce the change in the live region. */
-function ClearedMessage({ message }: { message: string }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), 100);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <p id="door-cleared-message" className={styles.hint} role="status" aria-live="polite">
-      {visible ? message : ''}
-    </p>
-  );
-}
+const RETRY_MIN_MS = 2_000;
+const RETRY_MAX_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 15_000;
 
 export function ScanClient({
   organisationId,
@@ -138,11 +130,9 @@ export function ScanClient({
   const timingRef = useRef<DoorTiming | null>(null);
   const [timing, setTiming] = useState<DoorTiming | null>(null);
   const [ended, setEnded] = useState(false);
-  const [signedOut, setSignedOut] = useState(false);
+  const [cleared, setCleared] = useState<DoorClearedReason | null>(null);
   const signedOutRef = useRef(false);
-  const [accessRemoved, setAccessRemoved] = useState(false);
   const pendingTimingRef = useRef<DoorServerTiming | null>(null);
-  const clearedHeadingRef = useRef<HTMLHeadingElement>(null);
   const [pendingTiming, setPendingTiming] = useState(false);
 
   const rememberTiming = useCallback((next: DoorTiming) => {
@@ -223,7 +213,23 @@ export function ScanClient({
         sequence += 1;
         const sameUser = Boolean(userId && change.nextUser === userId);
         signedOutRef.current = !sameUser;
-        setSignedOut(!sameUser);
+        setCleared(sameUser ? null : change.sessionEnded ? 'signed_out' : 'cleared');
+        setPack(null);
+        setResult(null);
+        setToken('');
+        setNameSearch(false);
+        setPendingSync(0);
+        setCount(null);
+        setSyncBanner(null);
+        return;
+      }
+      if (
+        change.accessRemoved === organisationId ||
+        change.wipes.some((wipe) => wipe.eventId === eventId && wipe.reason === 'access_removed')
+      ) {
+        sequence += 1;
+        signedOutRef.current = true;
+        setCleared('access_removed');
         setPack(null);
         setResult(null);
         setToken('');
@@ -236,19 +242,7 @@ export function ScanClient({
       for (const wipe of change.wipes) {
         if (wipe.eventId !== eventId) continue;
         if (wipe.reason === 'ended') endEvent();
-        else if (wipe.reason === 'access_removed') {
-          sequence += 1;
-          signedOutRef.current = true;
-          setSignedOut(true);
-          setAccessRemoved(true);
-          setPack(null);
-          setResult(null);
-          setToken('');
-          setNameSearch(false);
-          setPendingSync(0);
-          setCount(null);
-          setSyncBanner(null);
-        } else {
+        else {
           setPack(null);
           setPendingSync(0);
           setError('Download the offline pack again before scanning offline.');
@@ -260,7 +254,7 @@ export function ScanClient({
       cancelled = true;
       unsubscribe();
     };
-  }, [eventId, endEvent, rememberTiming, userId]);
+  }, [organisationId, eventId, endEvent, rememberTiming, userId]);
 
   useEffect(() => {
     if (!timing || ended) return;
@@ -285,10 +279,6 @@ export function ScanClient({
   useEffect(() => {
     if (ended) endedHeadingRef.current?.focus();
   }, [ended]);
-
-  useEffect(() => {
-    if (signedOut) clearedHeadingRef.current?.focus();
-  }, [signedOut]);
 
   const countSequence = useRef({ sent: 0, shown: 0 });
   const refreshCount = useCallback(async () => {
@@ -318,7 +308,7 @@ export function ScanClient({
       if (userId && body.userId && body.userId !== userId) {
         await ensureDoorUser(body.userId);
         signedOutRef.current = true;
-        setSignedOut(true);
+        setCleared('cleared');
         setPack(null);
         setResult(null);
         setCount(null);
@@ -401,7 +391,7 @@ export function ScanClient({
     }
   }
 
-  const flushQueue = useCallback(async () => {
+  const uploadQueue = useCallback(async () => {
     const started = doorGeneration();
     const queued = await listQueuedScans(eventId);
     if (endedRef.current || signedOutRef.current || started !== doorGeneration()) return;
@@ -417,7 +407,15 @@ export function ScanClient({
           await ensureDoorUser(userId);
           return;
         }
-        const body = await uploadQueuedScan(item, { organisationId, eventId });
+        // A stalled connection must not hold up the retry. Repeating an upload is safe: the API
+        // records each clientCheckInId once.
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
+        const body = await uploadQueuedScan(
+          item,
+          { organisationId, eventId },
+          controller.signal,
+        ).finally(() => window.clearTimeout(timeout));
         if (!body) continue;
         await removeQueuedScan(item.id);
         synced += 1;
@@ -448,6 +446,46 @@ export function ScanClient({
       void refreshCount();
     }
   }, [organisationId, eventId, refreshCount, hasEnded, userId]);
+
+  const upload = useRef({
+    active: false,
+    again: false,
+    stopped: false,
+    delay: RETRY_MIN_MS,
+    timer: 0,
+  });
+  /** Uploads the queue, one run at a time, and tries again later while check-ins remain. */
+  const flushQueue = useCallback(async () => {
+    const state = upload.current;
+    if (state.active) {
+      // Reconnected during a run: start another straight after it instead of overlapping.
+      state.again = true;
+      return;
+    }
+    if (state.stopped) return;
+    state.active = true;
+    state.again = false;
+    window.clearTimeout(state.timer);
+    let waiting = true;
+    try {
+      await withDoorUploadLock(uploadQueue);
+      waiting = (await listQueuedScans(eventId)).length > 0;
+    } catch {
+      // Storage was busy; try again after the delay.
+    } finally {
+      state.active = false;
+    }
+    if (!waiting) state.delay = RETRY_MIN_MS;
+    if (!waiting || state.stopped || endedRef.current || signedOutRef.current) return;
+    // Reconnecting starts a new run, so there is nothing to schedule while offline.
+    if (!navigator.onLine) return;
+    if (state.again) {
+      void flushQueue();
+      return;
+    }
+    state.timer = window.setTimeout(() => void flushQueue(), state.delay);
+    state.delay = Math.min(state.delay * 2, RETRY_MAX_MS);
+  }, [eventId, uploadQueue]);
 
   useEffect(() => {
     let cancelled = false;
@@ -517,7 +555,16 @@ export function ScanClient({
   }, [refreshCount]);
 
   useEffect(() => {
-    if (online) void flushQueue();
+    const state = upload.current;
+    state.stopped = false;
+    if (online) {
+      state.delay = RETRY_MIN_MS;
+      void flushQueue();
+    }
+    return () => {
+      state.stopped = true;
+      window.clearTimeout(state.timer);
+    };
   }, [online, flushQueue]);
 
   useEffect(() => {
@@ -630,43 +677,7 @@ export function ScanClient({
     }
   }
 
-  if (signedOut) {
-    return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <div>
-            <h1 ref={clearedHeadingRef} tabIndex={-1} aria-describedby="door-cleared-message">
-              Door data cleared
-            </h1>
-          </div>
-        </header>
-        <main className={styles.main}>
-          <ClearedMessage
-            message={
-              accessRemoved
-                ? 'The offline door data for this organisation was cleared because you no longer have access.'
-                : 'The offline door data on this phone was cleared because the signed-in user changed or signed out.'
-            }
-          />
-          <a
-            href="/door"
-            className={styles.primary}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textDecoration: 'none',
-            }}
-          >
-            Go to door check-in
-          </a>
-          {!online ? (
-            <p className={styles.hint}>Connect to Wi‑Fi or mobile data to go to door check-in.</p>
-          ) : null}
-        </main>
-      </div>
-    );
-  }
+  if (cleared) return <DoorClearedScreen reason={cleared} userId={userId} online={online} />;
 
   if (ended) {
     return (
@@ -713,7 +724,7 @@ export function ScanClient({
                 .catch(() => undefined);
             }}
           />
-          <DoorSyncNotices />
+          <DoorSyncNotices userId={userId} />
           <a
             href="/door"
             className={styles.primary}
@@ -802,7 +813,7 @@ export function ScanClient({
         </span>
       </header>
       <main className={styles.main}>
-        <DoorSyncNotices />
+        <DoorSyncNotices userId={userId} />
         <DoorEndingWarning timing={timing} pending={pendingSync} />
         {syncBanner ? (
           <p className={scanStyles.syncBanner} role="status">

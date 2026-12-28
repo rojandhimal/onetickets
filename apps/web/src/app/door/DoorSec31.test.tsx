@@ -6,11 +6,15 @@ import {
   beginDoorRequest,
   clearOfflinePacks,
   recordOfflineScan,
+  refreshStoredDoorData,
   saveOfflinePack,
   updateDoorEventEnd,
   type QueuedScan,
 } from '@/lib/offline-pack';
+import { createDoorSyncNotice, readDoorSyncNotices } from '@/lib/door-sync-notice';
+import { SignedOutDoorNotice } from '../signin/SignedOutDoorNotice';
 import { DoorClient } from './DoorClient';
+import { DoorSyncNotices } from './DoorNotices';
 import { SignOutButton } from '../organiser/SignOutButton';
 import { ScanClient } from './scan/ScanClient';
 
@@ -71,6 +75,7 @@ function json(body: unknown, status = 200) {
 }
 
 let upload: () => Promise<Response>;
+let defaultFetch: typeof fetch;
 
 async function seed(count = 2) {
   const pack = makePack();
@@ -123,6 +128,7 @@ beforeEach(async () => {
       });
     }),
   );
+  defaultFetch = globalThis.fetch;
 });
 
 afterEach(async () => {
@@ -165,8 +171,8 @@ function scanner(userId = USER) {
 }
 
 const TICKET = '22222222-2222-4222-8222-222222222222';
-const accessGone =
-  'The offline door data for this organisation was cleared because you no longer have access.';
+const accessGone = /You can't scan for this organisation any more/;
+const sessionGone = "Your session ended, so this phone's offline door data was deleted.";
 const userGone =
   'The offline door data on this phone was cleared because the signed-in user changed or signed out.';
 
@@ -187,19 +193,21 @@ async function openReadyScreen() {
 }
 
 describe('door data cleared by the server (SEC-31)', () => {
-  it('clears the scanner when the session was revoked, and explains it', async () => {
-    await seed(1);
+  it('clears the scanner when the session ended, with the count and how to sign in', async () => {
+    await seed(2);
     setOnline(true);
     respond(() => json({ code: 'not_signed_in' }, 401));
     render(scanner());
 
-    const heading = await screen.findByRole('heading', { name: 'Door data cleared' });
+    const heading = await screen.findByRole('heading', { name: "You've been signed out" });
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(await screen.findByText(userGone)).toHaveAttribute('role', 'status');
-    expect(screen.getByRole('link', { name: 'Go to door check-in' })).toHaveAttribute(
-      'href',
-      '/door',
+    expect(await screen.findByText(sessionGone)).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(/2 check-ins hadn't synced/)).toHaveTextContent(
+      "Signing in again won't bring them back. Tell the organiser these check-ins are missing.",
     );
+    // The phone can't know who is looking now, so the notice waits for the original user.
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/signin');
     expect(await rawPacks()).toHaveLength(0);
 
     setOnline(false);
@@ -207,7 +215,87 @@ describe('door data cleared by the server (SEC-31)', () => {
       window.dispatchEvent(new Event('offline'));
     });
     expect(
-      screen.getByText('Connect to Wi‑Fi or mobile data to go to door check-in.'),
+      screen.getByText('Connect to Wi‑Fi or mobile data to sign in again.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the count on the sign-in page and after signing in, until dismissed', async () => {
+    await seed(1);
+    setOnline(true);
+    respond(() => json({ code: 'not_signed_in' }, 401));
+    await refreshStoredDoorData();
+    vi.stubGlobal('fetch', defaultFetch);
+
+    const signIn = render(<SignedOutDoorNotice />);
+    expect(
+      await screen.findByRole('heading', { name: "You've been signed out" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/1 check-in hadn't synced/)).toBeInTheDocument();
+    expect(signIn.container.textContent).not.toMatch(/Alex|Door night|Main door/);
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+    signIn.unmount();
+
+    const pick = render(
+      <DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />,
+    );
+    expect(await screen.findByText(/because your session ended/)).toBeInTheDocument();
+    pick.unmount();
+
+    const home = render(<DoorSyncNotices userId={USER} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(home.container).not.toHaveTextContent('Check-ins missing'));
+    home.unmount();
+    render(<SignedOutDoorNotice />);
+    await act(async () => undefined);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('never shows the count to another user who signs in', async () => {
+    await seed(1);
+    setOnline(true);
+    respond(() => json({ code: 'not_signed_in' }, 401));
+    await refreshStoredDoorData();
+    expect(readDoorSyncNotices()).toHaveLength(1);
+    const seen: string[] = [];
+    const view = render(<DoorSyncNotices userId="55555555-5555-4555-8555-555555555555" />);
+    const observer = new MutationObserver(() => seen.push(view.container.textContent ?? ''));
+    observer.observe(view.container, { childList: true, subtree: true, characterData: true });
+    await waitFor(() => expect(readDoorSyncNotices()).toEqual([]));
+    await act(async () => undefined);
+    observer.disconnect();
+    expect(seen.join('')).toBe('');
+  });
+
+  it('shows nothing until this phone can confirm whose notice it is', async () => {
+    createDoorSyncNotice(1, false, 'session_ended');
+    vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    const view = render(<DoorSyncNotices userId={USER} />);
+    await act(async () => undefined);
+    expect(view.container).toHaveTextContent('');
+  });
+
+  it('offers sign-in, not a Wi-Fi retry, when the session ended on the ready screen', async () => {
+    await openReadyScreen();
+    respond(() => json({ code: 'not_signed_in' }, 401));
+    setOnline(true);
+    await act(async () => {
+      await refreshStoredDoorData();
+    });
+    expect(
+      await screen.findByRole('heading', { name: "You've been signed out" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toBeInTheDocument();
+    expect(screen.queryByText(/Download failed/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry download' })).not.toBeInTheDocument();
+  });
+
+  it('offers sign-in when loading events finds no session on a phone without door data', async () => {
+    respond(() => json({ code: 'not_signed_in' }, 401));
+    render(<DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />);
+    expect(
+      await screen.findByRole('heading', { name: "You've been signed out" }),
     ).toBeInTheDocument();
   });
 
@@ -216,7 +304,13 @@ describe('door data cleared by the server (SEC-31)', () => {
     setOnline(true);
     respond(() => json({ code: 'not_a_member' }, 404));
     render(scanner());
+    expect(
+      await screen.findByRole('heading', { name: 'You no longer have access' }),
+    ).toBeInTheDocument();
     expect(await screen.findByText(accessGone)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/because you lost access to the organisation/),
+    ).toHaveTextContent('Tell the organiser this check-in is missing.');
     expect(screen.queryByLabelText('Ticket token')).not.toBeInTheDocument();
     expect(await rawPacks()).toHaveLength(0);
   });
@@ -263,11 +357,25 @@ describe('warning before sign-out deletes unsynced check-ins (SEC-31)', () => {
     expect(dialog).toHaveTextContent(
       "1 check-in hasn't synced. Signing out will delete it from this phone.",
     );
+    // Screen readers hear the consequence and how to avoid it.
+    expect(dialog).toHaveAccessibleDescription(
+      /Signing out will delete it.*To keep it, stay signed in, connect to Wi‑Fi and open the scanner/,
+    );
+    expect(screen.getByRole('link', { name: 'Open scanner to sync' })).toHaveAttribute(
+      'href',
+      `/door/scan?organisationId=${ORG}&eventId=${EVENT}&door=Main+door`,
+    );
     const stay = screen.getByRole('button', { name: 'Stay signed in' });
+    const leave = screen.getByRole('button', { name: 'Sign out anyway' });
     expect(stay).toHaveFocus();
+    expect(stay.className).toMatch(/primary/);
+    expect(leave.className).toMatch(/secondary/);
     fireEvent.keyDown(stay, { key: 'Tab' });
-    expect(screen.getByRole('button', { name: 'Sign out anyway' })).toHaveFocus();
-    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(leave).toHaveFocus();
+    // A tap outside the dialog leaves no button focused; Escape must still work.
+    leave.blur();
+    expect(document.body).toHaveFocus();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(button).toHaveFocus();
     expect(signOuts(fetchMock)).toBe(0);
@@ -396,6 +504,82 @@ describe('scanner results and uploads (SEC-31)', () => {
       window.dispatchEvent(new Event('online'));
     });
     expect(await screen.findByText('Synced 1 scan.')).toBeInTheDocument();
+    expect(posts).toBe(1);
+  });
+
+  function admitted() {
+    return json({
+      result: 'admit',
+      ticketId: TICKET,
+      holderName: 'Alex Example',
+      ticketTypeName: 'General',
+      doorName: 'Main door',
+      scannedAt: new Date().toISOString(),
+    });
+  }
+
+  it('retries a failed upload with a growing delay and the same check-in id', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    vi.setSystemTime(START);
+    await seed(1);
+    setOnline(true);
+    const sent: { at: number; id: string }[] = [];
+    respond((_url, init) => {
+      if (init?.method !== 'POST') return null;
+      const body = JSON.parse(String(init.body)) as { clientCheckInId: string };
+      sent.push({ at: Date.now(), id: body.clientCheckInId });
+      return sent.length < 4 ? json({ code: 'unavailable' }, 503) : admitted();
+    });
+    render(scanner());
+    for (const [n, delay] of [2_000, 4_000, 8_000].entries()) {
+      await waitFor(() => expect(sent).toHaveLength(n + 1));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(delay + 500);
+      });
+    }
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(await screen.findByText('Synced 1 scan.')).toBeInTheDocument();
+    const gaps = sent.slice(1).map((row, i) => row.at - sent[i]!.at);
+    expect(gaps[0]).toBeGreaterThanOrEqual(2_000);
+    expect(gaps[1]).toBeGreaterThanOrEqual(4_000);
+    expect(gaps[2]).toBeGreaterThanOrEqual(8_000);
+    expect(new Set(sent.map((row) => row.id))).toEqual(new Set(['client-1']));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(sent).toHaveLength(4);
+  });
+
+  it('never overlaps uploads when the connection flaps', async () => {
+    await seed(1);
+    setOnline(true);
+    let active = 0;
+    let most = 0;
+    let posts = 0;
+    const release: (() => void)[] = [];
+    respond(async (_url, init) => {
+      if (init?.method !== 'POST') return null as unknown as Response;
+      posts += 1;
+      active += 1;
+      most = Math.max(most, active);
+      await new Promise<void>((resolve) => release.push(resolve));
+      active -= 1;
+      return admitted();
+    });
+    render(scanner());
+    await waitFor(() => expect(posts).toBe(1));
+    for (let n = 0; n < 3; n += 1) {
+      act(() => {
+        window.dispatchEvent(new Event('offline'));
+      });
+      act(() => {
+        window.dispatchEvent(new Event('online'));
+      });
+    }
+    await act(async () => undefined);
+    release.forEach((go) => go());
+    expect(await screen.findByText('Synced 1 scan.')).toBeInTheDocument();
+    expect(most).toBe(1);
     expect(posts).toBe(1);
   });
 });

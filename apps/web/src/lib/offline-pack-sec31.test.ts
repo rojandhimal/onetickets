@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import type { OfflinePackDto } from '@onetickets/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDoorSyncNotice, readDoorSyncNotices } from './door-sync-notice';
+import { loadDoorPick, saveDoorPick } from './door';
 import * as door from './offline-pack';
 
 const ORG = '33333333-3333-4333-8333-333333333333';
@@ -124,30 +125,163 @@ function raw<T>(store: string): Promise<T[]> {
   });
 }
 
+function noSession() {
+  const mock = vi.fn(async () => json({ code: 'not_signed_in' }, 401));
+  vi.stubGlobal('fetch', mock);
+  return mock;
+}
+
+function savePick() {
+  saveDoorPick({
+    organisationId: ORG,
+    organisationName: 'Door Club',
+    eventId: 'event-a',
+    eventName: 'Door night',
+    doorName: 'Main door',
+    savedAt: new Date(Date.now()).toISOString(),
+  });
+}
+
 describe('revoked sessions and removed access (SEC-31)', () => {
-  it('clears all door data and notices when the server reports no session', async () => {
+  it('deletes all door data but keeps a count when the server reports no session', async () => {
     await seed();
     await seed('event-b', OTHER_ORG);
-    createDoorSyncNotice(1, false);
+    const existing = createDoorSyncNotice(1, false);
+    savePick();
     const changes: unknown[] = [];
     const unsubscribe = door.subscribeDoorChanges((change) => changes.push(change));
     online(true);
-    const fetchMock = vi.fn(async () => json({ code: 'not_signed_in' }, 401));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = noSession();
     try {
       await door.refreshStoredDoorData();
       expect(await raw('packs')).toEqual([]);
       expect(await raw('queue')).toEqual([]);
-      expect(readDoorSyncNotices()).toEqual([]);
-      expect(changes).toContainEqual(expect.objectContaining({ cleared: true }));
+      const notices = readDoorSyncNotices();
+      expect(notices).toHaveLength(2);
+      expect(notices.map((row) => row.id)).toContain(existing);
+      expect(notices.find((row) => row.id !== existing)).toMatchObject({
+        missing: 2,
+        pending: 0,
+        cause: 'session_ended',
+      });
+      expect(JSON.stringify({ ...localStorage })).not.toMatch(
+        /Alex|Blair|example\.test|22222222|11111111|33333333|event-a|client-|Main door/,
+      );
+      expect((await raw<{ owner?: string }>('meta'))[0]?.owner).toBe(A);
+      expect(loadDoorPick()).toBeNull();
+      expect(changes).toContainEqual(
+        expect.objectContaining({ cleared: true, sessionEnded: true }),
+      );
       expect(
         fetchMock.mock.calls.some(
           (call) => (call as unknown as [string, RequestInit?])[1]?.method === 'POST',
         ),
       ).toBe(false);
+
+      // Later checks on the signed-out phone don't clear again or add notices.
+      const clearing = (await raw<{ clearing: string }>('meta'))[0]?.clearing;
+      await door.refreshStoredDoorData();
+      expect((await raw<{ clearing: string }>('meta'))[0]?.clearing).toBe(clearing);
+      expect(readDoorSyncNotices()).toHaveLength(2);
     } finally {
       unsubscribe();
     }
+  });
+
+  it('keeps no user id or notice when nothing was waiting to sync', async () => {
+    await door.saveOfflinePack(pack());
+    online(true);
+    noSession();
+    await door.refreshStoredDoorData();
+    expect(await raw('packs')).toEqual([]);
+    expect(readDoorSyncNotices()).toEqual([]);
+    expect((await raw<{ owner?: string }>('meta'))[0]?.owner).toBeUndefined();
+  });
+
+  it('keeps the count for the same user and removes it for anyone else', async () => {
+    await seed();
+    online(true);
+    noSession();
+    await door.refreshStoredDoorData();
+    await door.ensureDoorUser(A);
+    expect(readDoorSyncNotices()).toHaveLength(1);
+    await door.saveOfflinePack(pack());
+    expect(readDoorSyncNotices()).toHaveLength(1);
+    await door.ensureDoorUser(B);
+    expect(readDoorSyncNotices()).toEqual([]);
+    expect(await raw('packs')).toEqual([]);
+  });
+
+  it.each([
+    ['a proxy page', () => new Response('<h1>Log in to Wi-Fi</h1>', { status: 401 })],
+    ['another JSON body', () => json({ code: 'unauthorized' }, 401)],
+    ['a network error', () => Promise.reject(new Error('blocked'))],
+    ['a page with status 200', () => new Response('<h1>Log in to Wi-Fi</h1>')],
+  ])('keeps door data when a 401 is not confirmed by the API: %s', async (_name, me) => {
+    await seed();
+    savePick();
+    online(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/me' ? me() : json({ code: 'not_signed_in' }, 401),
+      ),
+    );
+    await door.refreshStoredDoorData();
+    expect(await door.fetchOfflinePack(ORG, 'event-a', A)).toBeNull();
+    expect(await door.uploadQueuedScan((await door.listQueuedScans('event-a'))[0]!)).toBeNull();
+    expect(await raw('packs')).toHaveLength(1);
+    expect(await raw('queue')).toHaveLength(1);
+    expect(readDoorSyncNotices()).toEqual([]);
+    expect(loadDoorPick()).not.toBeNull();
+  });
+
+  it('keeps door data when a proxy answers 403 forbidden but the session is fine', async () => {
+    await seed();
+    online(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/me'
+          ? json({ user: { id: A }, organisations: [{ id: ORG, role: 'door_staff' }] })
+          : json({ code: 'forbidden' }, 403),
+      ),
+    );
+    await door.refreshStoredDoorData();
+    expect(await raw('packs')).toHaveLength(1);
+  });
+
+  it('counts check-ins lost with access to one organisation, and forgets its door choice', async () => {
+    await seed('event-a');
+    await seed('event-c', OTHER_ORG);
+    savePick();
+    online(true);
+    const changes: unknown[] = [];
+    const unsubscribe = door.subscribeDoorChanges((change) => changes.push(change));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes(OTHER_ORG) ? count(END) : json({ code: 'not_a_member' }, 404),
+      ),
+    );
+    await door.refreshStoredDoorData();
+    unsubscribe();
+    expect(readDoorSyncNotices()).toMatchObject([{ missing: 1, cause: 'access_removed' }]);
+    expect(changes).toContainEqual(expect.objectContaining({ accessRemoved: ORG }));
+    expect(loadDoorPick()).toBeNull();
+    expect((await raw<OfflinePackDto>('packs')).map((p) => p.eventId)).toEqual(['event-c']);
+  });
+
+  it('leaves the count when the final upload at the event end finds no session', async () => {
+    await seed();
+    online(true);
+    noSession();
+    vi.setSystemTime(END);
+    await door.wipeExpiredDoorData();
+    await vi.waitFor(() =>
+      expect(readDoorSyncNotices()).toMatchObject([{ missing: 1, pending: 0, uploaded: 0 }]),
+    );
+    expect((await raw<{ owner?: string }>('meta'))[0]?.owner).toBe(A);
   });
 
   it.each([
@@ -276,7 +410,31 @@ describe('revoked sessions and removed access (SEC-31)', () => {
     await door.updateDoorEventEnd(ORG, 'event-a', new Date(END).toISOString(), 0, newer, {
       userId: A,
     });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        json({ user: { id: A }, organisations: [{ id: ORG, role: 'door_staff' }] }),
+      ),
+    );
     await door.handleDoorAccessFailure(json({ code: 'not_signed_in' }, 401), ORG, old, 'event-a');
+    expect(await raw('packs')).toHaveLength(1);
+  });
+
+  it('ignores a session check that a newer successful response overtook', async () => {
+    await seed();
+    const me = deferred<Response>();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => me.promise),
+    );
+    const handling = door.handleDoorAccessFailure(json({}, 401), ORG, null, 'event-a');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    const newer = (await door.beginDoorRequest())!;
+    await door.updateDoorEventEnd(ORG, 'event-a', new Date(END).toISOString(), 0, newer, {
+      userId: A,
+    });
+    me.resolve(json({ code: 'not_signed_in' }, 401));
+    await handling;
     expect(await raw('packs')).toHaveLength(1);
   });
 });
@@ -425,6 +583,56 @@ describe('overlapping door updates (SEC-31)', () => {
       ),
     ).toBe('extended');
     expect(await raw('packs')).toHaveLength(1);
+  });
+});
+
+describe('downloads that overlap an extension (SEC-31)', () => {
+  /** Starts a download, applies a newer extended end time, then answers it as already ended. */
+  async function endedDownload(again: () => Response) {
+    await seed();
+    const delayed = deferred<Response>();
+    let downloads = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        downloads += 1;
+        return downloads === 1 ? delayed.promise : again();
+      }),
+    );
+    const downloading = door.fetchOfflinePack(ORG, 'event-a', A);
+    await vi.waitFor(() => expect(downloads).toBe(1));
+    const newer = (await door.beginDoorRequest())!;
+    await door.updateDoorEventEnd(ORG, 'event-a', new Date(END).toISOString(), 0, newer, {
+      userId: A,
+    });
+    delayed.resolve(json({ ...pack('event-a', A, START), tickets: [], keys: [] }));
+    return { result: await downloading, downloads: () => downloads };
+  }
+
+  it('downloads again instead of saving an ended, empty pack', async () => {
+    const { result, downloads } = await endedDownload(() => json(pack()));
+    expect(result?.tickets).toHaveLength(2);
+    expect(downloads()).toBe(2);
+    expect(await door.listQueuedScans('event-a')).toHaveLength(1);
+  });
+
+  it('keeps the good pack when the second download fails', async () => {
+    const { result } = await endedDownload(() => json({}, 503));
+    expect(result).toBeNull();
+    expect((await door.loadOfflinePack('event-a'))?.tickets).toHaveLength(2);
+    expect(await door.listQueuedScans('event-a')).toHaveLength(1);
+  });
+
+  it('refuses to save an overtaken pack that has ended or is empty', async () => {
+    await seed();
+    const older = (await door.beginDoorRequest())!;
+    const newer = (await door.beginDoorRequest())!;
+    await door.updateDoorEventEnd(ORG, 'event-a', new Date(END).toISOString(), 0, newer, {
+      userId: A,
+    });
+    expect(await door.saveOfflinePack(pack('event-a', A, START), older)).toBe(false);
+    expect(await door.saveOfflinePack({ ...pack(), tickets: [], keys: [] }, older)).toBe(false);
+    expect((await door.loadOfflinePack('event-a'))?.tickets).toHaveLength(2);
   });
 });
 

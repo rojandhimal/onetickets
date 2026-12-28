@@ -17,6 +17,7 @@ import {
   onDoorSignOut,
   readDoorClearMarker,
 } from './door-clear-signal';
+import { clearDoorPick } from './door-pick';
 import {
   clearDoorSyncNotices,
   clearLegacyDoorSyncNotices,
@@ -31,6 +32,11 @@ const PACK_STORE = 'packs';
 const QUEUE_STORE = 'queue';
 const META_STORE = 'meta';
 const ORDER_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Marks a clearing generation caused by an ended session. The id already reaches every tab, by
+ * broadcast, storage event or the next database read, so the reason always travels with it.
+ */
+const SESSION_ENDED = 'session-ended:';
 
 /** Server clock minus device clock, recorded when the pack was downloaded. */
 export type DoorTiming = {
@@ -73,6 +79,10 @@ type DoorChange = {
   clearing?: string;
   /** Set when data was cleared because another user signed in. */
   nextUser?: string;
+  /** Set when data was cleared because the session expired or was revoked. */
+  sessionEnded?: boolean;
+  /** Organisation the signed-in user can no longer access. */
+  accessRemoved?: string;
 };
 
 type Meta = {
@@ -150,6 +160,10 @@ export function doorClockOffset(serverTime: string | undefined): number {
   return Number.isFinite(server) ? server - Date.now() : 0;
 }
 
+function endedBySession(clearing: string | undefined): boolean {
+  return clearing?.startsWith(SESSION_ENDED) ?? false;
+}
+
 function receiveClear(clearing?: string, nextUser?: string): void {
   if (clearing && clearing === knownClearing) {
     // A storage event may arrive before the broadcast that names the new user.
@@ -168,7 +182,10 @@ function receiveClear(clearing?: string, nextUser?: string): void {
     cleared: true,
     ...(clearing ? { clearing } : {}),
     ...(nextUser ? { nextUser } : {}),
+    ...(endedBySession(clearing) ? { sessionEnded: true } : {}),
   };
+  // The choice is also kept per tab, so every tab forgets its own.
+  if (change.sessionEnded) clearDoorPick();
   for (const listener of listeners) listener(change);
 }
 
@@ -189,6 +206,7 @@ function getChannel(): BroadcastChannel | null {
       receiveClear(change.clearing, change.nextUser);
       return;
     }
+    if (change.accessRemoved) clearDoorPick(change.accessRemoved);
     for (const listener of listeners) listener(change);
   };
   return channel;
@@ -335,12 +353,21 @@ function clearSnapshot(snapshot: Snapshot, clearing = doorId()): string {
 }
 
 function announceClear(clearing: string, nextUser?: string): void {
+  const sessionEnded = endedBySession(clearing);
   knownClearing = clearing;
   generation += 1;
   abortUploads();
-  clearDoorSyncNotices();
+  // Counts belong to the user whose session ended, who still needs to read them (SEC-31).
+  if (sessionEnded) clearDoorPick();
+  else clearDoorSyncNotices();
   markDoorCleared(clearing);
-  notify({ wipes: [], cleared: true, clearing, ...(nextUser ? { nextUser } : {}) });
+  notify({
+    wipes: [],
+    cleared: true,
+    clearing,
+    ...(nextUser ? { nextUser } : {}),
+    ...(sessionEnded ? { sessionEnded } : {}),
+  });
 }
 
 /** Detects a clear from another tab even if its broadcast was missed. */
@@ -519,7 +546,9 @@ async function syncRemovedScans(scans: QueuedScan[], noticeId: string): Promise<
   } finally {
     clearTimeout(timeout);
     uploads.delete(controller);
-    if (started === generation) finishDoorSyncNotice(noticeId, uploaded);
+    // Does nothing if a sign-out or another user removed the notice. If the session ended during
+    // the upload, the notice stays and shows what is missing.
+    finishDoorSyncNotice(noticeId, uploaded);
   }
 }
 
@@ -578,10 +607,44 @@ async function forgetUnusedOwner(snapshot: Snapshot): Promise<void> {
   }, true);
 }
 
+export type QueuedDoorScans = {
+  count: number;
+  /** The scanner with the most waiting check-ins, where they can be synced. */
+  scanner: { organisationId: string; eventId: string; doorName: string } | null;
+};
+
 /** Counts queued check-ins across events before a voluntary sign-out. */
-export async function countQueuedDoorScans(): Promise<number> {
-  const { value } = await doorTransaction(({ queue }) => queue.length, true);
-  return value ?? 0;
+export async function queuedDoorScans(): Promise<QueuedDoorScans> {
+  const { value } = await doorTransaction(({ queue }) => {
+    const perEvent = new Map<string, number>();
+    let top: QueuedScan | undefined;
+    for (const scan of queue) {
+      const n = (perEvent.get(scan.eventId) ?? 0) + 1;
+      perEvent.set(scan.eventId, n);
+      if (!top || n > perEvent.get(top.eventId)!) top = scan;
+    }
+    return {
+      count: queue.length,
+      scanner: top
+        ? { organisationId: top.organisationId, eventId: top.eventId, doorName: top.doorName }
+        : null,
+    };
+  }, true);
+  return value ?? { count: 0, scanner: null };
+}
+
+/** Runs one queue upload at a time across tabs. Returns false if another tab is uploading. */
+export async function withDoorUploadLock(task: () => Promise<void>): Promise<boolean> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  if (!locks) {
+    await task();
+    return true;
+  }
+  return locks.request('onetickets-door-upload', { ifAvailable: true }, async (lock) => {
+    if (!lock) return false;
+    await task();
+    return true;
+  });
 }
 
 /** Deletes every ended event's pack and queued scans. Returns the delay to the next expiry. */
@@ -733,6 +796,11 @@ export async function saveOfflinePack(
       // A newer download wins entirely. A newer timing-only response keeps this download's
       // tickets and check-ins, with the newer end time.
       if (request.order < latestPackOrder(latest)) return false;
+      // The API sends no tickets once an event has ended. If it has since been extended, that
+      // empty list says nothing about the event, so it must not replace a good pack.
+      if (isDoorDataExpired(stored) || (stored.tickets.length === 0 && stored.keys.length === 0)) {
+        return false;
+      }
       const current = snapshot.packs.find((row) => row.eventId === pack.eventId);
       const timing =
         latest.timing ??
@@ -1027,6 +1095,7 @@ export async function fetchOfflinePack(
   organisationId: string,
   eventId: string,
   expectedUserId?: string,
+  retried = false,
 ): Promise<OfflinePackDto | null> {
   getChannel();
   const started = await beginDoorRequest(true);
@@ -1067,7 +1136,9 @@ export async function fetchOfflinePack(
       if (Number.isFinite(endTime(stored))) throw new DoorEventEndedError();
       return null;
     }
-    // A newer timing response may have extended the event; saveOfflinePack applies that time.
+    // A newer response has a different end time, so the event was probably extended while this
+    // download was in flight. This response has no tickets: ask once for a new one.
+    return retried ? null : fetchOfflinePack(organisationId, eventId, expectedUserId, true);
   }
   const saved = await saveOfflinePack(stored, started);
   if (!saved) {
@@ -1119,20 +1190,10 @@ export async function refreshStoredDoorData(): Promise<void> {
           { cache: 'no-store' },
         );
         if (!response.ok) {
-          if ([401, 403, 404].includes(response.status)) {
+          if (response.status === 404 && (await errorCode(response)) === 'not_a_member') {
+            await clearOrganisationDoorData(organisationId, request, eventId);
+          } else if ([401, 403, 404].includes(response.status)) {
             checkSession = true;
-            if (response.status !== 401) {
-              const body = (await response
-                .clone()
-                .json()
-                .catch(() => null)) as { code?: string } | null;
-              if (
-                (response.status === 403 && body?.code === 'forbidden') ||
-                (response.status === 404 && body?.code === 'not_a_member')
-              ) {
-                await clearOrganisationDoorData(organisationId, request, eventId);
-              }
-            }
           }
           return;
         }
@@ -1163,29 +1224,77 @@ export async function refreshStoredDoorData(): Promise<void> {
   }
 }
 
-/** Clears all door data when the server confirms there is no signed-in session. */
-async function clearRevokedSession(request: DoorRequest): Promise<void> {
-  const committed = await transact((snapshot) => {
-    if (requestInvalid(snapshot, request)) return;
-    const latest = Math.max(
-      snapshot.meta.identityOrder,
-      ...Object.values(snapshot.meta.events).map((entry) => entry.order),
-    );
-    // A newer response already confirmed a signed-in user.
-    if (request.order < latest) return;
-    clearSnapshot(snapshot);
-  }, true);
-  if (committed?.snapshot.cleared) announceClear(committed.snapshot.cleared);
+/** The API's stable error code, or null for any other body, such as a proxy's own error page. */
+async function errorCode(response: Response): Promise<string | null> {
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { code?: unknown } | null;
+  return typeof body?.code === 'string' ? body.code : null;
 }
 
-/** Removes one organisation's door data after the user loses access to it. */
+/** Tells only this tab, when there is nothing left to delete. */
+function notifyLocally(change: DoorChange): void {
+  for (const listener of listeners) listener(change);
+}
+
+/**
+ * Deletes all door data after the API confirmed that no session exists. Only a count of the
+ * unsynced check-ins stays, with the owner's id, so the same user sees it after signing in again
+ * and anyone else's sign-in removes it.
+ */
+async function clearRevokedSession(request: DoorRequest | null): Promise<void> {
+  if (!request) {
+    clearDoorPick();
+    notifyLocally({ wipes: [], cleared: true, sessionEnded: true });
+    return;
+  }
+  let lost = 0;
+  const committed = await transact((snapshot) => {
+    const { packs, queue, meta } = snapshot;
+    if (requestInvalid(snapshot, request)) return 'ignored';
+    const latest = Math.max(
+      meta.identityOrder,
+      ...Object.values(meta.events).map((entry) => entry.order),
+    );
+    // A newer response already confirmed a signed-in user.
+    if (request.order < latest) return 'ignored';
+    if (packs.length === 0 && queue.length === 0 && endedBySession(meta.clearing)) return 'done';
+    lost = queue.length;
+    const owner = meta.owner ?? [...packs, ...queue].find(hasOwner)?.userId;
+    clearSnapshot(snapshot, `${SESSION_ENDED}${doorId()}`);
+    if (owner) meta.owner = owner;
+    return 'cleared';
+  }, true);
+  if (!committed || committed.value === 'ignored') return;
+  if (committed.value === 'done') {
+    observe(committed.snapshot);
+    clearDoorPick();
+    notifyLocally({ wipes: [], cleared: true, sessionEnded: true });
+    return;
+  }
+  // Before telling any screen, so the count is there when it shows the reason.
+  if (lost > 0) createDoorSyncNotice(lost, false, 'session_ended');
+  announceClear(committed.snapshot.cleared!);
+  // Removes the owner's id straight away if there is no notice to keep it for.
+  await wipeExpiredDoorData().catch(() => undefined);
+}
+
+/** Removes one organisation's door data after the user loses access to it, keeping a count. */
 async function clearOrganisationDoorData(
   organisationId: string,
-  request: DoorRequest,
+  request: DoorRequest | null,
   eventId?: string,
 ): Promise<void> {
+  if (!request) {
+    clearDoorPick(organisationId);
+    notifyLocally({ wipes: [], accessRemoved: organisationId });
+    return;
+  }
+  let lost = 0;
+  let confirmedSince = false;
   const committed = await transact((snapshot) => {
-    if (requestInvalid(snapshot, request)) return [];
+    if (requestInvalid(snapshot, request)) return null;
     const packs = snapshot.packs.filter((pack) => pack.organisationId === organisationId);
     const queue = snapshot.queue.filter((scan) => scan.organisationId === organisationId);
     const ids = new Set([...packs, ...queue].map((row) => row.eventId));
@@ -1199,7 +1308,10 @@ async function clearOrganisationDoorData(
     for (const id of ids) {
       const latest = snapshot.meta.events[id];
       // A newer successful response confirmed access to this event.
-      if (latest && latest.order > request.order) continue;
+      if (latest && latest.order > request.order) {
+        confirmedSince = true;
+        continue;
+      }
       const pack = packs.find((row) => row.eventId === id);
       const scans = queue.filter((row) => row.eventId === id);
       if (pack) snapshot.packStore.delete(id);
@@ -1210,22 +1322,29 @@ async function clearOrganisationDoorData(
         packOrder: request.order,
         timing: { endsAt: null, clockOffsetMs: 0 },
       };
+      lost += scans.length;
       wipes.push({ eventId: id, reason: 'access_removed', unsyncedScans: scans.length });
     }
     return wipes;
   }, true);
-  if (!committed) return;
+  if (!committed?.value) return;
   observe(committed.snapshot);
-  if (committed.value.length > 0) {
-    abortUploads();
-    notify({ wipes: committed.value });
+  if (lost > 0) createDoorSyncNotice(lost, false, 'access_removed');
+  if (committed.value.length > 0) abortUploads();
+  if (!confirmedSince) clearDoorPick(organisationId);
+  if (committed.value.length > 0 || !confirmedSince) {
+    notify({
+      wipes: committed.value,
+      ...(confirmedSince ? {} : { accessRemoved: organisationId }),
+    });
   }
   await wipeExpiredDoorData().catch(() => undefined);
 }
 
 /**
- * Handles responses that mean the session ended or access was removed. Network errors and
- * server failures keep the data, so offline scanning still works.
+ * Handles responses that can mean the session ended or access was removed. Nothing is deleted on
+ * the strength of the status alone: the API's own error code or `/api/me` must confirm it, so a
+ * proxy or captive portal can't wipe the phone. Network errors and server failures keep the data.
  */
 export async function handleDoorAccessFailure(
   response: Response,
@@ -1234,47 +1353,40 @@ export async function handleDoorAccessFailure(
   eventId?: string,
 ): Promise<void> {
   if (![401, 403, 404].includes(response.status)) return;
-  const current = request ?? (await beginDoorRequest(false));
-  if (!current) return;
-  if (response.status === 401) {
-    await clearRevokedSession(current);
+  if (response.status === 404 && (await errorCode(response)) === 'not_a_member') {
+    await clearOrganisationDoorData(
+      organisationId,
+      request ?? (await beginDoorRequest(false)),
+      eventId,
+    );
     return;
   }
-  const body = (await response
-    .clone()
-    .json()
-    .catch(() => null)) as { code?: string } | null;
-  if (
-    (response.status === 403 && body?.code === 'forbidden') ||
-    (response.status === 404 && body?.code === 'not_a_member')
-  ) {
-    await clearOrganisationDoorData(organisationId, current, eventId);
-    return;
-  }
-  await checkDoorSession();
+  await checkDoorSession(organisationId);
 }
 
-async function checkDoorSession(): Promise<void> {
+/** Asks the API who is signed in and what they can scan, and deletes what they can't keep. */
+async function checkDoorSession(organisationId?: string): Promise<void> {
   const request = await beginDoorRequest(false);
-  if (!request) return;
-  const response = await fetch('/api/me', { cache: 'no-store' });
+  const response = await fetch('/api/me', { cache: 'no-store', redirect: 'error' });
   if (response.status === 401) {
-    await clearRevokedSession(request);
+    if ((await errorCode(response)) === 'not_signed_in') await clearRevokedSession(request);
     return;
   }
   if (!response.ok) return;
   const session = (await response.json()) as Session;
   if (typeof session?.user?.id !== 'string') return;
-  await applySessionUser(session.user.id, request);
+  if (request) await applySessionUser(session.user.id, request);
   if (!Array.isArray(session.organisations)) return;
   const state = await transact(
-    ({ packs, queue }) => [...new Set([...packs, ...queue].map((row) => row.organisationId))],
+    ({ packs, queue }) => [...packs, ...queue].map((row) => row.organisationId),
     true,
   );
-  for (const organisationId of state?.value ?? []) {
-    const organisation = session.organisations.find((row) => row.id === organisationId);
+  const ids = new Set(state?.value);
+  if (organisationId) ids.add(organisationId);
+  for (const id of ids) {
+    const organisation = session.organisations.find((row) => row.id === id);
     if (!organisation || !can(organisation.role, 'scanTickets')) {
-      await clearOrganisationDoorData(organisationId, request);
+      await clearOrganisationDoorData(id, request);
     }
   }
 }

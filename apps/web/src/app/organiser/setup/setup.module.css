@@ -1,0 +1,9 @@
+.wrap {
+  width: 100%;
+  max-width: 512px;
+  margin: 0 auto;
+}
+
+.wrap > :not(:empty) {
+  padding: 24px 16px 0;
+}

@@ -20,6 +20,7 @@ Artboard **9b Door scanner** (prototype buttons simulate scans; don't build them
 - Camera full screen in the frame, viewfinder corners, hint "Point at the ticket's QR code". Scanning is continuous; no shutter button.
 - Results take over the whole screen with `role="alert"`, and focus moves to "Scan next guest". Valid: green, tick, "Admit 1", name, ticket type. Already in: amber, "!", "Already in", name, "Scanned at 9:52 am at Main door. Check ID before letting them in." Not valid: red, cross, "Not valid", reason (refunded, cancelled, wrong event, not a OneTickets ticket), "Do not admit. Offer to look them up by name if they think this is wrong."
 - Sounds: valid one short high tone; already in two mid tones; invalid one low buzz. Vibration: 80 ms / 80-80-80 ms / 400 ms. Honour the device's silent switch for sound but always vibrate.
+- Not valid uses the `--error` token (#B91C1C) with white text, 6.5:1 (SEC-31).
 - Valid results auto-dismiss after 1.5 s (the next scan can start); amber and red stay until "Scan next guest" is pressed.
 
 ## S3-3 Offline mode
@@ -27,6 +28,9 @@ Artboard **9b Door scanner** (prototype buttons simulate scans; don't build them
 - 9a "ready" downloads, with a progress bar and a checklist: tickets and guest names, the signing key, refunded and cancelled tickets, check-ins from other doors. "Start scanning" appears when all four are done. Hint: "Do this on Wi-Fi before doors."
 - 9b header badge: "Online" (green dot, #14351F ground) or "Offline" (amber dot, #3D2A08 ground) plus "{n} to sync" next to the count. Tap the badge in the prototype to switch.
 - When back online, unsynced scans upload within 10 s; the sync banner (amber, `role="status"`, dismissable) says "Synced 3 scans." and, when another door admitted the same ticket while offline, "1 ticket was also admitted at Side gate while offline; it is flagged for the organiser." Door staff take no action on it.
+
+- When the session ends, the door screens are replaced by "You've been signed out", the number of check-ins lost, "Tell the organiser these check-ins are missing" and "Sign in again". Lost access has its own heading, "You no longer have access". The amber notice stays until the same user dismisses it (SEC-31).
+- Signing out with unsynced check-ins asks first: "Stay signed in" is solid and focused, "Sign out anyway" is outlined, and "Open scanner to sync" goes to the scanner, which is the only screen that uploads (SEC-31).
 
 ## S3-4 Name search fallback
 

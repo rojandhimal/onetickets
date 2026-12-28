@@ -179,6 +179,18 @@
   cursor: pointer;
 }
 
+.linkButton,
+.linkButton:hover {
+  color: #0f0f14;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .primary:disabled {
   opacity: 0.45;
   cursor: not-allowed;

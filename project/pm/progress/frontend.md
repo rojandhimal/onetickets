@@ -2,6 +2,30 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-29 (Cursor) — SEC-31 review fixes
+
+**Done**
+
+- QA passed #151 at `9b47b69`; Security and Design requested changes. Merged `main` and fixed them.
+- An ended session or lost access still deletes the door data, but now leaves a count-only "Check-ins
+  missing" notice tied to the original user. New "You've been signed out" and "You no longer have
+  access" screens, with the count also on `/signin`, `/organiser` and `/organiser/setup`.
+- Only the API's own `not_signed_in` on `/api/me` wipes a phone. Failed uploads retry with backoff.
+  An ended, empty download can't replace a good pack. The door choice is cleared on revocation.
+- The sign-out dialog sends staff to the scanner to sync, and has the requested focus, Escape and
+  description fixes. "Not valid" now meets 4.5:1. Added integration tests for `ownerUserId`.
+
+**Next**
+
+- Security and Design re-review of #151, and QA of the changes since `9b47b69`.
+- Follow-up: warn at pack download when the session ends before the event. It needs the session's
+  expiry in the API.
+
+**Blocked**
+
+- Nothing. Keeping recoverable check-ins after a session expires, and legacy unsynced scans deleted
+  on upgrade, are decisions for tegs.
+
 ## 2026-12-29 (Cursor) — SEC-31 ready for review
 
 **Done**
