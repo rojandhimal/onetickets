@@ -23,6 +23,7 @@ vi.mock('next/navigation', () => ({
 
 const ORG = '33333333-3333-4333-8333-333333333333';
 const EVENT = '11111111-1111-4111-8111-111111111111';
+const USER = '44444444-4444-4444-8444-444444444444';
 const KEY = 'ot_door_sync_notice_v1';
 const START = Date.parse('2027-01-10T08:00:00.000Z');
 const END = START + 60 * 60 * 1000;
@@ -184,6 +185,7 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     const stored = JSON.stringify([JSON.parse(window.localStorage.getItem(noticeKeys[0]!)!)]);
     expect(stored).not.toMatch(/Alex Example|private-ticket-token|22222222|11111111|33333333/);
     expect(Object.keys(JSON.parse(stored)[0]).sort()).toEqual([
+      'cause',
       'expiresAt',
       'id',
       'missing',
@@ -193,20 +195,24 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     ]);
 
     // Reopening the door page later still shows the notice.
-    const door = render(<DoorClient organisationId={ORG} organisationName="Door Club" />);
+    const door = render(
+      <DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />,
+    );
     const warning = await screen.findByText(missingTwo);
     expect(warning).toHaveTextContent(
       "Reconnecting won't upload them. Tell the organiser these check-ins are missing.",
     );
     door.unmount();
 
-    const again = render(<DoorClient organisationId={ORG} organisationName="Door Club" />);
+    const again = render(
+      <DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />,
+    );
     expect(await screen.findByText(missingTwo)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     await waitFor(() => expect(screen.queryByText(missingTwo)).not.toBeInTheDocument());
     again.unmount();
 
-    render(<DoorClient organisationId={ORG} organisationName="Door Club" />);
+    render(<DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />);
     await screen.findByText(/No upcoming published events/);
     expect(screen.queryByText(missingTwo)).not.toBeInTheDocument();
     expect(window.localStorage.getItem(KEY)).toBeNull();
@@ -216,7 +222,13 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     await seed();
     vi.setSystemTime(END + 1000);
     render(
-      <ScanClient organisationId={ORG} eventId={EVENT} doorName="Main door" eventName="Event" />,
+      <ScanClient
+        organisationId={ORG}
+        eventId={EVENT}
+        doorName="Main door"
+        eventName="Event"
+        userId="44444444-4444-4444-8444-444444444444"
+      />,
     );
     expect(await screen.findByText(missingTwo)).toBeInTheDocument();
   });
@@ -226,7 +238,13 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     render(
       <>
         <DoorDataCleanup />
-        <ScanClient organisationId={ORG} eventId={EVENT} doorName="Main door" eventName="Event" />
+        <ScanClient
+          organisationId={ORG}
+          eventId={EVENT}
+          doorName="Main door"
+          eventName="Event"
+          userId="44444444-4444-4444-8444-444444444444"
+        />
       </>,
     );
     expect(
@@ -250,7 +268,7 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
         ? json({ result: 'admit' })
         : json({ result: 'invalid', reason: 'revoked' });
     };
-    render(<DoorClient organisationId={ORG} organisationName="Door Club" />);
+    render(<DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />);
     await act(async () => {
       vi.setSystemTime(END);
       await wipeExpiredDoorData();
@@ -272,7 +290,7 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     upload = async () => json({ result: 'already_in' });
     vi.setSystemTime(END);
     await wipeExpiredDoorData();
-    render(<DoorClient organisationId={ORG} organisationName="Door Club" />);
+    render(<DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />);
     expect(await screen.findByText('Check-ins uploaded')).toBeInTheDocument();
     expect(screen.queryByText('Check-ins missing')).not.toBeInTheDocument();
   });
@@ -329,7 +347,7 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
 
   it('warns before the end and replaces the ready screen when the event ends', async () => {
     vi.setSystemTime(END - 16 * 60 * 1000);
-    render(<DoorClient organisationId={ORG} organisationName="Door Club" />);
+    render(<DoorClient organisationId={ORG} organisationName="Door Club" userId={USER} />);
     fireEvent.click(await screen.findByRole('radio', { name: /Door night/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     const start = await screen.findByRole('link', { name: 'Start scanning' });

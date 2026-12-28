@@ -113,14 +113,18 @@ describe('check-in (S3-2, INV-6)', () => {
     const token = await signedTicketQr(event);
     const path = `/organisations/${org}/events/${event.id}/check-ins`;
 
-    const first = await as(doorStaff).post(path, { token, doorName: 'Main door' }).expect(200);
+    const first = await as(doorStaff)
+      .post(path, { token, doorName: 'Main door', ownerUserId: doorStaff })
+      .expect(200);
     expect(first.body).toMatchObject({
       result: 'admit',
       holderName: 'Guest Example',
       doorName: 'Main door',
     });
 
-    const second = await as(doorStaff).post(path, { token, doorName: 'Side gate' }).expect(200);
+    const second = await as(doorStaff)
+      .post(path, { token, doorName: 'Side gate', ownerUserId: doorStaff })
+      .expect(200);
     expect(second.body).toMatchObject({
       result: 'already_in',
       previousDoorName: 'Main door',
@@ -150,9 +154,32 @@ describe('check-in (S3-2, INV-6)', () => {
       .post(`/organisations/${org}/events/${eventB.id}/check-ins`, {
         token,
         doorName: 'Main door',
+        ownerUserId: doorStaff,
       })
       .expect(200);
     expect(body).toEqual({ result: 'invalid', reason: 'wrong_event' });
+  });
+
+  it('records nothing when ownerUserId is missing or is another user (SEC-31)', async () => {
+    const event = await publishedEvent();
+    const token = await signedTicketQr(event);
+    const path = `/organisations/${org}/events/${event.id}/check-ins`;
+    const { body: found } = await as(doorStaff).get(`${path}/guests?q=Guest`).expect(200);
+    const ticketId = found.items[0].ticketId as string;
+
+    for (const [url, body] of [
+      [path, { token, doorName: 'Main door' }],
+      [`${path}/by-name`, { ticketId, doorName: 'Main door' }],
+    ] as const) {
+      await as(doorStaff).post(url, body).expect(422);
+      const mismatched = await as(doorStaff)
+        .post(url, { ...body, ownerUserId: owner })
+        .expect(409);
+      expect(mismatched.body.code).toBe('door_user_changed');
+    }
+
+    const { body: tally } = await as(doorStaff).get(path).expect(200);
+    expect(tally).toMatchObject({ checkedIn: 0, issued: 1 });
   });
 
   it('lists published upcoming events for door staff pick (S3-1)', async () => {
@@ -181,8 +208,8 @@ describe('check-in (S3-2, INV-6)', () => {
     const path = `/organisations/${org}/events/${event.id}/check-ins`;
 
     const [a, b] = await Promise.all([
-      as(doorStaff).post(path, { token, doorName: 'Main door' }),
-      as(owner).post(path, { token, doorName: 'Side gate' }),
+      as(doorStaff).post(path, { token, doorName: 'Main door', ownerUserId: doorStaff }),
+      as(owner).post(path, { token, doorName: 'Side gate', ownerUserId: owner }),
     ]);
     expect([a.status, b.status]).toEqual([200, 200]);
     const results = [a.body.result, b.body.result].sort();
@@ -301,6 +328,7 @@ describe('check-in (S3-2, INV-6)', () => {
         .post(`/organisations/${org}/events/${event.id}/check-ins`, {
           token: 'x',
           doorName: 'Main door',
+          ownerUserId: doorStaff,
         })
         .expect(200);
       expect(scanOff.body).toEqual({ result: 'invalid', reason: 'feature_off' });

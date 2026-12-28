@@ -95,12 +95,13 @@ wiped at event end.
 Whenever cleanup deletes queued scans, including after the browser is reopened, on another page, or
 for a legacy pack, the phone keeps a count-only notice in local storage. Each notice has its own
 key (`ot_door_sync_notice_v1:<random id>`), and its upload result is stored separately, so concurrent
-tabs don't overwrite each other's counts. Notices saved by SEC-27 under `ot_door_sync_notice_v1` are
-still read until dismissed or expired. The next door screen shows whether the final upload is in progress, how
+tabs don't overwrite each other's counts. Notices saved by SEC-27 under `ot_door_sync_notice_v1` have
+no owner, so they are removed instead of being shown to another user (SEC-31). The next door screen
+shows whether the final upload is in progress, how
 many check-ins were uploaded, and how many were deleted without syncing, and tells door staff to
 inform the organiser about missing ones. The notice contains no attendee, ticket or event
-identifiers and is never shown on public pages. It is deleted when dismissed, on sign-out, or after
-seven days. If the browser closes during the final upload, check-ins without a recorded result are
+identifiers. It is deleted when dismissed, on sign-out, when another user signs in, or after seven
+days. Where it appears is described under SEC-31 below. If the browser closes during the final upload, check-ins without a recorded result are
 shown as missing after 15 seconds.
 
 During the last 15 minutes of an event, the ready screen and scanner warn door staff if check-ins
@@ -122,7 +123,8 @@ The pack and live count include `userId`, the signed-in user, and `timeZone`, th
 The device stores the downloading user's id with the pack and each queued scan. Every queued upload,
 including the final upload at event end, sends that id as `ownerUserId`. The API returns
 `409 door_user_changed` without recording the check-in if the session belongs to another user.
-Online check-ins from the door screens send the same field.
+Online check-ins from the door screens send the same field. `ownerUserId` is required on both
+check-in endpoints (SEC-31); a request without it gets `422` and records nothing.
 
 When the device detects a different signed-in user, on a door screen, on another page, or when
 downloading a pack, it deletes the previous user's door data and notices without uploading them.
@@ -141,6 +143,58 @@ Every page refreshes the end times of stored packs when it opens, when the user 
 device reconnects, when the page becomes visible or focused, and once a minute while visible. Pages
 on a device without door data make no such request. Each request receives a sequence number shared
 across tabs, and a response older than one already applied to that event is ignored.
+
+### Ended sessions, removed access and overlapping updates (SEC-31)
+
+A session ends when it expires (7 days idle or 30 days in total) or is revoked. The phone finds out
+the next time it contacts the API. Door requests that fail with `401`, `403` or `404` are checked
+before the stored data is kept:
+
+| Response                      | Effect on this device                                                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `401`                         | `/api/me` is checked. If it also returns `401` with `code: "not_signed_in"`, all packs, attendee data and queued scans are deleted |
+| `404 not_a_member`            | That organisation's packs, attendee data and queued scans are deleted                                                              |
+| Any other `403` or `404`      | `/api/me` is checked. Data for organisations the user can no longer scan for is deleted                                            |
+| Network error, `429` or `5xx` | Nothing is deleted, so offline scanning continues                                                                                  |
+
+A `401` page from a proxy or captive portal doesn't have the API's code, so it deletes nothing. A
+failure older than a newer successful response is ignored, and a download started before access was
+removed can't restore the data. The saved event and door choice is forgotten when the session ends,
+or when access to its organisation is removed.
+
+Unsynced check-ins in the deleted data are lost, because the server no longer accepts them from this
+session. No ticket tokens, names, emails or individual check-ins are kept. The phone keeps only a
+count-only notice with the cause (`event_ended`, `session_ended` or `access_removed`), and existing
+notices stay. The staff user's id stays in IndexedDB while a notice exists:
+
+- Signed-in pages (`/door`, `/door/scan`, `/organiser` and `/organiser/setup`) show and dismiss
+  notices only after confirming that the stored id is the signed-in user's. If someone else signs in,
+  their sign-in deletes the notices before anything is shown.
+- The signed-out door screen and `/signin` can't know who is looking. After a session has ended they
+  show the number of missing check-ins only, with no event, organisation or personal details, and no
+  way to dismiss it. The original user still sees the notice after signing in.
+
+An ended session shows "You've been signed out" with a "Sign in again" link. Lost access shows "You
+no longer have access". A sign-out or user change in another tab shows "Door data cleared".
+
+The scanner uploads its queue when it opens and when the phone reconnects. If check-ins remain, it
+tries again after 2, 4, 8 and 16 seconds, then every 30 seconds while online. One upload runs at a
+time across tabs (where the browser supports Web Locks), each request stops after 15 seconds, and
+repeats use the same `clientCheckInId`, which the API records once.
+
+Downloads and end-time updates are ordered separately. If a newer end-time response arrives while a
+pack is downloading, the device saves the downloaded tickets and check-ins with the newer end time.
+A download is discarded only if a newer download was stored, access was removed or the device was
+cleared. The ready screen reports success only for the pack that is stored. The API sends an empty pack
+once an event has ended. If the event was extended while that response was in flight, the device
+downloads once more and keeps the stored pack if that fails.
+
+If a new end time can't be saved, the retry keeps its original request number, so it can't
+overwrite an extension that another tab stored later.
+
+Before a sign-out from the door screens or the organiser header deletes unsynced check-ins, a dialog
+shows how many there are and offers to stay signed in. Only the scanner uploads check-ins, so the
+dialog links to the scanner for the event with the most waiting.
 
 ## Web UI
 

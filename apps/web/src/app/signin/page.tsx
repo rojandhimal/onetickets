@@ -7,6 +7,7 @@ import { parseInitialError } from '@/lib/auth-errors';
 import { turnstileSiteKey } from '@/lib/flags';
 import { SignupForm } from '../signup/SignupForm';
 import local from '../signup/signup.module.css';
+import { SignedOutDoorNotice } from './SignedOutDoorNotice';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -29,6 +30,7 @@ export default async function SigninPage({ searchParams }: Props) {
           </div>
         </div>
       </header>
+      <SignedOutDoorNotice />
       <SignupForm
         mode="signin"
         initialError={parseInitialError(error)}

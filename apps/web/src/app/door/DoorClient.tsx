@@ -3,6 +3,7 @@
 import { DOOR_NAME_PRESETS, type DoorEventDto, type OfflinePackDto } from '@onetickets/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useDoorSignOutWarning } from '@/components/DoorSignOutWarning';
 import { signOut } from '@/lib/auth-client';
 import { clearDoorPick, fetchDoorEvents, saveDoorPick, scanHref } from '@/lib/door';
 import {
@@ -20,6 +21,7 @@ import {
   wipeExpiredDoorData,
 } from '@/lib/offline-pack';
 import { eventEyebrow } from '@/lib/zoned-time';
+import { DoorClearedScreen, type DoorClearedReason } from './DoorClearedScreen';
 import { DoorDeletionStatus, DoorEndingWarning, DoorSyncNotices } from './DoorNotices';
 import styles from './door.module.css';
 
@@ -55,6 +57,15 @@ export function DoorClient({
   const [endedEventId, setEndedEventId] = useState<string | null>(null);
   const [pendingSync, setPendingSync] = useState(0);
   const endedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [clearedMessage, setClearedMessage] = useState<string | null>(null);
+  const [lostAccess, setLostAccess] = useState<Exclude<DoorClearedReason, 'cleared'> | null>(null);
+  const signingOutRef = useRef(false);
+  const { confirmSignOut, signOutWarning } = useDoorSignOutWarning();
+  const clearedStatus = (
+    <div className={styles.noticeRegion} role="status" aria-live="polite">
+      {clearedMessage ? <p className={styles.hint}>{clearedMessage}</p> : null}
+    </div>
+  );
 
   useEffect(() => {
     if (step === 'ready' && endedEventId && endedEventId === eventId) {
@@ -99,6 +110,21 @@ export function DoorClient({
 
   useEffect(() => {
     void fetchDoorEvents(organisationId).then((items) => setEvents(items ?? []));
+  }, [organisationId]);
+
+  useEffect(() => {
+    return subscribeDoorChanges((change) => {
+      if (change.cleared && change.sessionEnded) {
+        // Staff who chose to sign out are already on their way to the sign-in page.
+        if (!signingOutRef.current) setLostAccess('signed_out');
+      } else if (change.cleared) {
+        setClearedMessage(
+          'The offline door data on this phone was cleared because the signed-in user changed or signed out.',
+        );
+      } else if (change.accessRemoved === organisationId) {
+        setLostAccess('access_removed');
+      }
+    });
   }, [organisationId]);
 
   const doorName = doorPreset === 'Other…' ? otherDoor.trim() : doorPreset;
@@ -189,6 +215,7 @@ export function DoorClient({
 
   function downloadPackFor(eventId: string) {
     setDownloading(true);
+    setClearedMessage(null);
     const started = doorGeneration();
     const download = async () => {
       if (userId) await ensureDoorUser(userId);
@@ -206,6 +233,8 @@ export function DoorClient({
       .then((downloaded) => {
         setDownloadedPack(downloaded);
         setPack(applyDownloadedPack(downloaded));
+        // This download may have replaced another user's data; the screen is ready again.
+        if (downloaded) setClearedMessage(null);
       })
       .catch((error: unknown) => {
         setDownloadedPack(null);
@@ -238,18 +267,27 @@ export function DoorClient({
   }
 
   async function onSignOut() {
+    if (!(await confirmSignOut())) return;
+    signingOutRef.current = true;
     setSigningOut(true);
     clearDoorPick();
     await clearOfflinePacks().catch(() => undefined);
     const ok = await signOut();
     if (ok) router.replace('/signin');
-    else setSigningOut(false);
+    else {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
   }
 
   // Handoff S3-3 / S3-7: CTA only when all four pack items (including signing key) are done.
   const packReady = Boolean(
     pack && pack.guests && pack.key && pack.revoked && pack.checkIns && !downloading,
   );
+
+  if (lostAccess) {
+    return <DoorClearedScreen reason={lostAccess} userId={userId} online={navigator.onLine} />;
+  }
 
   if (step === 'ready' && selected) {
     const ended = endedEventId === selected.id;
@@ -278,6 +316,7 @@ export function DoorClient({
             Sign out
           </button>
         </header>
+        {signOutWarning}
         <main className={styles.main}>
           <div className={styles.readyCard}>
             <strong>{selected.name}</strong>
@@ -306,13 +345,14 @@ export function DoorClient({
               }}
             />
           ) : null}
-          <DoorSyncNotices />
+          <DoorSyncNotices userId={userId} />
           {ended ? (
             <button type="button" className={styles.primary} onClick={() => setStep('pick')}>
               Change event or door
             </button>
           ) : (
             <>
+              {clearedStatus}
               <p className={styles.hint}>Do this on Wi‑Fi before doors.</p>
               <p className={styles.hint}>
                 This phone deletes this event&apos;s offline data when the event ends. Connect to
@@ -406,8 +446,9 @@ export function DoorClient({
           Sign out
         </button>
       </header>
+      {signOutWarning}
       <main className={styles.main}>
-        <DoorSyncNotices />
+        <DoorSyncNotices userId={userId} />
         <h2 className={styles.title}>Pick tonight&apos;s event</h2>
         <p className={styles.hint}>
           Only today&apos;s and upcoming published events for {organisationName}.

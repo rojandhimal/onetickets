@@ -2,6 +2,52 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-29 (Cursor) — SEC-31 review fixes
+
+**Done**
+
+- QA passed #151 at `9b47b69`; Security and Design requested changes. Merged `main` and fixed them.
+- An ended session or lost access still deletes the door data, but now leaves a count-only "Check-ins
+  missing" notice tied to the original user. New "You've been signed out" and "You no longer have
+  access" screens, with the count also on `/signin`, `/organiser` and `/organiser/setup`.
+- Only the API's own `not_signed_in` on `/api/me` wipes a phone. Failed uploads retry with backoff.
+  An ended, empty download can't replace a good pack. The door choice is cleared on revocation.
+- The sign-out dialog sends staff to the scanner to sync, and has the requested focus, Escape and
+  description fixes. "Not valid" now meets 4.5:1. Added integration tests for `ownerUserId`.
+
+**Next**
+
+- Security and Design re-review of #151, and QA of the changes since `9b47b69`.
+- Follow-up: warn at pack download when the session ends before the event. It needs the session's
+  expiry in the API.
+
+**Blocked**
+
+- Nothing. Keeping recoverable check-ins after a session expires, and legacy unsynced scans deleted
+  on upgrade, are decisions for tegs.
+
+## 2026-12-29 (Cursor) — SEC-31 ready for review
+
+**Done**
+
+- Recorded DES-12 #150 as merged with Design and QA passes.
+- SEC-31 #151: door data is cleared when the server reports a revoked session or removed access,
+  `ownerUserId` is required on check-ins, a retried end time can't overwrite a later extension, and
+  a redownloaded pack is kept when an end-time update overtakes it.
+- Also fixed the owner metadata and pack-loading notes, the duplicate upload on reconnect, the
+  hydration mismatch, and the four Design notes. Added regression tests and updated docs.
+- CI exposed an existing race that left the scanner on "Checking count…" for up to 10 seconds when
+  two refreshes overlapped. Fixed, with a regression test.
+
+**Next**
+
+- Independent QA, Security and Design reviews of #151.
+
+**Blocked**
+
+- Nothing. Legacy unsynced scans are still deleted on upgrade; changing that needs a product decision
+  from tegs.
+
 ## 2026-12-28 (Cursor) — DES-12 ready for review
 
 **Done**

@@ -2,8 +2,11 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import screen from '@/components/screen.module.css';
+import { isDoorCheckInEnabled } from '@/lib/flags';
 import { getSession } from '@/lib/session';
 import local from '../../signup/signup.module.css';
+import notice from './setup.module.css';
+import { DoorSyncNotices } from '../../door/DoorNotices';
 import { OrganisationNameForm } from './OrganisationNameForm';
 
 export const metadata: Metadata = { title: 'Name your organisation' };
@@ -25,6 +28,12 @@ export default async function OrganiserSetupPage() {
           </div>
         </div>
       </header>
+      {/* Staff removed from their only organisation land here. */}
+      {isDoorCheckInEnabled() && (
+        <div className={notice.wrap}>
+          <DoorSyncNotices userId={session.user.id} />
+        </div>
+      )}
       <OrganisationNameForm suggestion={session.user.name ?? ''} />
     </div>
   );

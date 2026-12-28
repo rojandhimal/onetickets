@@ -159,6 +159,6 @@
 }
 
 .invalid {
-  background: #e24b4b;
+  background: var(--error);
   color: #ffffff;
 }

@@ -98,8 +98,8 @@ export class CheckInsController {
 }
 
 /** Never record a check-in under a different user from the one who made it (SEC-28). */
-function assertOwner(ownerUserId: string | undefined, userId: string): void {
-  if (ownerUserId !== undefined && ownerUserId !== userId) {
+function assertOwner(ownerUserId: string, userId: string): void {
+  if (ownerUserId !== userId) {
     throw new ApiError(
       HttpStatus.CONFLICT,
       'door_user_changed',

@@ -377,7 +377,7 @@ describe('concurrent count-only notices (SEC-28)', () => {
     expect(readDoorSyncNotices().map((row) => row.id)).toEqual([second]);
   });
 
-  it('still reads and dismisses notices saved by SEC-27', () => {
+  it('removes ownerless notices saved by SEC-27 and keeps current notices', () => {
     window.localStorage.setItem(
       'ot_door_sync_notice_v1',
       JSON.stringify([
@@ -392,8 +392,9 @@ describe('concurrent count-only notices (SEC-28)', () => {
       ]),
     );
     const added = createDoorSyncNotice(1, false);
-    expect(readDoorSyncNotices()).toHaveLength(2);
-    dismissDoorSyncNotices(['legacy', added]);
+    expect(readDoorSyncNotices().map((row) => row.id)).toEqual([added]);
+    expect(window.localStorage.getItem('ot_door_sync_notice_v1')).toBeNull();
+    dismissDoorSyncNotices([added]);
     expect(readDoorSyncNotices()).toEqual([]);
   });
 });

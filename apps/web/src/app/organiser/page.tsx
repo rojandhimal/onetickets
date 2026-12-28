@@ -14,6 +14,7 @@ import { welcomeLine } from '@/lib/greeting';
 import { nonCreatorIntro, roleLabel, showPaidTicketsNotice } from '@/lib/organiser-home';
 import { pickView, splitEvents } from '@/lib/organiser-events';
 import { EVENT_TEMPLATES, newEventHref } from '@/lib/templates';
+import { DoorSyncNotices } from '../door/DoorNotices';
 import { EventsSection } from './EventsSection';
 import { SignOutButton } from './SignOutButton';
 import styles from './organiser.module.css';
@@ -81,6 +82,8 @@ export default async function OrganiserHomePage(props: OrganiserPageProps) {
       </header>
 
       <main className={screen.main}>
+        {/* Signing in again, or losing door access, can lead here rather than to /door. */}
+        {doorOn && <DoorSyncNotices userId={session.user.id} />}
         {events.length > 0 && (
           <EventsSection
             view={view}

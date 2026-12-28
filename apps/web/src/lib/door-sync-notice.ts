@@ -9,6 +9,9 @@ const EVENT = 'ot-door-sync-notice';
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const FINAL_UPLOAD_NOTICE_MS = 15_000;
 
+/** Why the check-ins were deleted. Notices saved before SEC-31 have no cause: the event ended. */
+export type DoorNoticeCause = 'event_ended' | 'session_ended' | 'access_removed';
+
 export type DoorSyncNotice = {
   id: string;
   uploaded: number;
@@ -16,6 +19,7 @@ export type DoorSyncNotice = {
   pending: number;
   pendingUntil: number;
   expiresAt: number;
+  cause?: DoorNoticeCause;
 };
 
 let memory: DoorSyncNotice[] = [];
@@ -47,9 +51,14 @@ function parse(raw: string | null): unknown {
   }
 }
 
-function legacyNotices(storage: Storage): DoorSyncNotice[] {
-  const parsed = parse(storage.getItem(KEY));
-  return Array.isArray(parsed) ? parsed.filter(isNotice) : [];
+/** SEC-27 notices have no owner, so they are removed instead of being shown to another user. */
+export function clearLegacyDoorSyncNotices(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // Storage may be unavailable.
+  }
 }
 
 function noticeKeys(storage: Storage): string[] {
@@ -76,7 +85,7 @@ function readRaw(): DoorSyncNotice[] {
   try {
     const storage = window.localStorage;
     const rows = new Map<string, DoorSyncNotice>();
-    for (const row of legacyNotices(storage)) rows.set(row.id, row);
+    if (storage.getItem(KEY) !== null) storage.removeItem(KEY);
     for (const key of noticeKeys(storage)) {
       if (key.endsWith(RESULT)) continue;
       const row = parse(storage.getItem(key));
@@ -106,12 +115,7 @@ function remove(ids: string[]): void {
       storage.removeItem(`${PREFIX}${id}`);
       storage.removeItem(`${PREFIX}${id}${RESULT}`);
     }
-    const legacy = legacyNotices(storage);
-    const kept = legacy.filter((row) => !ids.includes(row.id));
-    if (kept.length !== legacy.length) {
-      if (kept.length === 0) storage.removeItem(KEY);
-      else storage.setItem(KEY, JSON.stringify(kept));
-    }
+    storage.removeItem(KEY);
   } catch {
     useMemory = true;
   }
@@ -144,7 +148,11 @@ export function readDoorSyncNotices(): DoorSyncNotice[] {
   );
 }
 
-export function createDoorSyncNotice(count: number, uploading: boolean): string {
+export function createDoorSyncNotice(
+  count: number,
+  uploading: boolean,
+  cause: DoorNoticeCause = 'event_ended',
+): string {
   const now = Date.now();
   const id =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -157,6 +165,7 @@ export function createDoorSyncNotice(count: number, uploading: boolean): string 
     pending: uploading ? count : 0,
     pendingUntil: now + FINAL_UPLOAD_NOTICE_MS,
     expiresAt: now + RETENTION_MS,
+    cause,
   };
   const before = readRaw().filter((row) => row.expiresAt > now);
   memory = [...before, notice];
@@ -185,15 +194,6 @@ export function finishDoorSyncNotice(id: string, uploaded: number): void {
         storage.setItem(`${key}${RESULT}`, JSON.stringify({ uploaded }));
         // Dismissed or signed out in another tab while the result was written.
         if (storage.getItem(key) === null) storage.removeItem(`${key}${RESULT}`);
-      } else {
-        // A notice saved by SEC-27 in the single legacy list.
-        const legacy = legacyNotices(storage);
-        if (legacy.some((row) => row.id === id)) {
-          storage.setItem(
-            KEY,
-            JSON.stringify(legacy.map((row) => (row.id === id ? withResult(row, uploaded) : row))),
-          );
-        }
       }
     } catch {
       useMemory = true;

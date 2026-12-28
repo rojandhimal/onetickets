@@ -42,6 +42,13 @@ describe('check-ins bound to the original door user (SEC-28)', () => {
     expect(checkInByName).toHaveBeenCalledWith(ORG, EVENT, A, named);
   });
 
+  it('rejects QR and name check-ins without an owner id', () => {
+    const qrWithoutOwner = { ...qr, ownerUserId: undefined };
+    const namedWithoutOwner = { ...named, ownerUserId: undefined };
+    expect(checkInScanBody.safeParse(qrWithoutOwner).success).toBe(false);
+    expect(checkInByNameBody.safeParse(namedWithoutOwner).success).toBe(false);
+  });
+
   it('rejects an invalid owner id', () => {
     expect(checkInScanBody.safeParse({ ...qr, ownerUserId: '' }).success).toBe(false);
     expect(checkInByNameBody.safeParse({ ...named, ownerUserId: 42 }).success).toBe(false);

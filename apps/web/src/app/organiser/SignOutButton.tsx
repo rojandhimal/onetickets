@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDoorSignOutWarning } from '@/components/DoorSignOutWarning';
 import { signOut } from '@/lib/auth-client';
 import { clearDoorPick } from '@/lib/door';
 import styles from './organiser.module.css';
@@ -9,9 +10,11 @@ import styles from './organiser.module.css';
 export function SignOutButton() {
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const busy = state === 'busy';
+  const { confirmSignOut, signOutWarning } = useDoorSignOutWarning();
 
   async function onClick() {
     if (busy) return;
+    if (!(await confirmSignOut())) return;
     setState('busy');
     clearDoorPick();
     if (await signOut()) {
@@ -39,6 +42,7 @@ export function SignOutButton() {
           We couldn&apos;t sign you out. Check your connection and try again.
         </p>
       )}
+      {signOutWarning}
     </div>
   );
 }
