@@ -3,9 +3,11 @@ import type { OfflinePackDto } from '@onetickets/shared';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  beginDoorRequest,
   clearOfflinePacks,
   recordOfflineScan,
   saveOfflinePack,
+  updateDoorEventEnd,
   type QueuedScan,
 } from '@/lib/offline-pack';
 import { DoorClient } from './DoorClient';
@@ -339,6 +341,37 @@ describe('scanner results and uploads (SEC-31)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
     expect(await screen.findByRole('heading', { name: 'Not valid' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Do not admit.');
+  });
+
+  it('shows the count when another refresh of the same event finishes first', async () => {
+    await seed(0);
+    setOnline(true);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const later = new Date(END + 60 * 60_000).toISOString();
+    const fetchMock = respond(async (url, init) => {
+      if (!url.endsWith('/check-ins') || init?.method) return null as unknown as Response;
+      await held;
+      return json({
+        userId: USER,
+        checkedIn: 0,
+        issued: 1,
+        endsAt: new Date(END).toISOString(),
+        serverTime: new Date().toISOString(),
+      });
+    });
+    render(scanner());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const newer = (await beginDoorRequest())!;
+    await act(async () => {
+      await updateDoorEventEnd(ORG, EVENT, later, 0, newer, { userId: USER });
+    });
+    await act(async () => release());
+    expect(await screen.findByText('0 of 1 checked in')).toBeInTheDocument();
+    // The older response still can't replace the newer end time.
+    expect((await rawPacks())[0]?.endsAt).toBe(later);
   });
 
   it('uploads a queued check-in once when the phone reconnects', async () => {

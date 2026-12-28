@@ -12,6 +12,8 @@ Newest first. Format: date, Done, Next, Blocked.
   a redownloaded pack is kept when an end-time update overtakes it.
 - Also fixed the owner metadata and pack-loading notes, the duplicate upload on reconnect, the
   hydration mismatch, and the four Design notes. Added regression tests and updated docs.
+- CI exposed an existing race that left the scanner on "Checking count…" for up to 10 seconds when
+  two refreshes overlapped. Fixed, with a regression test.
 
 **Next**
 

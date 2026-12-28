@@ -290,7 +290,15 @@ export function ScanClient({
     if (signedOut) clearedHeadingRef.current?.focus();
   }, [signedOut]);
 
+  const countSequence = useRef({ sent: 0, shown: 0 });
   const refreshCount = useCallback(async () => {
+    const sequence = ++countSequence.current.sent;
+    const showCount = (body: CheckInCountDto) => {
+      if (endedRef.current || signedOutRef.current) return;
+      if (sequence < countSequence.current.shown) return;
+      countSequence.current.shown = sequence;
+      setCount(body);
+    };
     try {
       if (signedOutRef.current || (endedRef.current && !pendingTimingRef.current)) return;
       const started = doorGeneration();
@@ -350,7 +358,12 @@ export function ScanClient({
           hasEnded();
           return;
         }
-        if (updated === 'stale' || updated === 'cleared') return;
+        if (updated === 'cleared') return;
+        if (updated === 'stale') {
+          // Another refresh already stored a newer end time. This count is still worth showing.
+          if (started === doorGeneration()) showCount(body);
+          return;
+        }
         if (started !== doorGeneration() || signedOutRef.current) return;
         pendingTimingRef.current = null;
         setPendingTiming(false);
@@ -367,7 +380,7 @@ export function ScanClient({
         }
         if (hasEnded()) return;
       }
-      if (!endedRef.current && !signedOutRef.current) setCount(body);
+      showCount(body);
     } catch {
       // keep last
     }
