@@ -19,6 +19,43 @@ const order: OrderTicketsDto = {
   tickets: [],
 };
 describe('ticket confirmation copy', () => {
+  it('shows the recorded all-in total in the confirmation email', () => {
+    const send = (value: OrderTicketsDto) =>
+      confirmationEmail(
+        value,
+        newTicketKey(),
+        'https://tickets.example.test',
+        'host@example.test',
+        'any_time',
+        { kind: 'online', url: 'https://meet.example.test/room' },
+      ).text;
+    expect(
+      send({
+        ...order,
+        pricing: {
+          currency: 'AUD',
+          quantity: 2,
+          ticketPriceCents: 10000,
+          buyerFeesCents: 670,
+          buyerPaysCents: 10670,
+        },
+      }),
+    ).toContain('Total: A$106.70 all-in, including GST.');
+    expect(
+      send({
+        ...order,
+        pricing: {
+          currency: 'AUD',
+          quantity: 1,
+          ticketPriceCents: 0,
+          buyerFeesCents: 0,
+          buyerPaysCents: 0,
+        },
+      }),
+    ).toContain('Total: Free');
+    expect(send(order)).not.toContain('Total:');
+  });
+
   it('uses the event timezone, one-line headers and a fragment-only ticket credential', () => {
     const key = newTicketKey();
     const message = confirmationEmail(

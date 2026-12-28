@@ -1,4 +1,4 @@
-import type { PublicEventDto } from '@onetickets/shared';
+import type { BuyerPricingDto, PublicEventDto } from '@onetickets/shared';
 
 // The attendee's ticket screen (S2-3, artboard 4). Read with the order's ticket key, which arrives
 // in the URL fragment (/tickets/{orderId}#key=…) so it never reaches a server log or a Referer.
@@ -33,6 +33,8 @@ export interface OrderTicketsDto {
     'slug' | 'name' | 'startsAt' | 'endsAt' | 'timeZone' | 'venue' | 'organiser'
   >;
   tickets: TicketDto[];
+  /** The all-in price recorded when the order was booked. */
+  pricing?: BuyerPricingDto;
 }
 
 /** The order and ticket key from `POST /public/orders` (S2-2 checkout). */

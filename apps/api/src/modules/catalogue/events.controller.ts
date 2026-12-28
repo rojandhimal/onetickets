@@ -10,10 +10,14 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
 } from '@nestjs/common';
 import {
   BANNER_CONTENT_TYPES,
+  pricingPreviewQuery,
+  type PricingBreakdown,
+  type PricingPreviewQuery,
   createEventRequest,
   EVENT_LIMITS,
   eventDraftPatch,
@@ -100,6 +104,16 @@ export class EventsController {
     @Param('eventId', uuid) eventId: string,
   ): Promise<EventDraftDto> {
     return this.events.publish(actor(request), eventId);
+  }
+
+  @Get(':eventId/pricing')
+  @OrganisationAccess('manageEvents')
+  async pricing(
+    @Req() request: AppRequest,
+    @Param('eventId', uuid) eventId: string,
+    @Query(new ZodBody(pricingPreviewQuery)) query: PricingPreviewQuery,
+  ): Promise<PricingBreakdown> {
+    return this.events.pricingPreview(actor(request), eventId, query);
   }
 
   @Post(':eventId/ticket-types')

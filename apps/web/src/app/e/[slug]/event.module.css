@@ -435,3 +435,20 @@
     justify-content: center;
   }
 }
+
+.ticketPrices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ticketPrices li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-divider);
+  overflow-wrap: anywhere;
+}
+.ticketPrices strong {
+  white-space: nowrap;
+}

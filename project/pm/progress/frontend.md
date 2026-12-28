@@ -2,6 +2,43 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-28 (Cursor) — DES-12 ready for review
+
+**Done**
+
+- Recorded SEC-28 #146 as merged with Design, Security and QA passes. Added SEC-31 to the backlog
+  for the non-blocking notes from those reviews.
+- DES-12 #150: banner uploads now explain rate limits, concurrent uploads, a busy API and timeouts.
+  Added regression tests and updated docs and design copy. The DES-12 card was only on #149, so
+  this PR adds it from `main`.
+
+**Next**
+
+- Independent QA and Design reviews of #150.
+
+**Blocked**
+
+- Nothing.
+
+## 2026-12-28 (Cursor) — SEC-28 ready for review
+
+**Done**
+
+- Addressed the #142 follow-ups in #146: verified deletion, independent notice storage, uploads
+  bound to the original user, shared sign-out, cross-tab races, end-time refresh on every page,
+  cleanup import retries, and Design and QA notes. Added regression tests and updated docs.
+- Legacy packs and scans without a user id are still deleted on upgrade with a count-only notice,
+  because their original user can't be verified. Changing that retention would need a product
+  decision.
+
+**Next**
+
+- Independent QA, Security and Design reviews of #146.
+
+**Blocked**
+
+- Nothing.
+
 ## 2026-12-27 (Cursor) — SEC-27 ready for tegs
 
 **Done**

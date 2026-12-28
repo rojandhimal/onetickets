@@ -22,7 +22,7 @@ async function doorData(page: Page) {
   return page.evaluate(async () => {
     return new Promise<{ packs: { eventId: string; endsAt?: string }[]; queue: unknown[] }>(
       (resolve, reject) => {
-        const open = indexedDB.open('onetickets-door', 1);
+        const open = indexedDB.open('onetickets-door');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const db = open.result;
@@ -46,7 +46,7 @@ async function doorData(page: Page) {
 async function addQueuedScan(page: Page) {
   await page.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('onetickets-door', 1);
+      const open = indexedDB.open('onetickets-door');
       open.onerror = () => reject(open.error);
       open.onsuccess = () => {
         const db = open.result;
@@ -58,6 +58,8 @@ async function addQueuedScan(page: Page) {
             id: 'e2e-queued-scan',
             organisationId: pack.organisationId,
             eventId: pack.eventId,
+            userId: pack.userId,
+            clearing: pack.clearing,
             doorName: 'Main door',
             clientCheckInId: '66666666-6666-4666-8666-666666666666',
             queuedAt: new Date().toISOString(),

@@ -56,8 +56,11 @@ export class CheckInsService {
       const counts = await this.checkIns.counts(tx, organisationId, eventId);
       const doorRows = await this.checkIns.doorStats(tx, organisationId, eventId);
       const endsAt = await this.checkIns.eventEnd(tx, organisationId, eventId);
+      const timeZone = await this.checkIns.eventTimeZone(tx, organisationId, eventId);
       const now = Date.now();
       return {
+        userId,
+        ...(timeZone ? { timeZone } : {}),
         endsAt: endsAt ? endsAt.toISOString() : null,
         serverTime: new Date(now).toISOString(),
         checkedIn: counts.checkedIn,
@@ -93,6 +96,7 @@ export class CheckInsService {
     this.assertCheckInEnabled();
     return this.uow.run({ organisationId, userId }, async (tx) => {
       const endsAt = await this.checkIns.eventEnd(tx, organisationId, eventId);
+      const timeZone = await this.checkIns.eventTimeZone(tx, organisationId, eventId);
       const ended = !endsAt || endsAt.getTime() <= Date.now();
       const keys: OfflinePackDto['keys'] = [];
       if (this.signer && !ended) {
@@ -111,6 +115,8 @@ export class CheckInsService {
       return {
         organisationId,
         eventId,
+        userId,
+        ...(timeZone ? { timeZone } : {}),
         downloadedAt: new Date().toISOString(),
         endsAt: endsAt ? endsAt.toISOString() : null,
         keys,

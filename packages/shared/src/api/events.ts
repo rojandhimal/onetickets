@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PricingBreakdown } from '../pricing.js';
 
 /**
  * API contract for events and ticket types (Sprint 1: create, publish and browse). Shared by api
@@ -178,6 +179,9 @@ export const ticketTypeInput = z
     capacity: z.int().min(1).max(EVENT_LIMITS.capacity),
     maxPerOrder: z.int().min(1).max(EVENT_LIMITS.maxPerOrder),
     priceCents: z.int().min(0).max(EVENT_LIMITS.priceCents),
+    /** False by default: the buyer pays the fees. True: the organiser absorbs them. */
+    absorbFees: z.boolean().optional(),
+    currency: z.literal('AUD').optional(),
     salesStart,
     salesEnd,
   })
@@ -200,7 +204,45 @@ export interface TicketTypeDto extends TicketTypeInput {
   id: string;
   /** Tickets booked so far. 0 until bookings exist (Sprint 2). */
   sold: number;
+  /** Server-computed pricing, present while paid tickets are on. */
+  pricing?: PricingBreakdown;
 }
+
+/** Organiser's live fee calculator preview. */
+export const pricingPreviewQuery = z.object({
+  priceCents: z
+    .string()
+    .regex(/^\d{1,7}$/)
+    .transform(Number)
+    .pipe(z.int().min(0).max(EVENT_LIMITS.priceCents)),
+  absorbFees: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
+export type PricingPreviewQuery = z.infer<typeof pricingPreviewQuery>;
+
+/** Checkout quote: the client sends ticket type ids and quantities only. */
+export const checkoutPricingBody = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            ticketTypeId: z.string().uuid(),
+            quantity: z.int().min(1).max(EVENT_LIMITS.maxPerOrder),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(20),
+  })
+  .strict()
+  .refine(
+    (body) => new Set(body.items.map((item) => item.ticketTypeId)).size === body.items.length,
+    { path: ['items'], message: 'Each ticket type once.' },
+  );
+export type CheckoutPricingBody = z.infer<typeof checkoutPricingBody>;
 
 export interface BannerDto {
   /** A 2:1 WebP rendition. The web never builds image URLs itself. */
@@ -214,6 +256,10 @@ export interface BannerDto {
 
 /** An event as its organisers see it, draft or published. */
 export interface EventDraftDto {
+  /** Whether the api currently allows paid ticket types. */
+  paidTicketsEnabled?: boolean;
+  /** Lowest all-in price for the organiser's preview, computed by the server. */
+  priceFromAllInCents?: number;
   id: string;
   organisationId: string;
   status: EventStatus;

@@ -18,6 +18,10 @@ export const BANNER_ERRORS = {
   wrongType: 'Use a JPG or PNG image.',
   offline: "We couldn't upload that. Check your connection and try again.",
   failed: "We couldn't upload that. Try again.",
+  rateLimited: "You've uploaded too many banners recently. Wait a few minutes and try again.",
+  concurrent: 'You have other banner uploads in progress. Wait for them to finish and try again.',
+  busy: 'Banner uploads are busy right now. Try again in a moment.',
+  timeout: 'The image took too long to upload. Check your connection and try again.',
   removeFailed: "We couldn't remove the banner. Try again.",
 };
 
@@ -196,7 +200,7 @@ export function BannerField({
         </>
       )}
       {error && (
-        <span id={errorId} className={styles.fieldError}>
+        <span id={errorId} className={styles.fieldError} role="alert">
           <Icon name="alert" size={16} />
           {error}
         </span>

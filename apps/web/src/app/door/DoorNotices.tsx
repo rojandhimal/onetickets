@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   dismissDoorSyncNotices,
   readDoorSyncNotices,
   subscribeDoorSyncNotices,
   type DoorSyncNotice,
 } from '@/lib/door-sync-notice';
-import { doorTimeRemaining, wipeExpiredDoorData, type DoorTiming } from '@/lib/offline-pack';
+import {
+  checkEndedDoorData,
+  doorTimeRemaining,
+  subscribeDoorChanges,
+  type DoorTiming,
+} from '@/lib/offline-pack';
+import { DEFAULT_TIME_ZONE } from '@/lib/zoned-time';
 import styles from './door.module.css';
 
 const count = (n: number) => `${n} check-in${n === 1 ? '' : 's'}`;
@@ -69,8 +75,7 @@ export function DoorSyncNotices() {
           ) : null}
           {uploaded > 0 ? (
             <p>
-              {count(uploaded)} removed from this phone {uploaded === 1 ? 'was' : 'were'} uploaded
-              successfully.
+              {count(uploaded)} {uploaded === 1 ? 'was' : 'were'} uploaded successfully.
             </p>
           ) : null}
           {missing > 0 ? (
@@ -102,26 +107,59 @@ export function DoorSyncNotices() {
   );
 }
 
-/** Confirms event-end deletion only after the storage transaction succeeds. */
-export function DoorDeletionStatus() {
-  const [state, setState] = useState<'checking' | 'done' | 'failed'>('checking');
+/** Confirms event-end deletion only after this event's pack and queue are gone. */
+export function DoorDeletionStatus({
+  eventId,
+  organisationId,
+  timing,
+  pendingTiming = false,
+  onExtended,
+}: {
+  eventId: string;
+  organisationId?: string;
+  timing?: DoorTiming | null;
+  pendingTiming?: boolean;
+  onExtended?: () => void;
+}) {
+  const [state, setState] = useState<'checking' | 'done' | 'failed' | 'extended'>('checking');
   const [attempt, setAttempt] = useState(0);
+  const latest = useRef({ timing, pendingTiming, onExtended });
+  latest.current = { timing, pendingTiming, onExtended };
 
   useEffect(() => {
     let cancelled = false;
-    setState('checking');
-    void wipeExpiredDoorData().then(
-      () => {
-        if (!cancelled) setState('done');
-      },
-      () => {
-        if (!cancelled) setState('failed');
-      },
-    );
+    let sequence = 0;
+    const check = (background = false) => {
+      const current = ++sequence;
+      if (!background) setState('checking');
+      const { timing: known, pendingTiming: pending } = latest.current;
+      void checkEndedDoorData(eventId, organisationId, known, pending).then(
+        (result) => {
+          if (cancelled || current !== sequence) return;
+          if (result === 'extended') {
+            setState('extended');
+            latest.current.onExtended?.();
+          } else {
+            setState('done');
+          }
+        },
+        () => {
+          if (!cancelled && current === sequence) setState('failed');
+        },
+      );
+    };
+    check();
+    const unsubscribe = subscribeDoorChanges(() => check(true));
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [attempt]);
+  }, [attempt, eventId, organisationId]);
 
   return (
     <div className={styles.noticeRegion} role="status" aria-live="polite">
@@ -132,6 +170,11 @@ export function DoorDeletionStatus() {
       ) : state === 'done' ? (
         <p className={styles.hint}>
           This event has ended. Its offline data has been removed from this phone.
+        </p>
+      ) : state === 'extended' ? (
+        <p className={styles.hint}>
+          This event&apos;s end time has changed. Its offline data is still on this phone and will
+          be deleted at the new end time.
         </p>
       ) : (
         <div className={styles.warning}>
@@ -145,7 +188,14 @@ export function DoorDeletionStatus() {
           <button
             type="button"
             className={styles.noticeDismiss}
-            onClick={() => setAttempt((n) => n + 1)}
+            onClick={() => {
+              const heading = document.querySelector<HTMLElement>('h1');
+              if (heading) {
+                heading.setAttribute('tabindex', '-1');
+                heading.focus();
+              }
+              setAttempt((n) => n + 1);
+            }}
           >
             Try again
           </button>
@@ -192,7 +242,7 @@ export function DoorEndingWarning({
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
-        ...(timeZone ? { timeZone } : {}),
+        ...{ timeZone: timeZone || timing.timeZone || DEFAULT_TIME_ZONE },
       })
       .toLowerCase();
   }

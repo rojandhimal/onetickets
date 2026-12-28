@@ -57,6 +57,8 @@ export default defineConfig({
         // S3 door check-in + SEC-7 invites (pair with web FEATURE_DOOR_CHECK_IN).
         FEATURE_CHECK_IN: 'true',
         FEATURE_MEMBER_INVITES: 'true',
+        // S4-2 fee calculator. The default (off) is covered by integration and unit tests.
+        FEATURE_PAID_TICKETS: 'on',
         // A fixed test-only key: 32 bytes, base64.
         MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
         // Local Ed25519 seed for offline QR + door pack keys (ADR 0011). Must be development/test

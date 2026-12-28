@@ -23,6 +23,24 @@ afterEach(() => {
 });
 
 describe('event page', () => {
+  it('lists the all-in price of every ticket on a paid event', async () => {
+    const base = publicEvent();
+    event = publicEvent({
+      priceFromAllInCents: 0,
+      ticketTypes: [
+        base.ticketTypes[0]!,
+        { ...base.ticketTypes[0]!, id: 'tt_paid', name: 'Workshop seat', allInPriceCents: 5335 },
+      ],
+    });
+    await renderPage();
+    const tickets = screen.getByRole('region', { name: 'Tickets' });
+    expect(
+      within(tickets)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['General admissionFree', 'Workshop seatA$53.35 all-in']);
+  });
+
   it('shows the key facts above the fold in the design order', async () => {
     await renderPage();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
