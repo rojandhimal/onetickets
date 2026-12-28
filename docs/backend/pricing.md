@@ -58,6 +58,14 @@ flag changes. Free tickets continue to work.
 `422 payment_required` and rolls back. A trigger locks the ticket type's inventory row when its
 price or fee choice changes, serialising that change with checkout.
 
+The database enforces the same rule for every api version, whatever the flag says. Triggers in
+migration 0017 on `ticketing.tickets` and `inventory.holds` refuse to issue, reserve or renew a
+ticket type with a price above 0 (`check_violation`, constraint `paid_tickets_require_payment`).
+So rolling back to an api that doesn't check the price can't give paid tickets away: its checkout
+fails and rolls back. Free tickets issued before a price change can still be signed, and holds
+made before it can still be released or swept. S4-3/S4-4 must replace the ticket trigger's check
+with one for a verified payment, in a new migration, before issuing paid tickets.
+
 Each order stores the buyer's price at booking in `checkout.orders`: `currency`,
 `ticket_price_cents`, `buyer_fees_cents` and `buyer_pays_cents` (bigint). The ticket screen and
 confirmation email show that stored all-in total while the flag is on, and always for a paid

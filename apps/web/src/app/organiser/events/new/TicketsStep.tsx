@@ -27,7 +27,16 @@ import { ConnectPayoutsCard } from './ConnectPayoutsCard';
 import { PAID_PRICE_ERROR, paidPrice, TicketPricingFields } from './TicketPricingFields';
 import styles from './wizard.module.css';
 
-export type TicketSaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'refused';
+export type TicketSaveState = 'saved' | 'saving' | 'offline' | 'failed' | 'refused' | 'unsaved';
+
+/** Choosing Paid without a valid price must never fall back to the saved free ticket. */
+function incompletePaid(current: DraftFields): boolean {
+  return current.ticketKind === 'paid' && paidPrice(current.priceText) === null;
+}
+
+function incompletePaidState(current: DraftFields): TicketSaveState {
+  return (current.priceText ?? '').trim() === '' ? 'unsaved' : 'refused';
+}
 
 type SalesStartKind = SalesStart['kind'];
 type SalesEndKind = SalesEnd['kind'];
@@ -155,6 +164,7 @@ export function TicketsStep({
   headingRef,
   store,
   flushRef,
+  validateLeaveRef,
   onTicketChanged,
   onSaveStateChange,
 }: {
@@ -163,6 +173,8 @@ export function TicketsStep({
   /** Where edits wait while offline, shared with the wizard so they sync from any step. */
   store: TicketEditStore;
   flushRef?: RefObject<(() => Promise<void>) | null>;
+  /** Shows the price error and focuses Price before leaving an incomplete paid ticket. */
+  validateLeaveRef?: RefObject<(() => boolean) | null>;
   onTicketChanged: (event: EventDraftDto) => void;
   onSaveStateChange?: (state: TicketSaveState) => void;
 }) {
@@ -187,12 +199,38 @@ export function TicketsStep({
   const dirtyRef = useRef(false);
   const inFlightRef = useRef<Promise<void> | null>(null);
 
+  const missingPaidPrice = useCallback(
+    () =>
+      dirtyRef.current &&
+      fieldsRef.current.ticketKind === 'paid' &&
+      paidPrice(fieldsRef.current.priceText) === null,
+    [],
+  );
+
   const reportState = useCallback(
     (state: TicketSaveState) => {
-      onSaveStateChange?.(state);
+      // A paid choice without a valid price is not saved, and the ticket keeps its old price.
+      onSaveStateChange?.(
+        state === 'saved' && missingPaidPrice() ? incompletePaidState(fieldsRef.current) : state,
+      );
     },
-    [onSaveStateChange],
+    [missingPaidPrice, onSaveStateChange],
   );
+
+  const validateLeave = useCallback(() => {
+    if (!missingPaidPrice()) return true;
+    setTouched((prev) => (prev.priceCents ? prev : { ...prev, priceCents: true }));
+    reportState('refused');
+    (document.getElementById('tt-price') ?? document.getElementById('tt-switch-free'))?.focus();
+    return false;
+  }, [missingPaidPrice, reportState]);
+
+  useEffect(() => {
+    if (validateLeaveRef) validateLeaveRef.current = validateLeave;
+    return () => {
+      if (validateLeaveRef) validateLeaveRef.current = null;
+    };
+  }, [validateLeave, validateLeaveRef]);
 
   // Validate current fields and build a TicketTypeInput when valid.
   const evaluate = useCallback(
@@ -345,7 +383,13 @@ export function TicketsStep({
     for (let round = 0; round < 4 && dirtyRef.current; round++) {
       const check = evaluate(fieldsRef.current, eventRef.current, false);
       if (!check.validInput) {
-        reportState(check.hasClientError ? 'refused' : 'saved');
+        reportState(
+          check.hasClientError
+            ? 'refused'
+            : incompletePaid(fieldsRef.current)
+              ? incompletePaidState(fieldsRef.current)
+              : 'saved',
+        );
         return;
       }
       dirtyRef.current = false;
@@ -402,6 +446,10 @@ export function TicketsStep({
       });
       const offline = result.kind === 'offline' || !navigator.onLine;
       reportState(offline ? 'offline' : 'failed');
+      return;
+    }
+    if (incompletePaid(fieldsRef.current)) {
+      reportState(incompletePaidState(fieldsRef.current));
       return;
     }
     reportState(kept.pending ? (navigator.onLine ? 'failed' : 'offline') : 'saved');
@@ -486,6 +534,10 @@ export function TicketsStep({
       reportState('refused');
       return;
     }
+    if (incompletePaid(next)) {
+      reportState(incompletePaidState(next));
+      return;
+    }
     if (saveImmediately && check.validInput) {
       void flush();
       return;
@@ -499,7 +551,12 @@ export function TicketsStep({
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
     const check = evaluate(fieldsRef.current, eventRef.current, true);
     if (check.hasClientError) {
-      reportState('refused');
+      // Until the price itself is visited its error is hidden, so the header asks for it instead.
+      reportState(
+        field !== 'priceCents' && missingPaidPrice()
+          ? incompletePaidState(fieldsRef.current)
+          : 'refused',
+      );
       return;
     }
     if (dirtyRef.current && check.validInput) {
@@ -517,7 +574,9 @@ export function TicketsStep({
   }
 
   async function selectTicket(id: string) {
+    if (!validateLeave()) return;
     await flush();
+    if (!validateLeave()) return;
     const target = eventRef.current.ticketTypes.find((t) => t.id === id);
     if (!target) return;
     setBannerError(null);
@@ -533,7 +592,9 @@ export function TicketsStep({
   }
 
   async function startNewTicket() {
+    if (!validateLeave()) return;
     await flush();
+    if (!validateLeave()) return;
     setBannerError(null);
     setServerErrors({});
     setTouched({});
@@ -721,6 +782,17 @@ export function TicketsStep({
           ) : fields.ticketKind === 'paid' ? (
             <div className={styles.freeLine}>
               <span>Paid tickets are not available yet.</span>
+              <button
+                id="tt-switch-free"
+                type="button"
+                className={styles.ticketEditButton}
+                onClick={() => {
+                  clearServerError('priceCents');
+                  updateFields({ ticketKind: 'free', priceText: '', absorbFees: 'false' }, true);
+                }}
+              >
+                Switch to free ticket
+              </button>
             </div>
           ) : (
             <div className={styles.freeLine}>

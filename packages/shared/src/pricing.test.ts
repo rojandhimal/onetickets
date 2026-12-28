@@ -187,16 +187,37 @@ describe('dollar input', () => {
     ['50.', 5000],
     ['10000', 1_000_000],
     ['0', 0],
+    ['1,000', 100_000],
+    ['A$50', 5000],
+    ['A$ 1,000.50', 100_050],
+    ['$50.25', 5025],
+    ['A$10,000.00', 1_000_000],
   ])('reads %s as %i cents', (text, cents) => {
     expect(parseAud(text)).toBe(cents);
   });
 
-  it.each(['', ' ', '.', '-1', '1.234', '1e3', '1,000', 'A$50', 'abc', 'Infinity', '0x10'])(
-    'refuses %j',
-    (text) => {
-      expect(parseAud(text)).toBeNull();
-    },
-  );
+  it.each([
+    '',
+    ' ',
+    '.',
+    '-1',
+    '1.234',
+    '1e3',
+    '1,00',
+    '1,50',
+    '10,00,000',
+    ',100',
+    'A$',
+    'A$A$50',
+    'US$50',
+    'A$-50',
+    'A$1,000.123',
+    'abc',
+    'Infinity',
+    '0x10',
+  ])('refuses %j', (text) => {
+    expect(parseAud(text)).toBeNull();
+  });
 
   it('writes editable dollars and reads them back', () => {
     for (const cents of [0, 1, 9, 10, 99, 100, 5000, 1_000_000]) {

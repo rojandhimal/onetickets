@@ -31,6 +31,7 @@ export function Checkout({ event }: CheckoutProps) {
   const alertRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
 
   // Form field IDs for accessibility
   const nameId = useId();
@@ -161,7 +162,8 @@ export function Checkout({ event }: CheckoutProps) {
     let cancelled = false;
 
     async function syncHold() {
-      if (totalQuantity === 0) {
+      // Paid tickets can't be held until paid checkout exists (S4-3); the api refuses them too.
+      if (totalQuantity === 0 || paidSelection) {
         if (activeHoldRef.current) {
           const holdToRelease = activeHoldRef.current;
           setActiveHold(null);
@@ -201,7 +203,7 @@ export function Checkout({ event }: CheckoutProps) {
     return () => {
       cancelled = true;
     };
-  }, [totalQuantity, selectedType?.id]);
+  }, [totalQuantity, selectedType?.id, paidSelection]);
 
   // Release hold on page leave/unmount
   useEffect(() => {
@@ -224,6 +226,15 @@ export function Checkout({ event }: CheckoutProps) {
       updated[t.id] = t.id === type.id ? next : 0;
     }
     setQuantities(updated);
+  };
+
+  /** The organiser made this ticket paid after the page loaded. */
+  const showPaymentRequired = () => {
+    setAlert({
+      heading: 'These tickets now need payment.',
+      message: 'Nothing was booked. Reload the page to see the current price.',
+    });
+    setTimeout(() => alertRef.current?.focus(), 50);
   };
 
   const handleBlur = (field: 'name' | 'email') => {
@@ -264,6 +275,10 @@ export function Checkout({ event }: CheckoutProps) {
         setActiveHold(hold);
       } else {
         setIsBooking(false);
+        if (res.code === 'payment_required') {
+          showPaymentRequired();
+          return;
+        }
         const spots = res.spotsLeft ?? 0;
         if (spots === 0) {
           setAlert({
@@ -308,7 +323,9 @@ export function Checkout({ event }: CheckoutProps) {
 
     setIsBooking(false);
 
-    if (result.status === 409 && typeof result.spotsLeft === 'number' && selectedType) {
+    if (result.code === 'payment_required') {
+      showPaymentRequired();
+    } else if (result.status === 409 && typeof result.spotsLeft === 'number' && selectedType) {
       const spots = result.spotsLeft;
       const noun = spots === 1 ? 'ticket was' : 'tickets were';
       setQuantities((prev) => ({ ...prev, [selectedType.id]: spots }));
@@ -361,7 +378,7 @@ export function Checkout({ event }: CheckoutProps) {
           </div>
         )}
 
-        {totalQuantity > 0 && (
+        {totalQuantity > 0 && !paidSelection && (
           <div role="status" className={styles.holdNotice}>
             {holdNoticeText(totalQuantity)}
           </div>
@@ -508,7 +525,12 @@ export function Checkout({ event }: CheckoutProps) {
             </div>
           </section>
 
-          <section className={styles.card} aria-label="Order summary">
+          <section
+            ref={summaryRef}
+            tabIndex={-1}
+            className={styles.card}
+            aria-label="Order summary"
+          >
             {paidSelection && selectedType ? (
               <div aria-live="polite">
                 {currentQuote?.pricing ? (
@@ -528,7 +550,10 @@ export function Checkout({ event }: CheckoutProps) {
                       <span>{formatAud(currentQuote.pricing.buyerPaysCents)}</span>
                     </div>
                     <p className={styles.footnote}>
-                      Includes GST. This is the price you saw on the event page.
+                      {currentQuote.pricing.buyerPaysCents ===
+                      selectedType.allInPriceCents * totalQuantity
+                        ? 'Includes GST. This is the price you saw on the event page.'
+                        : 'Includes GST. The price has changed since you opened this page.'}
                     </p>
                   </>
                 ) : currentQuote?.failed ? (
@@ -536,7 +561,10 @@ export function Checkout({ event }: CheckoutProps) {
                     <p>Couldn't load the total.</p>
                     <button
                       type="button"
+                      className={styles.retryButton}
                       onClick={() => {
+                        // This button goes away, so keep keyboard focus in the summary.
+                        summaryRef.current?.focus();
                         setQuote(null);
                         setQuoteAttempt((n) => n + 1);
                       }}

@@ -130,7 +130,11 @@ export function calculatePricing(input: PricingLine | readonly PricingLine[]): P
 
 /** Parses dollars typed by an organiser into whole cents without floating-point arithmetic. */
 export function parseAud(text: string): Cents | null {
-  const match = /^(\d{0,7})(?:\.(\d{0,2}))?$/.exec(text.trim());
+  let value = text.trim().replace(/^(?:A\$|\$)\s*/i, '');
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{0,2})?$/.test(value)) {
+    value = value.replaceAll(',', '');
+  }
+  const match = /^(\d{0,7})(?:\.(\d{0,2}))?$/.exec(value);
   if (!match) return null;
   const whole = match[1] ?? '';
   const fraction = match[2] ?? '';

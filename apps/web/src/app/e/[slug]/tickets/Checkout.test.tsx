@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicEventDto } from '@onetickets/shared';
@@ -247,9 +247,33 @@ describe('Checkout component (S2-2)', () => {
     expect(alert).toHaveTextContent('Only 1 General Admission ticket was left.');
     expect(alert).toHaveTextContent("We've changed your order to 1. Check it and try again.");
   });
+
+  it.each(['holds', 'orders'])(
+    'explains that a ticket became paid when the api refuses %s (S4-2)',
+    async (refusedPath) => {
+      const user = userEvent.setup();
+      vi.mocked(global.fetch).mockImplementation(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes(`/api/public/${refusedPath}`)) {
+          return new Response(JSON.stringify({ code: 'payment_required' }), { status: 422 });
+        }
+        return new Response(JSON.stringify({ id: 'h_1', ticketTypeId: 'tt_1', token: 'tok_1' }));
+      });
+      render(<Checkout event={event} />);
+      await user.type(screen.getByLabelText('Name'), 'Alex Example');
+      await user.type(screen.getByLabelText('Email address'), 'alex@example.test');
+      await user.click(screen.getByRole('button', { name: 'Get 1 free ticket' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('These tickets now need payment.');
+      expect(alert).toHaveTextContent('Nothing was booked.');
+      expect(mockPush).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('Checkout paid pricing (S4-2)', () => {
+  let holds: string[] = [];
   const paidEvent = () =>
     publicEvent({
       slug: 'paid-night',
@@ -283,11 +307,18 @@ describe('Checkout paid pricing (S4-2)', () => {
 
   function mock(failFirst = false) {
     const quotes: unknown[] = [];
+    holds = [];
     let fail = failFirst;
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string | URL | Request, init?: RequestInit) => {
         const url = String(input);
+        if (url.startsWith('/api/public/holds')) {
+          holds.push(url);
+          return Promise.resolve(
+            new Response(JSON.stringify({ id: 'h_1', ticketTypeId: 'tt_free', token: 'tok_1' })),
+          );
+        }
         if (url === '/api/public/events/paid-night/pricing') {
           const body = JSON.parse(String(init?.body)) as { items: { quantity: number }[] };
           quotes.push(body);
@@ -342,6 +373,37 @@ describe('Checkout paid pricing (S4-2)', () => {
     expect(await screen.findByText("Couldn't load the total.")).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     const summary = screen.getByRole('region', { name: 'Order summary' });
+    expect(summary).toHaveFocus();
     expect(await within(summary).findByText('A$53.35')).toBeInTheDocument();
+  });
+
+  it('never holds paid tickets, and releases a free hold when a paid one is chosen', async () => {
+    const user = userEvent.setup();
+    mock();
+    render(<Checkout event={paidEvent()} />);
+    await screen.findByText('A$53.35');
+    expect(holds).toEqual([]);
+    expect(screen.queryByText(/We're holding/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Increase quantity for Guest' }));
+    expect(screen.getByText(/We're holding 1 ticket/)).toBeInTheDocument();
+    await waitFor(() => expect(holds).toEqual(['/api/public/holds']));
+
+    await user.click(
+      screen.getByRole('button', { name: 'Increase quantity for General Admission' }),
+    );
+    await waitFor(() =>
+      expect(holds).toEqual(['/api/public/holds', '/api/public/holds/h_1/release']),
+    );
+    expect(screen.queryByText(/We're holding/)).not.toBeInTheDocument();
+  });
+
+  it('says so when the price changed after the page loaded', async () => {
+    mock();
+    const event = paidEvent();
+    event.ticketTypes[0]!.allInPriceCents = 4268;
+    render(<Checkout event={event} />);
+    expect(await screen.findByText(/The price has changed since/)).toBeInTheDocument();
+    expect(screen.queryByText(/This is the price you saw/)).not.toBeInTheDocument();
   });
 });

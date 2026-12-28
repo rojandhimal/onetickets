@@ -177,6 +177,26 @@ describe('Tickets step paid pricing (S4-2)', () => {
     );
   });
 
+  it('accepts a pasted price with a currency prefix and thousands separator', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('button', { name: 'Paid' }));
+    await user.click(screen.getByLabelText('Price'));
+    await user.paste('A$1,000.50');
+    await user.tab();
+    await waitFor(() => expect(saves.at(-1)).toMatchObject({ priceCents: 100_050 }));
+  });
+
+  it('lets a saved paid ticket switch to free while paid tickets are off', async () => {
+    const user = userEvent.setup();
+    current = readyEvent({ ticketTypes: [{ ...generalAdmission, priceCents: 5000 }] });
+    show();
+    expect(screen.getByText('Paid tickets are not available yet.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Switch to free ticket' }));
+    await waitFor(() => expect(saves.at(-1)).toMatchObject({ priceCents: 0 }));
+    expect(screen.getByText('Free ticket. No fees for you or your guests.')).toBeVisible();
+  });
+
   it('lets the organiser retry when the calculator cannot load', async () => {
     const user = userEvent.setup();
     failPreview = true;
@@ -186,6 +206,7 @@ describe('Tickets step paid pricing (S4-2)', () => {
     expect(await screen.findByText("Couldn't load the fee calculator.")).toBeVisible();
     failPreview = false;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByRole('region', { name: 'Fee calculator' })).toHaveFocus();
     expect(await screen.findByText('A$53.35')).toBeVisible();
   });
 });

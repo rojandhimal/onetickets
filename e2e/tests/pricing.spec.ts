@@ -48,6 +48,14 @@ test('an organiser sets a paid price and buyers see the same all-in price', asyn
   const price = page.getByLabel('Price', { exact: true });
   await expect(price).toHaveAccessibleDescription('In Australian dollars, before fees.');
   await expect(page.getByText('A$', { exact: true })).toBeVisible();
+
+  // Leaving without a price keeps the paid choice and points at the field.
+  await page.getByRole('link', { name: 'Next: details' }).click();
+  await expect(page.getByText(/Enter a price from A\$0\.01/)).toBeVisible();
+  await expect(price).toBeFocused();
+  await expect(kinds.getByRole('button', { name: 'Paid' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/\/organiser\/events\/new\/tickets/);
+
   await price.fill('50.00');
   const calculator = page.getByRole('region', { name: 'Fee calculator' });
   await expect(calculator).toContainText('Buyer pays (all-in, incl. GST)');

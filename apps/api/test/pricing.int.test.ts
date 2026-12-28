@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { CreatedOrderDto, EventDraftDto, HoldDto, TicketTypeInput } from '@onetickets/shared';
@@ -380,8 +380,10 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
   });
 
   it('never issues paid tickets through free checkout, including a hold made while free', async () => {
-    const paid = await livePaid();
+    await payouts(true);
+    const paid = await publish(await draft());
     const paidHold = (await hold(paid.ticketTypes[0]!.id, 2).expect(201)).body as HoldDto;
+    await edit(paid, { absorbFees: true }).expect(200);
     const refused = await book([paidHold]).expect(422);
     expect(refused.body.code).toBe('payment_required');
 
@@ -392,12 +394,17 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
 
     // A free first hold does not hide a paid second one.
     const free = await publish(await draft());
-    await post(`${base(free)}/ticket-types`, ticket({ name: 'Paid entry' }), owner).expect(201);
+    await post(
+      `${base(free)}/ticket-types`,
+      ticket({ name: 'Paid entry', priceCents: 0 }),
+      owner,
+    ).expect(201);
     const types = (await get(base(free), owner).expect(200)).body.ticketTypes as {
       id: string;
     }[];
     const freeHold = (await hold(types[0]!.id).expect(201)).body as HoldDto;
     const second = (await hold(types[1]!.id).expect(201)).body as HoldDto;
+    await edit(free, { name: 'Paid entry' }, 1).expect(200);
     expect((await book([freeHold, second]).expect(422)).body.code).toBe('payment_required');
 
     const counts = await withOwner(async (c) => {
@@ -412,6 +419,120 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
       return { orders: orders.rows[0].n, sold: stock.rows[0].sold };
     });
     expect(counts).toEqual({ orders: 0, sold: 0 });
+  });
+
+  it('blocks the previous api from issuing paid tickets in the database and rolls back', async () => {
+    const paid = await livePaid();
+    await post(
+      `${base(paid)}/ticket-types`,
+      ticket({ name: 'Absorbed', priceCents: 3000, absorbFees: true }),
+      owner,
+    ).expect(201);
+    await post(
+      `${base(paid)}/ticket-types`,
+      ticket({ name: 'Free entry', priceCents: 0 }),
+      owner,
+    ).expect(201);
+    const types = (await get(base(paid), owner).expect(200)).body.ticketTypes as {
+      id: string;
+      name: string;
+    }[];
+    const byName = (name: string) => types.find((t) => t.name === name)!.id;
+    const client = new pg.Client({ connectionString: appDatabaseUrl() });
+    await client.connect();
+
+    // The writes of the api before S4-2, which did not check prices.
+    async function previousCheckout(typeIds: string[]) {
+      const orderId = randomUUID();
+      try {
+        await client.query('begin');
+        for (const typeId of typeIds) {
+          await client.query(
+            `update inventory.ticket_inventory set held = greatest(0, held - 1), sold = sold + 1
+              where ticket_type_id = $1`,
+            [typeId],
+          );
+        }
+        await client.query("select set_config('app.order_id', $1, true)", [orderId]);
+        await client.query(
+          `insert into checkout.orders
+             (id, organisation_id, event_id, buyer_name, buyer_email, marketing_opt_in)
+           values ($1, $2, $3, 'Alex Example', 'buyer@example.test', false)`,
+          [orderId, org, paid.id],
+        );
+        for (const [index, typeId] of typeIds.entries()) {
+          await client.query(
+            `insert into ticketing.tickets (ref, organisation_id, event_id, ticket_type_id, order_id)
+             values ($1, $2, $3, $4, $5)`,
+            [`AAAAAAA${index}`, org, paid.id, typeId, orderId],
+          );
+        }
+        await client.query('commit');
+        return orderId;
+      } catch (error) {
+        await client.query('rollback');
+        throw error;
+      }
+    }
+
+    try {
+      const role = await client.query(
+        'select rolsuper, rolbypassrls, pg_has_role(current_user, $1, $2) as app from pg_roles where rolname = current_user',
+        ['ot_app', 'member'],
+      );
+      expect(role.rows[0]).toEqual({ rolsuper: false, rolbypassrls: false, app: true });
+
+      for (const flag of ['on', '']) {
+        vi.stubEnv('FEATURE_PAID_TICKETS', flag);
+        for (const ids of [
+          [byName('General admission')],
+          [byName('Absorbed')],
+          [byName('Free entry'), byName('General admission')],
+        ]) {
+          await expect(previousCheckout(ids)).rejects.toMatchObject({
+            code: '23514',
+            constraint: 'paid_tickets_require_payment',
+          });
+        }
+      }
+
+      const counts = await withOwner(async (c) => {
+        const result = await c.query(
+          `select
+             (select count(*)::int from checkout.orders where event_id = $1) as orders,
+             (select count(*)::int from ticketing.tickets where event_id = $1) as tickets,
+             (select coalesce(sum(sold), 0)::int from inventory.ticket_inventory where event_id = $1) as sold`,
+          [paid.id],
+        );
+        return result.rows[0];
+      });
+      expect(counts).toEqual({ orders: 0, tickets: 0, sold: 0 });
+
+      const freeOrder = await previousCheckout([byName('Free entry')]);
+      const issued = await withOwner((c) =>
+        c.query('select ticket_type_id from ticketing.tickets where order_id = $1', [freeOrder]),
+      );
+      expect(issued.rows).toEqual([{ ticket_type_id: byName('Free entry') }]);
+
+      // A free ticket issued earlier stays valid and can still be signed after a price change.
+      const freeIndex = types.findIndex((t) => t.name === 'Free entry');
+      vi.stubEnv('FEATURE_PAID_TICKETS', 'on');
+      await edit(
+        { ...paid, ticketTypes: types as EventDraftDto['ticketTypes'] },
+        { name: 'Free entry', priceCents: 2000 },
+        freeIndex,
+      ).expect(200);
+      await expect(
+        withOwner((c) =>
+          c.query('update ticketing.tickets set ticket_type_id = $2 where order_id = $1', [
+            freeOrder,
+            byName('General admission'),
+          ]),
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+    } finally {
+      await client.end();
+    }
   });
 
   it('keeps the receipt price recorded at booking when the ticket price changes', async () => {
@@ -491,6 +612,292 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
       expect(finished).toBe(false);
       await client.query('commit');
       expect((await changing).status).toBe(200);
+    } finally {
+      await client.query('rollback').catch(() => undefined);
+      await client.end();
+    }
+  });
+
+  it('refuses to reserve or renew paid tickets until paid checkout exists', async () => {
+    const paid = await livePaid();
+    const typeId = paid.ticketTypes[0]!.id;
+    const refused = await hold(typeId).expect(422);
+    expect(refused.body.code).toBe('payment_required');
+
+    const live = await publish(await draft());
+    const earlier = (await hold(live.ticketTypes[0]!.id).expect(201)).body as HoldDto;
+    await edit(live).expect(200);
+    const renewed = await post(`/public/holds/${earlier.id}/renew`, {
+      token: earlier.token,
+    }).expect(422);
+    expect(renewed.body.code).toBe('payment_required');
+
+    // Replacing a free hold with a refused paid one keeps the original hold.
+    const free = await publish(await draft());
+    const freeHold = (await hold(free.ticketTypes[0]!.id).expect(201)).body as HoldDto;
+    await post('/public/holds', {
+      ticketTypeId: typeId,
+      quantity: 1,
+      previousHoldId: freeHold.id,
+      previousToken: freeHold.token,
+    }).expect(422);
+
+    await post(`/public/holds/${earlier.id}/release`, { token: earlier.token }).expect(200);
+    const stock = await withOwner((c) =>
+      c.query(
+        'select ticket_type_id, held, sold from inventory.ticket_inventory where organisation_id = $1',
+        [org],
+      ),
+    );
+    const byType = new Map(stock.rows.map((r) => [r.ticket_type_id, [r.held, r.sold]]));
+    expect(byType.get(typeId)).toEqual([0, 0]);
+    expect(byType.get(live.ticketTypes[0]!.id)).toEqual([0, 0]);
+    expect(byType.get(free.ticketTypes[0]!.id)).toEqual([1, 0]);
+  });
+
+  it.each(['on', ''])(
+    'enforces in the database that the previous api cannot issue paid tickets (flag "%s")',
+    async (flag) => {
+      await payouts(true);
+      const live = await publish(await draft());
+      const typeId = live.ticketTypes[0]!.id;
+      const client = new pg.Client({ connectionString: appDatabaseUrl() });
+      await client.connect();
+
+      // The writes the previous api makes for POST /public/orders, without a price check.
+      const legacyCheckout = async (held: HoldDto) => {
+        const orderId = randomUUID();
+        try {
+          await client.query('begin');
+          await client.query(
+            `update inventory.holds set converted_at = now()
+              where id = $1 and released_at is null and converted_at is null and expires_at > now()`,
+            [held.id],
+          );
+          await client.query(
+            `update inventory.ticket_inventory
+                set held = greatest(0, held - 1), sold = sold + 1, updated_at = now()
+              where ticket_type_id = $1`,
+            [typeId],
+          );
+          await client.query("select set_config('app.order_id', $1, true)", [orderId]);
+          await client.query(
+            `insert into checkout.orders
+               (id, organisation_id, event_id, buyer_name, buyer_email, marketing_opt_in)
+             values ($1, $2, $3, 'Alex Example', 'buyer@example.test', false)`,
+            [orderId, org, live.id],
+          );
+          await client.query(
+            `insert into ticketing.tickets (ref, organisation_id, event_id, ticket_type_id, order_id)
+             select * from unnest($1::text[], $2::uuid[], $3::uuid[], $4::uuid[], $5::uuid[])
+             on conflict (event_id, ref) do nothing
+             returning ref`,
+            [[randomBytes(4).toString('hex').toUpperCase()], [org], [live.id], [typeId], [orderId]],
+          );
+          await client.query('commit');
+          return orderId;
+        } catch (error) {
+          await client.query('rollback');
+          throw error;
+        }
+      };
+
+      try {
+        const role = await client.query<{ rolsuper: boolean; rolbypassrls: boolean }>(
+          `select rolsuper, rolbypassrls from pg_roles where rolname = current_user`,
+        );
+        expect(role.rows[0]).toEqual({ rolsuper: false, rolbypassrls: false });
+
+        // Free tickets still go through the previous api.
+        const freeHold = (await hold(typeId).expect(201)).body as HoldDto;
+        const freeOrder = await legacyCheckout(freeHold);
+
+        for (const absorbFees of [false, true]) {
+          await edit(live, { priceCents: 0 }).expect(200);
+          const earlier = (await hold(typeId).expect(201)).body as HoldDto;
+          await edit(live, { priceCents: 5000, absorbFees }).expect(200);
+          vi.stubEnv('FEATURE_PAID_TICKETS', flag);
+
+          await expect(legacyCheckout(earlier)).rejects.toMatchObject({
+            code: '23514',
+            constraint: 'paid_tickets_require_payment',
+          });
+
+          const state = await withOwner(async (c) => {
+            const h = await c.query(
+              'select converted_at, released_at from inventory.holds where id = $1',
+              [earlier.id],
+            );
+            const stock = await c.query(
+              'select held, sold from inventory.ticket_inventory where ticket_type_id = $1',
+              [typeId],
+            );
+            const orders = await c.query('select id from checkout.orders where event_id = $1', [
+              live.id,
+            ]);
+            const tickets = await c.query(
+              'select order_id from ticketing.tickets where event_id = $1',
+              [live.id],
+            );
+            return {
+              hold: h.rows[0],
+              stock: stock.rows[0],
+              orders: orders.rows,
+              tickets: tickets.rows,
+            };
+          });
+          expect(state).toEqual({
+            hold: { converted_at: null, released_at: null },
+            stock: { held: 1, sold: 1 },
+            orders: [{ id: freeOrder }],
+            tickets: [{ order_id: freeOrder }],
+          });
+
+          // The previous api also reserved and renewed holds without checking the price.
+          await client.query('begin');
+          await expect(
+            client.query(
+              `insert into inventory.holds
+                 (ticket_type_id, organisation_id, event_id, quantity, token_hash, expires_at)
+               values ($1, $2, $3, 1, $4, now() + interval '10 minutes')`,
+              [typeId, org, live.id, randomBytes(32)],
+            ),
+          ).rejects.toMatchObject({ constraint: 'paid_tickets_require_payment' });
+          await client.query('rollback');
+
+          await client.query('begin');
+          await expect(
+            client.query(
+              `update inventory.holds set expires_at = expires_at + interval '1 minute'
+                where id = $1`,
+              [earlier.id],
+            ),
+          ).rejects.toMatchObject({ constraint: 'paid_tickets_require_payment' });
+          await client.query('rollback');
+
+          // A ticket issued while free can still be signed after the price changes.
+          await client.query('begin');
+          await client.query("select set_config('app.order_id', $1, true)", [freeOrder]);
+          const signed = await client.query(
+            `update ticketing.tickets
+                set key_id = '0123456789abcdef', signature = $2, signed_at = now()
+              where order_id = $1`,
+            [freeOrder, randomBytes(64)],
+          );
+          expect(signed.rowCount).toBe(1);
+          await client.query('rollback');
+
+          await post(`/public/holds/${earlier.id}/release`, { token: earlier.token }).expect(200);
+          vi.stubEnv('FEATURE_PAID_TICKETS', 'on');
+        }
+      } finally {
+        await client.query('rollback').catch(() => undefined);
+        await client.end();
+      }
+    },
+  );
+
+  it('waits for a concurrent price change and then refuses the direct ticket insert', async () => {
+    await payouts(true);
+    const live = await publish(await draft());
+    const typeId = live.ticketTypes[0]!.id;
+    const orderId = randomUUID();
+    await withOwner((c) =>
+      c.query(
+        `insert into checkout.orders (id, organisation_id, event_id, buyer_name, buyer_email)
+         values ($1, $2, $3, 'Alex Example', 'buyer@example.test')`,
+        [orderId, org, live.id],
+      ),
+    );
+    const changer = new pg.Client({ connectionString: appDatabaseUrl() });
+    const issuer = new pg.Client({ connectionString: appDatabaseUrl() });
+    await changer.connect();
+    await issuer.connect();
+    try {
+      await changer.query('begin');
+      await changer.query("select set_config('app.organisation_id', $1, true)", [org]);
+      await changer.query('update catalogue.ticket_types set price_cents = 5000 where id = $1', [
+        typeId,
+      ]);
+
+      await issuer.query('begin');
+      await issuer.query("select set_config('app.order_id', $1, true)", [orderId]);
+      let finished = false;
+      const inserting = issuer
+        .query(
+          `insert into ticketing.tickets (ref, organisation_id, event_id, ticket_type_id, order_id)
+           values ('AAAA0001', $1, $2, $3, $4)`,
+          [org, live.id, typeId, orderId],
+        )
+        .then(
+          () => {
+            finished = true;
+            return null;
+          },
+          (error: unknown) => {
+            finished = true;
+            return error;
+          },
+        );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(finished).toBe(false);
+      await changer.query('commit');
+      expect(await inserting).toMatchObject({
+        code: '23514',
+        constraint: 'paid_tickets_require_payment',
+      });
+    } finally {
+      await changer.query('rollback').catch(() => undefined);
+      await issuer.query('rollback').catch(() => undefined);
+      await changer.end();
+      await issuer.end();
+    }
+    const tickets = await withOwner((c) =>
+      c.query('select id from ticketing.tickets where order_id = $1', [orderId]),
+    );
+    expect(tickets.rows).toEqual([]);
+  });
+
+  it("stops another organisation's database writes to absorb_fees and door staff previews", async () => {
+    const live = await livePaid();
+    const typeId = live.ticketTypes[0]!.id;
+    const door = await seedUser(uniqueEmail('door'));
+    await withOwner((c) =>
+      c.query(
+        `insert into identity.memberships (organisation_id, user_id, role)
+         values ($1, $2, 'door_staff')`,
+        [org, door],
+      ),
+    );
+    const preview = await get(`${base(live)}/pricing?priceCents=5000`, door).expect(403);
+    expect(JSON.stringify(preview.body)).not.toContain('organiserNetCents');
+
+    const client = new pg.Client({ connectionString: appDatabaseUrl() });
+    await client.connect();
+    try {
+      for (const scope of [otherOrg, '']) {
+        await client.query('begin');
+        await client.query("select set_config('app.organisation_id', $1, true)", [scope]);
+        const changed = await client.query(
+          'update catalogue.ticket_types set absorb_fees = true where id = $1',
+          [typeId],
+        );
+        expect(changed.rowCount).toBe(0);
+        await client.query('commit');
+      }
+      const unchanged = await withOwner((c) =>
+        c.query('select absorb_fees from catalogue.ticket_types where id = $1', [typeId]),
+      );
+      expect(unchanged.rows).toEqual([{ absorb_fees: false }]);
+
+      await client.query('begin');
+      await client.query("select set_config('app.organisation_id', $1, true)", [org]);
+      const own = await client.query(
+        'update catalogue.ticket_types set absorb_fees = true where id = $1',
+        [typeId],
+      );
+      expect(own.rowCount).toBe(1);
+      await client.query('commit');
     } finally {
       await client.query('rollback').catch(() => undefined);
       await client.end();

@@ -7,11 +7,12 @@ import {
   type EventDraftDto,
   type PricingBreakdown,
 } from '@onetickets/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import styles from './wizard.module.css';
 
-export const PAID_PRICE_ERROR = 'Enter a price from A$0.01 to A$10,000, with up to 2 decimals.';
+export const PAID_PRICE_ERROR =
+  'Enter a price from A$0.01 to A$10,000, with up to 2 decimals, for example 50.00.';
 export const FEES_EXCEED_PRICE_ERROR =
   'The fees are more than this price. Raise the price or pass the fees on to buyers.';
 
@@ -48,6 +49,7 @@ export function TicketPricingFields({
     failed?: boolean;
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const calculatorRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (cents === null || saved) return;
@@ -93,7 +95,7 @@ export function TicketPricingFields({
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          maxLength={12}
+          maxLength={16}
           placeholder="0.00"
           value={priceText}
           aria-invalid={shownError ? true : undefined}
@@ -112,7 +114,12 @@ export function TicketPricingFields({
         In Australian dollars, before fees.
       </span>
 
-      <section className={styles.feeCalculator} aria-label="Fee calculator">
+      <section
+        ref={calculatorRef}
+        tabIndex={-1}
+        className={styles.feeCalculator}
+        aria-label="Fee calculator"
+      >
         <div aria-live="polite" aria-atomic="true">
           {pricing ? (
             <>
@@ -138,6 +145,8 @@ export function TicketPricingFields({
                 type="button"
                 className={styles.ticketEditButton}
                 onClick={() => {
+                  // This button goes away, so keep keyboard focus in the calculator.
+                  calculatorRef.current?.focus();
                   setResult(null);
                   setAttempt((n) => n + 1);
                 }}
