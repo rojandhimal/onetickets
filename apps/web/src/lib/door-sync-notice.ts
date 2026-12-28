@@ -47,9 +47,14 @@ function parse(raw: string | null): unknown {
   }
 }
 
-function legacyNotices(storage: Storage): DoorSyncNotice[] {
-  const parsed = parse(storage.getItem(KEY));
-  return Array.isArray(parsed) ? parsed.filter(isNotice) : [];
+/** SEC-27 notices have no owner, so they are removed instead of being shown to another user. */
+export function clearLegacyDoorSyncNotices(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // Storage may be unavailable.
+  }
 }
 
 function noticeKeys(storage: Storage): string[] {
@@ -76,7 +81,7 @@ function readRaw(): DoorSyncNotice[] {
   try {
     const storage = window.localStorage;
     const rows = new Map<string, DoorSyncNotice>();
-    for (const row of legacyNotices(storage)) rows.set(row.id, row);
+    if (storage.getItem(KEY) !== null) storage.removeItem(KEY);
     for (const key of noticeKeys(storage)) {
       if (key.endsWith(RESULT)) continue;
       const row = parse(storage.getItem(key));
@@ -106,12 +111,7 @@ function remove(ids: string[]): void {
       storage.removeItem(`${PREFIX}${id}`);
       storage.removeItem(`${PREFIX}${id}${RESULT}`);
     }
-    const legacy = legacyNotices(storage);
-    const kept = legacy.filter((row) => !ids.includes(row.id));
-    if (kept.length !== legacy.length) {
-      if (kept.length === 0) storage.removeItem(KEY);
-      else storage.setItem(KEY, JSON.stringify(kept));
-    }
+    storage.removeItem(KEY);
   } catch {
     useMemory = true;
   }
@@ -185,15 +185,6 @@ export function finishDoorSyncNotice(id: string, uploaded: number): void {
         storage.setItem(`${key}${RESULT}`, JSON.stringify({ uploaded }));
         // Dismissed or signed out in another tab while the result was written.
         if (storage.getItem(key) === null) storage.removeItem(`${key}${RESULT}`);
-      } else {
-        // A notice saved by SEC-27 in the single legacy list.
-        const legacy = legacyNotices(storage);
-        if (legacy.some((row) => row.id === id)) {
-          storage.setItem(
-            KEY,
-            JSON.stringify(legacy.map((row) => (row.id === id ? withResult(row, uploaded) : row))),
-          );
-        }
       }
     } catch {
       useMemory = true;

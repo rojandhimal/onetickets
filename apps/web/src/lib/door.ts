@@ -51,11 +51,19 @@ export function clearDoorPick(): void {
 
 export async function fetchDoorEvents(organisationId: string): Promise<DoorEventDto[] | null> {
   try {
+    const door =
+      typeof indexedDB === 'undefined' ? null : await import('./offline-pack').catch(() => null);
+    const request = door ? await door.beginDoorRequest(false).catch(() => null) : null;
     const res = await fetch(
       `/api/organisations/${encodeURIComponent(organisationId)}/door/events`,
       { cache: 'no-store' },
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (door && request) {
+        await door.handleDoorAccessFailure(res, organisationId, request).catch(() => undefined);
+      }
+      return null;
+    }
     const body = (await res.json()) as { items: DoorEventDto[] };
     return body.items;
   } catch {

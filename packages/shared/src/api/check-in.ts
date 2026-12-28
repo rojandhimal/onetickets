@@ -4,7 +4,7 @@ import { z } from 'zod';
  * The user the device recorded the check-in for (SEC-28). The API refuses the check-in when the
  * session belongs to someone else.
  */
-const ownerUserId = z.string().min(1).max(128).optional();
+const ownerUserId = z.string().min(1).max(128);
 
 /** Online door scan (S3-2). Offline sync (S3-3) reuses the same body with clientCheckInId. */
 export const checkInScanBody = z.object({

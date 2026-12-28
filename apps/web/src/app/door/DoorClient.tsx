@@ -3,6 +3,7 @@
 import { DOOR_NAME_PRESETS, type DoorEventDto, type OfflinePackDto } from '@onetickets/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useDoorSignOutWarning } from '@/components/DoorSignOutWarning';
 import { signOut } from '@/lib/auth-client';
 import { clearDoorPick, fetchDoorEvents, saveDoorPick, scanHref } from '@/lib/door';
 import {
@@ -55,6 +56,13 @@ export function DoorClient({
   const [endedEventId, setEndedEventId] = useState<string | null>(null);
   const [pendingSync, setPendingSync] = useState(0);
   const endedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [clearedMessage, setClearedMessage] = useState<string | null>(null);
+  const { confirmSignOut, signOutWarning } = useDoorSignOutWarning();
+  const clearedStatus = (
+    <div className={styles.noticeRegion} role="status" aria-live="polite">
+      {clearedMessage ? <p className={styles.hint}>{clearedMessage}</p> : null}
+    </div>
+  );
 
   useEffect(() => {
     if (step === 'ready' && endedEventId && endedEventId === eventId) {
@@ -100,6 +108,22 @@ export function DoorClient({
   useEffect(() => {
     void fetchDoorEvents(organisationId).then((items) => setEvents(items ?? []));
   }, [organisationId]);
+
+  useEffect(() => {
+    return subscribeDoorChanges((change) => {
+      if (change.cleared) {
+        setClearedMessage(
+          'The offline door data on this phone was cleared because the signed-in user changed or signed out.',
+        );
+      } else if (
+        change.wipes.some((wipe) => wipe.eventId === eventId && wipe.reason === 'access_removed')
+      ) {
+        setClearedMessage(
+          'The offline door data for this organisation was cleared because you no longer have access.',
+        );
+      }
+    });
+  }, [eventId]);
 
   const doorName = doorPreset === 'Other…' ? otherDoor.trim() : doorPreset;
   const selected = events?.find((e) => e.id === eventId) ?? null;
@@ -189,6 +213,7 @@ export function DoorClient({
 
   function downloadPackFor(eventId: string) {
     setDownloading(true);
+    setClearedMessage(null);
     const started = doorGeneration();
     const download = async () => {
       if (userId) await ensureDoorUser(userId);
@@ -206,6 +231,8 @@ export function DoorClient({
       .then((downloaded) => {
         setDownloadedPack(downloaded);
         setPack(applyDownloadedPack(downloaded));
+        // This download may have replaced another user's data; the screen is ready again.
+        if (downloaded) setClearedMessage(null);
       })
       .catch((error: unknown) => {
         setDownloadedPack(null);
@@ -238,6 +265,7 @@ export function DoorClient({
   }
 
   async function onSignOut() {
+    if (!(await confirmSignOut())) return;
     setSigningOut(true);
     clearDoorPick();
     await clearOfflinePacks().catch(() => undefined);
@@ -278,6 +306,7 @@ export function DoorClient({
             Sign out
           </button>
         </header>
+        {signOutWarning}
         <main className={styles.main}>
           <div className={styles.readyCard}>
             <strong>{selected.name}</strong>
@@ -313,6 +342,7 @@ export function DoorClient({
             </button>
           ) : (
             <>
+              {clearedStatus}
               <p className={styles.hint}>Do this on Wi‑Fi before doors.</p>
               <p className={styles.hint}>
                 This phone deletes this event&apos;s offline data when the event ends. Connect to
@@ -406,6 +436,7 @@ export function DoorClient({
           Sign out
         </button>
       </header>
+      {signOutWarning}
       <main className={styles.main}>
         <DoorSyncNotices />
         <h2 className={styles.title}>Pick tonight&apos;s event</h2>

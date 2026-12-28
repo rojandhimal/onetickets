@@ -3,8 +3,10 @@
 import type { CheckInGuestDto, CheckInScanDto, OfflinePackDto } from '@onetickets/shared';
 import { useEffect, useState } from 'react';
 import {
+  beginDoorRequest,
   checkInGuestOffline,
   doorGeneration,
+  handleDoorAccessFailure,
   isDoorDataExpired,
   loadOfflinePack,
   recordOfflineScan,
@@ -26,7 +28,7 @@ export function NameSearch({
   onResult,
   onClose,
 }: {
-  userId?: string;
+  userId: string;
   organisationId: string;
   eventId: string;
   doorName: string;
@@ -65,12 +67,18 @@ export function NameSearch({
     const handle = window.setTimeout(() => {
       void (async () => {
         try {
+          const request = await beginDoorRequest(false).catch(() => null);
+          if (started !== doorGeneration()) return;
           const response = await fetch(
             `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/guests?q=${encodeURIComponent(q)}`,
             { cache: 'no-store' },
           );
           if (started !== doorGeneration()) return;
           if (!response.ok) {
+            await handleDoorAccessFailure(response, organisationId, request, eventId).catch(
+              () => undefined,
+            );
+            if (started !== doorGeneration()) return;
             setError('Search failed. Try again.');
             return;
           }
@@ -130,7 +138,12 @@ export function NameSearch({
           if (started !== doorGeneration()) return;
           if (!saved) {
             const duplicate = stored ? checkInGuestOffline(stored, guest.ticketId, doorName) : null;
-            if (stored && duplicate?.result === 'already_in') {
+            if (
+              stored &&
+              duplicate &&
+              (duplicate.result === 'already_in' ||
+                (duplicate.result === 'invalid' && duplicate.reason === 'revoked'))
+            ) {
               onPackChange(stored);
               onResult(duplicate);
               return;
@@ -150,6 +163,8 @@ export function NameSearch({
         return;
       }
 
+      const request = await beginDoorRequest(false).catch(() => null);
+      if (started !== doorGeneration()) return;
       const response = await fetch(
         `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/by-name`,
         {
@@ -158,12 +173,16 @@ export function NameSearch({
           body: JSON.stringify({
             ticketId: guest.ticketId,
             doorName,
-            ...(userId ? { ownerUserId: userId } : {}),
+            ownerUserId: userId,
           }),
         },
       );
       if (started !== doorGeneration()) return;
       if (!response.ok) {
+        await handleDoorAccessFailure(response, organisationId, request, eventId).catch(
+          () => undefined,
+        );
+        if (started !== doorGeneration()) return;
         setError(`Check-in failed (${response.status}).`);
         return;
       }

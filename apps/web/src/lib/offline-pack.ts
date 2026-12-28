@@ -1,4 +1,5 @@
 import {
+  can,
   decodeTicketToken,
   type CheckInCountDto,
   type CheckInGuestDto,
@@ -18,6 +19,7 @@ import {
 } from './door-clear-signal';
 import {
   clearDoorSyncNotices,
+  clearLegacyDoorSyncNotices,
   createDoorSyncNotice,
   finishDoorSyncNotice,
   readDoorSyncNotices,
@@ -56,9 +58,12 @@ export type QueuedScan = {
   clearing?: string;
 } & ({ kind?: 'scan'; token: string } | { kind: 'name_search'; ticketId: string });
 
+/** A server end time and the request that reported it, kept in memory until it is saved. */
+export type DoorServerTiming = DoorTiming & { request?: DoorRequest | null };
+
 export type DoorWipe = {
   eventId: string;
-  reason: 'ended' | 'legacy';
+  reason: 'ended' | 'legacy' | 'access_removed';
   unsyncedScans: number;
 };
 
@@ -79,7 +84,17 @@ type Meta = {
   identityOrder: number;
   identityUser?: string;
   /** Latest applied server response per event, kept briefly after deletion to reject old ones. */
-  events: Record<string, { order: number; at: number }>;
+  events: Record<string, EventOrder>;
+  /** Organisations whose access was removed, to reject downloads started before that. */
+  deniedOrganisations?: Record<string, { order: number; at: number }>;
+};
+
+type EventOrder = {
+  order: number;
+  at: number;
+  /** Latest applied full download. Timing-only responses don't replace downloaded content. */
+  packOrder?: number;
+  timing?: { endsAt: string | null; clockOffsetMs: number; timeZone?: string };
 };
 
 /** Captured before a request, so a response after sign-out or a newer response is discarded. */
@@ -314,6 +329,7 @@ function clearSnapshot(snapshot: Snapshot, clearing = doorId()): string {
   delete snapshot.meta.owner;
   delete snapshot.meta.identityUser;
   snapshot.meta.events = {};
+  delete snapshot.meta.deniedOrganisations;
   snapshot.cleared = clearing;
   return clearing;
 }
@@ -404,6 +420,11 @@ function sweep(snapshot: Snapshot): Sweep {
       delete snapshot.meta.events[eventId];
     }
   }
+  for (const [organisationId, entry] of Object.entries(snapshot.meta.deniedOrganisations ?? {})) {
+    if (now - entry.at > ORDER_RETENTION_MS) {
+      delete snapshot.meta.deniedOrganisations![organisationId];
+    }
+  }
   return { wipes: [...wipes.values()], removed, nextDelay };
 }
 
@@ -428,6 +449,8 @@ export async function uploadQueuedScan(
     return null;
   }
 
+  const uploadRequest = await beginDoorRequest(false).catch(() => null);
+  if (started !== generation || signal?.aborted) return null;
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
@@ -459,7 +482,17 @@ export async function uploadQueuedScan(
       if (body?.code === 'door_user_changed') await clearDoorDataOf(item.userId);
       return null;
     }
-    if (!response.ok) return null;
+    if (!response.ok) {
+      if ([401, 403, 404].includes(response.status)) {
+        await handleDoorAccessFailure(
+          response,
+          target.organisationId,
+          uploadRequest,
+          target.eventId,
+        ).catch(() => undefined);
+      }
+      return null;
+    }
     const result = (await response.json()) as CheckInScanDto;
     return started === generation ? result : null;
   } finally {
@@ -545,8 +578,15 @@ async function forgetUnusedOwner(snapshot: Snapshot): Promise<void> {
   }, true);
 }
 
+/** Counts queued check-ins across events before a voluntary sign-out. */
+export async function countQueuedDoorScans(): Promise<number> {
+  const { value } = await doorTransaction(({ queue }) => queue.length, true);
+  return value ?? 0;
+}
+
 /** Deletes every ended event's pack and queued scans. Returns the delay to the next expiry. */
 export async function wipeExpiredDoorData(): Promise<number | null> {
+  clearLegacyDoorSyncNotices();
   // Remove expired count-only notices even when the next visit is not a door screen.
   if (typeof window !== 'undefined') readDoorSyncNotices();
   const { nextDelay } = await doorTransaction(() => undefined, true);
@@ -581,9 +621,40 @@ function staleOrder(snapshot: Snapshot, eventId: string, request?: DoorRequest):
   return previous !== undefined && request.order < previous.order;
 }
 
-function recordOrder(snapshot: Snapshot, eventId: string, request?: DoorRequest): void {
+function latestPackOrder(entry: EventOrder | undefined): number {
+  if (!entry) return 0;
+  // Metadata written by SEC-28 doesn't distinguish downloads from timing updates.
+  return entry.packOrder ?? (entry.timing ? 0 : entry.order);
+}
+
+function organisationDenied(snapshot: Snapshot, organisationId: string, request?: DoorRequest) {
+  const denied = snapshot.meta.deniedOrganisations?.[organisationId];
+  return request !== undefined && denied !== undefined && request.order < denied.order;
+}
+
+function recordOrder(
+  snapshot: Snapshot,
+  eventId: string,
+  request: DoorRequest | undefined,
+  kind: 'pack' | 'timing',
+  timing: Timing,
+): void {
   if (!request) return;
-  snapshot.meta.events[eventId] = { order: request.order, at: Date.now() };
+  const previous = snapshot.meta.events[eventId];
+  const newerPrevious = previous !== undefined && previous.order > request.order;
+  snapshot.meta.events[eventId] = {
+    order: Math.max(previous?.order ?? 0, request.order),
+    at: Date.now(),
+    packOrder: kind === 'pack' ? request.order : latestPackOrder(previous),
+    timing:
+      newerPrevious && previous.timing
+        ? previous.timing
+        : {
+            endsAt: timing.endsAt ?? null,
+            clockOffsetMs: timing.clockOffsetMs ?? 0,
+            ...(timing.timeZone ? { timeZone: timing.timeZone } : {}),
+          },
+  };
 }
 
 /** Clears data belonging to anyone other than userId. Returns true if it cleared. */
@@ -610,6 +681,7 @@ function applyUser(snapshot: Snapshot, userId: string, request?: DoorRequest): b
 /** Clears door data left by another user on this device. */
 export async function ensureDoorUser(userId: string): Promise<boolean> {
   getChannel();
+  clearLegacyDoorSyncNotices();
   const committed = await transact((snapshot) => {
     const foreign = applyUser(snapshot, userId);
     if (snapshot.meta.identityUser !== undefined || foreign) {
@@ -648,15 +720,39 @@ export async function saveOfflinePack(
   pack: OfflinePackDto,
   started: number | DoorRequest = generation,
 ): Promise<boolean> {
-  const stored = pack as StoredPack;
+  let stored = pack as StoredPack;
   const { value } = await doorTransaction((snapshot) => {
     const { packStore, queueStore, queue, meta } = snapshot;
     const request = typeof started === 'object' ? started : undefined;
     if (request ? requestInvalid(snapshot, request) : started !== generation) return false;
     if (!hasOwner(stored)) return false;
-    if (staleOrder(snapshot, pack.eventId, request)) return false;
-    if (applyUser(snapshot, stored.userId, request) === null) return false;
-    recordOrder(snapshot, pack.eventId, request);
+    const userId = stored.userId;
+    if (organisationDenied(snapshot, pack.organisationId, request)) return false;
+    const latest = meta.events[pack.eventId];
+    if (request && latest && request.order < latest.order) {
+      // A newer download wins entirely. A newer timing-only response keeps this download's
+      // tickets and check-ins, with the newer end time.
+      if (request.order < latestPackOrder(latest)) return false;
+      const current = snapshot.packs.find((row) => row.eventId === pack.eventId);
+      const timing =
+        latest.timing ??
+        (current
+          ? {
+              endsAt: current.endsAt ?? null,
+              clockOffsetMs: current.clockOffsetMs ?? 0,
+              ...(current.timeZone ? { timeZone: current.timeZone } : {}),
+            }
+          : undefined);
+      if (!timing) return false;
+      stored = {
+        ...stored,
+        endsAt: timing.endsAt,
+        clockOffsetMs: timing.clockOffsetMs,
+        ...(timing.timeZone ? { timeZone: timing.timeZone } : {}),
+      };
+    }
+    if (applyUser(snapshot, userId, request) === null) return false;
+    recordOrder(snapshot, pack.eventId, request, 'pack', stored);
     if (isDoorDataExpired(stored)) {
       packStore.delete(pack.eventId);
       return false;
@@ -664,7 +760,7 @@ export async function saveOfflinePack(
     const previous = snapshot.packs.find((row) => row.eventId === pack.eventId);
     const checkIns = [...stored.checkIns];
     // Keep offline check-ins that are still waiting to upload.
-    if (previous && previous.userId === stored.userId) {
+    if (previous && previous.userId === userId) {
       const pending = new Set(
         queue
           .filter((scan) => scan.eventId === pack.eventId)
@@ -680,7 +776,7 @@ export async function saveOfflinePack(
         }
       }
     }
-    meta.owner = stored.userId;
+    meta.owner = userId;
     const saved: StoredPack = {
       ...stored,
       checkIns,
@@ -690,7 +786,7 @@ export async function saveOfflinePack(
     packStore.put(saved);
     snapshot.packs = [...snapshot.packs.filter((row) => row.eventId !== pack.eventId), saved];
     for (const scan of queue) {
-      if (scan.eventId === pack.eventId && scan.userId === stored.userId) {
+      if (scan.eventId === pack.eventId && scan.userId === userId) {
         queueStore.put({
           ...scan,
           endsAt: stored.endsAt,
@@ -710,7 +806,8 @@ export async function loadOfflinePack(
 ): Promise<OfflinePackDto | null> {
   if (userId) await ensureDoorUser(userId);
   const { value } = await doorTransaction(
-    ({ packs }) => packs.find((pack) => pack.eventId === eventId) ?? null,
+    ({ packs }) =>
+      packs.find((pack) => pack.eventId === eventId && (!userId || pack.userId === userId)) ?? null,
     true,
   );
   return value ?? null;
@@ -801,13 +898,18 @@ export async function updateDoorEventEnd(
   let changed = false;
   const { value } = await doorTransaction((snapshot): DoorTimingResult => {
     if (request && requestInvalid(snapshot, request)) return 'cleared';
+    if (organisationDenied(snapshot, organisationId, request)) return 'stale';
     if (details?.userId) {
       const foreign = applyUser(snapshot, details.userId, request);
       if (foreign === null) return 'stale';
       if (foreign) return 'cleared';
     }
     if (staleOrder(snapshot, eventId, request)) return 'stale';
-    recordOrder(snapshot, eventId, request);
+    recordOrder(snapshot, eventId, request, 'timing', {
+      endsAt,
+      clockOffsetMs,
+      ...(details?.timeZone ? { timeZone: details.timeZone } : {}),
+    });
     const pack = snapshot.packs.find(
       (row) => row.eventId === eventId && row.organisationId === organisationId,
     );
@@ -859,7 +961,7 @@ export async function confirmDoorDataDeleted(eventId: string): Promise<boolean> 
 export async function checkEndedDoorData(
   eventId: string,
   organisationId?: string,
-  known?: DoorTiming | null,
+  known?: DoorServerTiming | null,
   pending = false,
 ): Promise<'deleted' | 'extended'> {
   if (organisationId && known && isDoorDataExpired(known)) {
@@ -869,12 +971,27 @@ export async function checkEndedDoorData(
       stored.organisationId === organisationId &&
       (pending || stored.endsAt === known.endsAt)
     ) {
-      await updateDoorEventEnd(
-        organisationId,
-        eventId,
-        known.endsAt ?? null,
-        known.clockOffsetMs ?? 0,
-      );
+      // The original request's order is checked in the write transaction, so a retry can't
+      // overwrite an extension that another tab stored afterwards.
+      if (pending && !known.request) {
+        // Without the original order, only delete when storage already agrees it has ended.
+        if (stored.endsAt === known.endsAt) {
+          await updateDoorEventEnd(
+            organisationId,
+            eventId,
+            known.endsAt ?? null,
+            known.clockOffsetMs ?? 0,
+          );
+        }
+      } else {
+        await updateDoorEventEnd(
+          organisationId,
+          eventId,
+          known.endsAt ?? null,
+          known.clockOffsetMs ?? 0,
+          known.request ?? undefined,
+        );
+      }
     }
   }
   if (await confirmDoorDataDeleted(eventId)) return 'deleted';
@@ -918,7 +1035,12 @@ export async function fetchOfflinePack(
     `/api/organisations/${encodeURIComponent(organisationId)}/events/${encodeURIComponent(eventId)}/check-ins/pack`,
     { cache: 'no-store' },
   );
-  if (!response.ok) return null;
+  if (!response.ok) {
+    await handleDoorAccessFailure(response, organisationId, started, eventId).catch(
+      () => undefined,
+    );
+    return null;
+  }
   const pack = (await response.json()) as OfflinePackDto;
   if (started.local !== generation) return null;
   if (!hasOwner(pack)) return null;
@@ -941,13 +1063,15 @@ export async function fetchOfflinePack(
       { userId: pack.userId },
     );
     if (updated === 'cleared') return null;
-    if (updated === 'stale') return null;
-    if (Number.isFinite(endTime(stored))) throw new DoorEventEndedError();
-    return null;
+    if (updated !== 'stale') {
+      if (Number.isFinite(endTime(stored))) throw new DoorEventEndedError();
+      return null;
+    }
+    // A newer timing response may have extended the event; saveOfflinePack applies that time.
   }
   const saved = await saveOfflinePack(stored, started);
   if (!saved) {
-    // A newer response may have updated the event while this download was in flight.
+    // Only a newer full download can stand in for this one.
     const current = (await loadOfflinePack(eventId)) as StoredPack | null;
     if (
       current &&
@@ -956,8 +1080,7 @@ export async function fetchOfflinePack(
       started.local === generation
     ) {
       const newer = await transact(({ meta }) => {
-        const entry = meta.events[eventId];
-        return entry !== undefined && entry.order > started.order;
+        return latestPackOrder(meta.events[eventId]) > started.order;
       }, true);
       if (newer?.value) return current;
     }
@@ -996,7 +1119,21 @@ export async function refreshStoredDoorData(): Promise<void> {
           { cache: 'no-store' },
         );
         if (!response.ok) {
-          if ([401, 403, 404].includes(response.status)) checkSession = true;
+          if ([401, 403, 404].includes(response.status)) {
+            checkSession = true;
+            if (response.status !== 401) {
+              const body = (await response
+                .clone()
+                .json()
+                .catch(() => null)) as { code?: string } | null;
+              if (
+                (response.status === 403 && body?.code === 'forbidden') ||
+                (response.status === 404 && body?.code === 'not_a_member')
+              ) {
+                await clearOrganisationDoorData(organisationId, request, eventId);
+              }
+            }
+          }
           return;
         }
         const body = (await response.json()) as CheckInCountDto;
@@ -1019,16 +1156,125 @@ export async function refreshStoredDoorData(): Promise<void> {
   );
   if (checkSession) {
     try {
-      const request = await beginDoorRequest(false);
-      if (!request) return;
-      const response = await fetch('/api/me', { cache: 'no-store' });
-      if (!response.ok) return;
-      const session = (await response.json()) as Session;
-      if (typeof session?.user?.id === 'string') {
-        await applySessionUser(session.user.id, request);
-      }
+      await checkDoorSession();
     } catch {
       // Try again on the next visit or reconnection.
+    }
+  }
+}
+
+/** Clears all door data when the server confirms there is no signed-in session. */
+async function clearRevokedSession(request: DoorRequest): Promise<void> {
+  const committed = await transact((snapshot) => {
+    if (requestInvalid(snapshot, request)) return;
+    const latest = Math.max(
+      snapshot.meta.identityOrder,
+      ...Object.values(snapshot.meta.events).map((entry) => entry.order),
+    );
+    // A newer response already confirmed a signed-in user.
+    if (request.order < latest) return;
+    clearSnapshot(snapshot);
+  }, true);
+  if (committed?.snapshot.cleared) announceClear(committed.snapshot.cleared);
+}
+
+/** Removes one organisation's door data after the user loses access to it. */
+async function clearOrganisationDoorData(
+  organisationId: string,
+  request: DoorRequest,
+  eventId?: string,
+): Promise<void> {
+  const committed = await transact((snapshot) => {
+    if (requestInvalid(snapshot, request)) return [];
+    const packs = snapshot.packs.filter((pack) => pack.organisationId === organisationId);
+    const queue = snapshot.queue.filter((scan) => scan.organisationId === organisationId);
+    const ids = new Set([...packs, ...queue].map((row) => row.eventId));
+    if (eventId) ids.add(eventId);
+    const previous = snapshot.meta.deniedOrganisations?.[organisationId]?.order ?? 0;
+    snapshot.meta.deniedOrganisations = {
+      ...snapshot.meta.deniedOrganisations,
+      [organisationId]: { order: Math.max(previous, request.order), at: Date.now() },
+    };
+    const wipes: DoorWipe[] = [];
+    for (const id of ids) {
+      const latest = snapshot.meta.events[id];
+      // A newer successful response confirmed access to this event.
+      if (latest && latest.order > request.order) continue;
+      const pack = packs.find((row) => row.eventId === id);
+      const scans = queue.filter((row) => row.eventId === id);
+      if (pack) snapshot.packStore.delete(id);
+      for (const scan of scans) snapshot.queueStore.delete(scan.id);
+      snapshot.meta.events[id] = {
+        order: request.order,
+        at: Date.now(),
+        packOrder: request.order,
+        timing: { endsAt: null, clockOffsetMs: 0 },
+      };
+      wipes.push({ eventId: id, reason: 'access_removed', unsyncedScans: scans.length });
+    }
+    return wipes;
+  }, true);
+  if (!committed) return;
+  observe(committed.snapshot);
+  if (committed.value.length > 0) {
+    abortUploads();
+    notify({ wipes: committed.value });
+  }
+  await wipeExpiredDoorData().catch(() => undefined);
+}
+
+/**
+ * Handles responses that mean the session ended or access was removed. Network errors and
+ * server failures keep the data, so offline scanning still works.
+ */
+export async function handleDoorAccessFailure(
+  response: Response,
+  organisationId: string,
+  request: DoorRequest | null,
+  eventId?: string,
+): Promise<void> {
+  if (![401, 403, 404].includes(response.status)) return;
+  const current = request ?? (await beginDoorRequest(false));
+  if (!current) return;
+  if (response.status === 401) {
+    await clearRevokedSession(current);
+    return;
+  }
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { code?: string } | null;
+  if (
+    (response.status === 403 && body?.code === 'forbidden') ||
+    (response.status === 404 && body?.code === 'not_a_member')
+  ) {
+    await clearOrganisationDoorData(organisationId, current, eventId);
+    return;
+  }
+  await checkDoorSession();
+}
+
+async function checkDoorSession(): Promise<void> {
+  const request = await beginDoorRequest(false);
+  if (!request) return;
+  const response = await fetch('/api/me', { cache: 'no-store' });
+  if (response.status === 401) {
+    await clearRevokedSession(request);
+    return;
+  }
+  if (!response.ok) return;
+  const session = (await response.json()) as Session;
+  if (typeof session?.user?.id !== 'string') return;
+  await applySessionUser(session.user.id, request);
+  if (!Array.isArray(session.organisations)) return;
+  const state = await transact(
+    ({ packs, queue }) => [...new Set([...packs, ...queue].map((row) => row.organisationId))],
+    true,
+  );
+  for (const organisationId of state?.value ?? []) {
+    const organisation = session.organisations.find((row) => row.id === organisationId);
+    if (!organisation || !can(organisation.role, 'scanTickets')) {
+      await clearOrganisationDoorData(organisationId, request);
     }
   }
 }

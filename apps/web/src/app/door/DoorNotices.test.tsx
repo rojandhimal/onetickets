@@ -216,7 +216,13 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     await seed();
     vi.setSystemTime(END + 1000);
     render(
-      <ScanClient organisationId={ORG} eventId={EVENT} doorName="Main door" eventName="Event" />,
+      <ScanClient
+        organisationId={ORG}
+        eventId={EVENT}
+        doorName="Main door"
+        eventName="Event"
+        userId="44444444-4444-4444-8444-444444444444"
+      />,
     );
     expect(await screen.findByText(missingTwo)).toBeInTheDocument();
   });
@@ -226,7 +232,13 @@ describe('notices for deleted unsynced check-ins (SEC-27)', () => {
     render(
       <>
         <DoorDataCleanup />
-        <ScanClient organisationId={ORG} eventId={EVENT} doorName="Main door" eventName="Event" />
+        <ScanClient
+          organisationId={ORG}
+          eventId={EVENT}
+          doorName="Main door"
+          eventName="Event"
+          userId="44444444-4444-4444-8444-444444444444"
+        />
       </>,
     );
     expect(

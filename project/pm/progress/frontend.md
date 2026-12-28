@@ -2,6 +2,26 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-29 (Cursor) — SEC-31 ready for review
+
+**Done**
+
+- Recorded DES-12 #150 as merged with Design and QA passes.
+- SEC-31 #151: door data is cleared when the server reports a revoked session or removed access,
+  `ownerUserId` is required on check-ins, a retried end time can't overwrite a later extension, and
+  a redownloaded pack is kept when an end-time update overtakes it.
+- Also fixed the owner metadata and pack-loading notes, the duplicate upload on reconnect, the
+  hydration mismatch, and the four Design notes. Added regression tests and updated docs.
+
+**Next**
+
+- Independent QA, Security and Design reviews of #151.
+
+**Blocked**
+
+- Nothing. Legacy unsynced scans are still deleted on upgrade; changing that needs a product decision
+  from tegs.
+
 ## 2026-12-28 (Cursor) — DES-12 ready for review
 
 **Done**

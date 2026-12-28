@@ -113,14 +113,18 @@ describe('check-in (S3-2, INV-6)', () => {
     const token = await signedTicketQr(event);
     const path = `/organisations/${org}/events/${event.id}/check-ins`;
 
-    const first = await as(doorStaff).post(path, { token, doorName: 'Main door' }).expect(200);
+    const first = await as(doorStaff)
+      .post(path, { token, doorName: 'Main door', ownerUserId: doorStaff })
+      .expect(200);
     expect(first.body).toMatchObject({
       result: 'admit',
       holderName: 'Guest Example',
       doorName: 'Main door',
     });
 
-    const second = await as(doorStaff).post(path, { token, doorName: 'Side gate' }).expect(200);
+    const second = await as(doorStaff)
+      .post(path, { token, doorName: 'Side gate', ownerUserId: doorStaff })
+      .expect(200);
     expect(second.body).toMatchObject({
       result: 'already_in',
       previousDoorName: 'Main door',
@@ -150,6 +154,7 @@ describe('check-in (S3-2, INV-6)', () => {
       .post(`/organisations/${org}/events/${eventB.id}/check-ins`, {
         token,
         doorName: 'Main door',
+        ownerUserId: doorStaff,
       })
       .expect(200);
     expect(body).toEqual({ result: 'invalid', reason: 'wrong_event' });
@@ -181,8 +186,8 @@ describe('check-in (S3-2, INV-6)', () => {
     const path = `/organisations/${org}/events/${event.id}/check-ins`;
 
     const [a, b] = await Promise.all([
-      as(doorStaff).post(path, { token, doorName: 'Main door' }),
-      as(owner).post(path, { token, doorName: 'Side gate' }),
+      as(doorStaff).post(path, { token, doorName: 'Main door', ownerUserId: doorStaff }),
+      as(owner).post(path, { token, doorName: 'Side gate', ownerUserId: owner }),
     ]);
     expect([a.status, b.status]).toEqual([200, 200]);
     const results = [a.body.result, b.body.result].sort();
@@ -301,6 +306,7 @@ describe('check-in (S3-2, INV-6)', () => {
         .post(`/organisations/${org}/events/${event.id}/check-ins`, {
           token: 'x',
           doorName: 'Main door',
+          ownerUserId: doorStaff,
         })
         .expect(200);
       expect(scanOff.body).toEqual({ result: 'invalid', reason: 'feature_off' });

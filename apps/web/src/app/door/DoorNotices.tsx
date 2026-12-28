@@ -11,6 +11,8 @@ import {
   checkEndedDoorData,
   doorTimeRemaining,
   subscribeDoorChanges,
+  wipeExpiredDoorData,
+  type DoorServerTiming,
   type DoorTiming,
 } from '@/lib/offline-pack';
 import { DEFAULT_TIME_ZONE } from '@/lib/zoned-time';
@@ -91,6 +93,8 @@ export function DoorSyncNotices() {
               className={styles.noticeDismiss}
               onClick={() => {
                 dismissDoorSyncNotices(notices.map((row) => row.id));
+                // Remove the stored staff user id now if no door data or notices remain.
+                void wipeExpiredDoorData().catch(() => undefined);
                 const heading = document.querySelector<HTMLElement>('h1');
                 if (heading) {
                   heading.setAttribute('tabindex', '-1');
@@ -117,7 +121,7 @@ export function DoorDeletionStatus({
 }: {
   eventId: string;
   organisationId?: string;
-  timing?: DoorTiming | null;
+  timing?: DoorServerTiming | null;
   pendingTiming?: boolean;
   onExtended?: () => void;
 }) {

@@ -95,8 +95,8 @@ wiped at event end.
 Whenever cleanup deletes queued scans, including after the browser is reopened, on another page, or
 for a legacy pack, the phone keeps a count-only notice in local storage. Each notice has its own
 key (`ot_door_sync_notice_v1:<random id>`), and its upload result is stored separately, so concurrent
-tabs don't overwrite each other's counts. Notices saved by SEC-27 under `ot_door_sync_notice_v1` are
-still read until dismissed or expired. The next door screen shows whether the final upload is in progress, how
+tabs don't overwrite each other's counts. Notices saved by SEC-27 under `ot_door_sync_notice_v1` have
+no owner, so they are removed instead of being shown to another user (SEC-31). The next door screen shows whether the final upload is in progress, how
 many check-ins were uploaded, and how many were deleted without syncing, and tells door staff to
 inform the organiser about missing ones. The notice contains no attendee, ticket or event
 identifiers and is never shown on public pages. It is deleted when dismissed, on sign-out, or after
@@ -122,7 +122,8 @@ The pack and live count include `userId`, the signed-in user, and `timeZone`, th
 The device stores the downloading user's id with the pack and each queued scan. Every queued upload,
 including the final upload at event end, sends that id as `ownerUserId`. The API returns
 `409 door_user_changed` without recording the check-in if the session belongs to another user.
-Online check-ins from the door screens send the same field.
+Online check-ins from the door screens send the same field. `ownerUserId` is required on both
+check-in endpoints (SEC-31); a request without it gets `422` and records nothing.
 
 When the device detects a different signed-in user, on a door screen, on another page, or when
 downloading a pack, it deletes the previous user's door data and notices without uploading them.
@@ -141,6 +142,33 @@ Every page refreshes the end times of stored packs when it opens, when the user 
 device reconnects, when the page becomes visible or focused, and once a minute while visible. Pages
 on a device without door data make no such request. Each request receives a sequence number shared
 across tabs, and a response older than one already applied to that event is ignored.
+
+### Revoked sessions, removed access and overlapping updates (SEC-31)
+
+Door requests that fail with `401`, `403` or `404` are checked before the stored data is kept:
+
+| Response                              | Effect on this device                                           |
+| ------------------------------------- | --------------------------------------------------------------- |
+| `401` (session revoked or expired)    | All door data and notices are deleted                           |
+| `404 not_a_member` or `403 forbidden` | That organisation's packs and queued scans are deleted          |
+| Any other `403` or `404`              | `/api/me` is checked, and the same rules apply to what it shows |
+| Network error, `429` or `5xx`         | Nothing is deleted, so offline scanning continues               |
+
+Unsynced check-ins in the deleted data are lost, because the server no longer accepts them from this
+session. No count-only notice is kept for them. A failure older than a newer successful response is
+ignored, and a download started before access was removed can't restore the data. The scanner and
+ready screen explain why the data was cleared.
+
+Downloads and end-time updates are ordered separately. If a newer end-time response arrives while a
+pack is downloading, the device saves the downloaded tickets and check-ins with the newer end time.
+A download is discarded only if a newer download was stored, access was removed or the device was
+cleared. The ready screen reports success only for the pack that is stored.
+
+If a new end time can't be saved, the retry keeps its original request number, so it can't
+overwrite an extension that another tab stored later.
+
+Before a sign-out from the door screens or the organiser header deletes unsynced check-ins, a dialog
+shows how many there are and offers to stay signed in.
 
 ## Web UI
 
