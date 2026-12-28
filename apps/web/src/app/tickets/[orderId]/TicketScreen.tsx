@@ -1,5 +1,6 @@
 'use client';
 
+import { formatAud } from '@onetickets/shared';
 import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { QrCode } from '@/components/QrCode';
@@ -196,6 +197,13 @@ export function TicketScreen({ orderId }: { orderId: string }) {
         )}
       </div>
       <TicketPager order={order} qrSlow={qrSlow} />
+      {order.pricing && (
+        <p className={styles.lede}>
+          {order.pricing.buyerPaysCents === 0
+            ? 'Total: Free'
+            : `Total: ${formatAud(order.pricing.buyerPaysCents)} all-in, including GST.`}
+        </p>
+      )}
       {!allRevoked && <AddToCalendar event={order.event} />}
       <a href="/" className={styles.moreLink}>
         Find more events

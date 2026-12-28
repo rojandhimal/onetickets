@@ -12,6 +12,7 @@ import type {
   WizardStep,
 } from '@onetickets/shared';
 import type pg from 'pg';
+import type { PriceCandidate } from './pricing.js';
 
 export interface EventRow {
   id: string;
@@ -74,6 +75,8 @@ export interface TicketTypeRow {
   capacity: number;
   max_per_order: number;
   price_cents: number;
+  absorb_fees: boolean;
+  currency: 'AUD';
   sales_start: SalesStart;
   sales_end: SalesEnd;
   /** From inventory.ticket_inventory, which every ticket type has (INV-1). */
@@ -115,8 +118,8 @@ export interface BrowseRow {
   banner_height: number | null;
   banner_focus_x: number;
   banner_focus_y: number;
-  /** catalogue.from_price_cents(): the "from" rule, before fees. */
-  price_from_cents: number;
+  /** catalogue.from_price_candidates(): the "from" rule, before fees. */
+  price_candidates: PriceCandidate[];
 }
 
 const EVENT_COLUMNS = `id, organisation_id, status, version, template, name, starts_at, ends_at,
@@ -132,7 +135,7 @@ const PUBLIC_EVENT_COLUMNS = `id, slug, name, starts_at, ends_at, published_at, 
   banner_key, banner_width, banner_height, banner_focus_x, banner_focus_y`;
 
 const TICKET_TYPE_COLUMNS = `t.id, t.event_id, t.name, t.capacity, t.max_per_order, t.price_cents,
-  t.sales_start, t.sales_end, i.sold, i.held`;
+  t.absorb_fees, t.currency, t.sales_start, t.sales_end, i.sold, i.held`;
 
 export interface TicketTypeSummaryRow {
   id: string;
@@ -142,6 +145,7 @@ export interface TicketTypeSummaryRow {
   capacity: number;
   max_per_order: number;
   price_cents: number;
+  absorb_fees: boolean;
   sales_start: SalesStart;
   sales_end: SalesEnd;
   event_status: EventStatus;
@@ -262,8 +266,8 @@ export class EventsRepository {
     const { rows } = await tx.query<{ id: string }>(
       `insert into catalogue.ticket_types
          (event_id, organisation_id, name, capacity, max_per_order, price_cents, sales_start,
-          sales_end, position)
-       values ($1, $2, $3, $4, $5, $6, $7, $8,
+          sales_end, absorb_fees, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9,
          (select coalesce(max(position) + 1, 0) from catalogue.ticket_types where event_id = $1))
        returning id`,
       [
@@ -275,6 +279,7 @@ export class EventsRepository {
         input.priceCents,
         JSON.stringify(input.salesStart),
         JSON.stringify(input.salesEnd),
+        input.priceCents > 0 && (input.absorbFees ?? false),
       ],
     );
     return rows[0]!.id;
@@ -289,7 +294,10 @@ export class EventsRepository {
     const { rowCount } = await tx.query(
       `update catalogue.ticket_types
        set name = $3, capacity = $4, max_per_order = $5, price_cents = $6, sales_start = $7,
-           sales_end = $8, updated_at = now()
+           sales_end = $8,
+           absorb_fees = case when $6::integer = 0 then false
+                              else coalesce($9::boolean, absorb_fees) end,
+           updated_at = now()
        where id = $2 and event_id = $1`,
       [
         eventId,
@@ -300,6 +308,7 @@ export class EventsRepository {
         input.priceCents,
         JSON.stringify(input.salesStart),
         JSON.stringify(input.salesEnd),
+        input.absorbFees ?? null,
       ],
     );
     return rowCount === 1;
@@ -363,13 +372,18 @@ export class EventsRepository {
     return rows[0] ?? null;
   }
 
-  /** The "from" base price by catalogue.from_price_cents(), the rule browse uses too. */
-  async fromPriceCents(tx: pg.PoolClient, eventId: string, now: Date): Promise<number> {
-    const { rows } = await tx.query<{ cents: number }>(
-      'select catalogue.from_price_cents($1, $2) as cents',
-      [eventId, now],
+  /** The "from" candidates by catalogue.from_price_candidates(), the rule browse uses too. */
+  async fromPriceCandidates(
+    tx: pg.PoolClient,
+    eventId: string,
+    now: Date,
+    includePaid: boolean,
+  ): Promise<PriceCandidate[]> {
+    const { rows } = await tx.query<PriceCandidate>(
+      'select price_cents, absorb_fees from catalogue.from_price_candidates($1, $2, $3)',
+      [eventId, now, includePaid],
     );
-    return rows[0]!.cents;
+    return rows;
   }
 
   /**
@@ -387,6 +401,7 @@ export class EventsRepository {
       after?: { startsAt: string; id: string };
       limit: number;
       now: Date;
+      includePaid?: boolean;
     },
   ): Promise<BrowseRow[]> {
     const { rows } = await tx.query<BrowseRow>(
@@ -421,16 +436,29 @@ export class EventsRepository {
                 case when e.venue ->> 'kind' = 'place' then e.venue ->> 'name' end as venue_name,
                 (e.venue ->> 'kind' = 'online') as online,
                 e.banner_key, e.banner_width, e.banner_height, e.banner_focus_x, e.banner_focus_y,
-                catalogue.from_price_cents(e.id, $8::timestamptz) as price_from_cents
+                coalesce(
+                  (select jsonb_agg(jsonb_build_object(
+                            'price_cents', c.price_cents, 'absorb_fees', c.absorb_fees))
+                     from catalogue.from_price_candidates(e.id, $8::timestamptz, $9::boolean) c),
+                  '[]'::jsonb) as price_candidates
          from catalogue.events e
          where e.status = 'published' and (e.city = $1 or e.city is null)
+           and ($9::boolean
+                or not exists (select 1 from catalogue.ticket_types t
+                                where t.event_id = e.id and t.price_cents > 0)
+                or exists (select 1 from catalogue.ticket_types t
+                            where t.event_id = e.id and t.price_cents = 0))
        )
        select p.* from priced p, window_ w
        where p.starts_at > w.now_at
          and ($3::text is null or (p.starts_at >= w.from_at and p.starts_at < w.to_at))
          and ($4::text is null
-              or ($4 = 'free' and p.price_from_cents = 0)
-              or ($4 = 'paid' and p.price_from_cents > 0))
+              or ($4 = 'free' and (jsonb_array_length(p.price_candidates) = 0
+                   or exists (select 1 from jsonb_array_elements(p.price_candidates) c
+                               where (c ->> 'price_cents')::integer = 0)))
+              or ($4 = 'paid' and jsonb_array_length(p.price_candidates) > 0
+                   and not exists (select 1 from jsonb_array_elements(p.price_candidates) c
+                                    where (c ->> 'price_cents')::integer = 0)))
          and ($5::timestamptz is null or (p.starts_at, p.id) > ($5::timestamptz, $6::uuid))
        order by p.starts_at, p.id
        limit $7`,
@@ -443,6 +471,7 @@ export class EventsRepository {
         query.after?.id ?? null,
         query.limit,
         query.now,
+        query.includePaid ?? false,
       ],
     );
     return rows;
@@ -454,7 +483,7 @@ export class EventsRepository {
   ): Promise<TicketTypeSummaryRow | null> {
     const { rows } = await tx.query<TicketTypeSummaryRow>(
       `select t.id, t.event_id, t.organisation_id, t.name, t.capacity, t.max_per_order, t.price_cents,
-              t.sales_start, t.sales_end, e.status as event_status, e.starts_at as event_starts_at,
+              t.absorb_fees, t.sales_start, t.sales_end, e.status as event_status, e.starts_at as event_starts_at,
               e.ends_at as event_ends_at, e.published_at as event_published_at, e.time_zone as event_time_zone
        from catalogue.ticket_types t
        join catalogue.events e on e.id = t.event_id

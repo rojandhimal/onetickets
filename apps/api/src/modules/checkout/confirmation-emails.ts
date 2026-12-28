@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   confirmationPath,
+  formatAud,
   type CancellationPolicy,
   type OrderTicketsDto,
   type VenueInput,
@@ -157,6 +158,14 @@ export function confirmationEmail(
       '',
       ...tickets,
       '',
+      ...(order.pricing
+        ? [
+            order.pricing.buyerPaysCents === 0
+              ? 'Total: Free'
+              : `Total: ${formatAud(order.pricing.buyerPaysCents)} all-in, including GST.`,
+            '',
+          ]
+        : []),
       `See your tickets: ${new URL(confirmationPath(order.orderId, ticketKey), webUrl).href}`,
       'Open your tickets to show the QR at the door, save them for offline use or add the event to your calendar.',
       '',

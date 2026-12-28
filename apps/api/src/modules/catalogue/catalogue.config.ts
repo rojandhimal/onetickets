@@ -6,5 +6,9 @@ export interface CatalogueConfig {
 }
 
 export function loadCatalogueConfig(env: NodeJS.ProcessEnv = process.env): CatalogueConfig {
-  return { paidTickets: env.FEATURE_PAID_TICKETS === 'on' };
+  return {
+    get paidTickets() {
+      return env.FEATURE_PAID_TICKETS === 'on';
+    },
+  };
 }

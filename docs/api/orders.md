@@ -52,3 +52,11 @@ For the confirmation screen and the link in the ticket email.
 - **Success:** `200` with `OrderTicketsDto` (as above, without `ticketKey`).
 - **Errors:** `404 order_not_found` for a wrong id, a wrong, missing or expired key, or a key to
   another order, all alike. Keys work until the event ends plus 7 days.
+
+## Prices on orders (S4-2)
+
+Free checkout refuses any paid ticket with `422 payment_required` and rolls back the order. Each
+order stores the all-in price at booking. While `FEATURE_PAID_TICKETS=on`, and always for a paid
+order, `OrderTicketsDto` includes `pricing` (`BuyerPricingDto`): currency, quantity, ticket price,
+buyer fees and the all-in total. The confirmation email shows the same total. See
+[pricing](../backend/pricing.md).

@@ -6,7 +6,7 @@ import type { EventDraftDto } from '@onetickets/shared';
 import type { NextFunction, Response } from 'express';
 import sharp from 'sharp';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BANNER_UPLOAD_WINDOW_MS,
   BANNER_UPLOADS_PER_WINDOW,
@@ -659,12 +659,19 @@ describe('events and ticket types API', () => {
   });
 
   describe('the "from" price', () => {
+    beforeEach(() => {
+      vi.stubEnv('FEATURE_PAID_TICKETS', 'on');
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     /** A live event with a General admission and a VIP type, priced and timed directly. */
     async function liveWithTwoTypes(general: { cents: number; onSale: boolean }, vip: number) {
       const live = await publish(await publishable());
       const ticket = { ...live.ticketTypes[0]!, id: undefined, sold: undefined, name: 'VIP' };
       await as(owner).post(`${events()}/${live.id}/ticket-types`, ticket).expect(201);
-      // Paid tickets are off in the api, so set prices the way Sprint 4's flag will allow.
+      // Set prices directly to exercise public pricing independently of payout onboarding.
       await withOwner((client) =>
         client.query(
           `update catalogue.ticket_types
@@ -704,18 +711,18 @@ describe('events and ticket types API', () => {
     it('counts only the types on sale, on the page, the card and the filter alike', async () => {
       // A free type that isn't on sale yet doesn't make the event free.
       const live = await liveWithTwoTypes({ cents: 0, onSale: false }, 4500);
-      const page = await expectEverywhere(live.slug!, 4500);
+      const page = await expectEverywhere(live.slug!, 4805);
       expect(page.ticketTypes).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ allInPriceCents: 0, onSale: false }),
-          expect.objectContaining({ allInPriceCents: 4500, onSale: true }),
+          expect.objectContaining({ allInPriceCents: 4805, onSale: true }),
         ]),
       );
     });
 
     it('takes the cheapest on sale when several are', async () => {
       const live = await liveWithTwoTypes({ cents: 1200, onSale: true }, 4500);
-      await expectEverywhere(live.slug!, 1200);
+      await expectEverywhere(live.slug!, 1303);
     });
 
     it('falls back to every type when none is on sale', async () => {
@@ -728,7 +735,7 @@ describe('events and ticket types API', () => {
           [live.id],
         ),
       );
-      await expectEverywhere(live.slug!, 1200);
+      await expectEverywhere(live.slug!, 1303);
     });
 
     it("decides what is on sale exactly as the event page's ticket types do", async () => {
