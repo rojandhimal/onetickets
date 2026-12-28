@@ -2,6 +2,16 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-28 (Cursor) — SEC-9
+
+- **Done:** Recorded SEC-29 as merged (#148, `95da2a5`) and added backlog items SEC-30 and DES-12.
+  SEC-9 [#149](https://github.com/rojandhimal/onetickets/pull/149): hourly cleanup of spent magic
+  links and OAuth states, expired sessions and old rate-limit rows, through a restricted database
+  function in migration 0018 (after S4-2's 0017).
+- **Next:** Independent QA and Security reviews of #149. Audit-log deletion after one year remains
+  separate.
+- **Blocked:** Docker unavailable locally; integration and e2e tests run in CI.
+
 ## 2026-12-27 (Cursor) — SEC-29
 
 - **Done:** Recorded SEC-15 as merged (#145, `3fa20fe`). SEC-29

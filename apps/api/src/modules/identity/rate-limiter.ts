@@ -29,6 +29,13 @@ export class RateLimiter {
   constructor(private readonly uow: UnitOfWork) {}
 
   async hit(...limits: Limit[]): Promise<void> {
+    // Cleanup removes counters 24 hours after their window starts. A rolling limit reads the
+    // current and previous windows, so windows must be at most 12 hours (SEC-9).
+    for (const limit of limits) {
+      if (limit.windowMs > 12 * 60 * 60_000) {
+        throw new Error('Rate-limit windows cannot be longer than 12 hours.');
+      }
+    }
     const now = Date.now();
     const over = await this.uow.run({}, async (tx) => {
       const results: boolean[] = [];

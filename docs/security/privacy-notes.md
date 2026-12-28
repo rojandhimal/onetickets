@@ -5,13 +5,13 @@ New personal data fields are listed here with purpose and retention (security ch
 
 ## Ask the organiser contact form (SEC-13)
 
-| Field / data                         | Purpose                                                          | Retention                                                                                         |
-| ------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Sender `fromEmail`                   | So the organiser can reply (placed in email Reply-To only)       | Not stored in Postgres. Lives only in the forwarded SES/SMTP message and provider mail logs.      |
-| Optional sender `fromName`           | Display name in the forwarded email                              | Same as `fromEmail`: not stored by OneTickets.                                                    |
-| Message body                         | Question or note for the organiser                               | Same: forwarded only, not stored.                                                                 |
-| Client IP (hashed in rate-limit key) | Abuse / spam rate limits (`ask:ip`, `ask:email`, `ask:global`)   | Opaque SHA-256 keys in `identity.rate_limits` until SEC-9 cleanup. Raw IP is never written there. |
-| Organiser `contact_email`            | Delivery target; already collected for booking Reply-To (SEC-20) | Unchanged: on the event row, organiser-private, never on public API responses.                    |
+| Field / data                         | Purpose                                                          | Retention                                                                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sender `fromEmail`                   | So the organiser can reply (placed in email Reply-To only)       | Not stored in Postgres. Lives only in the forwarded SES/SMTP message and provider mail logs.                                                      |
+| Optional sender `fromName`           | Display name in the forwarded email                              | Same as `fromEmail`: not stored by OneTickets.                                                                                                    |
+| Message body                         | Question or note for the organiser                               | Same: forwarded only, not stored.                                                                                                                 |
+| Client IP (hashed in rate-limit key) | Abuse / spam rate limits (`ask:ip`, `ask:email`, `ask:global`)   | Opaque SHA-256 keys in `identity.rate_limits`, deleted by hourly cleanup 24 hours after the window starts (SEC-9). Raw IP is never written there. |
+| Organiser `contact_email`            | Delivery target; already collected for booking Reply-To (SEC-20) | Unchanged: on the event row, organiser-private, never on public API responses.                                                                    |
 
 **Collection.** The public form is optional. We collect only what is needed to deliver one email.
 **Use.** Forward to the organiser's saved contact address. OneTickets is not a party to the reply.
@@ -40,6 +40,16 @@ Until decided, attendees can still reply to booking confirmation mail (organiser
 
 ## Banner upload rate limits (SEC-15)
 
-| Field / data                       | Purpose                                       | Retention                                                                                            |
-| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| User id (hashed in rate-limit key) | Limit banner uploads per user (`banner:user`) | Opaque SHA-256 keys in `identity.rate_limits`, with the same retention as other rate-limit counters. |
+| Field / data                       | Purpose                                       | Retention                                                                                                          |
+| ---------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| User id (hashed in rate-limit key) | Limit banner uploads per user (`banner:user`) | Opaque SHA-256 keys in `identity.rate_limits`, deleted by hourly cleanup 24 hours after the window starts (SEC-9). |
+
+## Authentication data retention (SEC-9)
+
+| Field / data                                                     | Purpose                   | Retention                                                                  |
+| ---------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| Email and organiser name on magic links; email on attendee links | Sign-in and ticket access | Deleted by the hourly cleanup once the link is used, superseded or expired |
+| OAuth state, PKCE verifier, nonce and organiser name             | Google sign-in in flight  | Deleted by the hourly cleanup once used or expired                         |
+| Organiser and attendee sessions                                  | Keep the user signed in   | Deleted by the hourly cleanup once revoked, expired or idle for 7 days     |
+
+See [authentication data cleanup](../backend/auth-cleanup.md).

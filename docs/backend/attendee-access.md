@@ -52,8 +52,9 @@ remain independent. Sign-out revokes the attendee session server-side.
 Migration 0012 adds FORCE-RLS `identity.attendee_links` and `identity.attendee_sessions`.
 Like existing auth tables, the app resolves credentials by hash; updates are limited
 to consumption/revocation/last-seen columns. The worker has select/delete for SEC-9 cleanup.
-The email is personal data used to bind ticket access. Cleanup scheduling and retention
-of spent/expired credentials remain SEC-9's pre-launch work. No new personal data is logged.
+The email is personal data used to bind ticket access. The hourly
+[authentication data cleanup](auth-cleanup.md) deletes used or expired attendee links and
+revoked, idle or expired attendee sessions (SEC-9). No new personal data is logged.
 
 After validating the session, reads use `app.attendee_email` in a transaction. It has
 SELECT-only policies for matching orders and their tickets. The unit of work clears that
