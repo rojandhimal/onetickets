@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
+/**
+ * The user the device recorded the check-in for (SEC-28). The API refuses the check-in when the
+ * session belongs to someone else.
+ */
+const ownerUserId = z.string().min(1).max(128).optional();
+
 /** Online door scan (S3-2). Offline sync (S3-3) reuses the same body with clientCheckInId. */
 export const checkInScanBody = z.object({
+  ownerUserId,
   /** Base64url QR token from the ticket stub. */
   token: z.string().min(1).max(256),
   /** Door label shown on already-in results, e.g. "Main door". */
@@ -15,6 +22,7 @@ export type CheckInScanBody = z.infer<typeof checkInScanBody>;
 
 /** Check in from the name-search fallback (S3-4). Same result shape as a QR scan. */
 export const checkInByNameBody = z.object({
+  ownerUserId,
   ticketId: z.string().uuid(),
   doorName: z.string().trim().min(1).max(64),
   clientCheckInId: z.string().uuid().optional(),
@@ -129,6 +137,10 @@ export type AcknowledgeCheckInConflictParams = z.infer<typeof acknowledgeCheckIn
 
 /** Live door header / organiser tally (S3-5). */
 export interface CheckInCountDto {
+  /** Signed-in user, so a shared phone can clear another user's door data (SEC-28). */
+  userId?: string;
+  /** Event time zone for showing the end time. */
+  timeZone?: string;
   /** Current event end, so an online scanner follows changes to the event time (SEC-27). */
   endsAt?: string | null;
   /** Server time, used to correct the device clock for event-end cleanup. */
@@ -194,6 +206,10 @@ export interface OfflinePackCheckInDto {
 export interface OfflinePackDto {
   organisationId: string;
   eventId: string;
+  /** User who downloaded the pack. The device keeps the pack and its queued scans for them only. */
+  userId?: string;
+  /** Event time zone for showing the end time while offline. */
+  timeZone?: string;
   downloadedAt: string;
   /** Event end. Packs saved before SEC-27 have no end time and are deleted from the device. */
   endsAt?: string | null;

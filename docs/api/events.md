@@ -164,30 +164,30 @@ No session needed. Only published events are visible; drafts are `404 event_not_
 
 ## Errors
 
-| Status | `code`                   | When                                                                          |
-| ------ | ------------------------ | ----------------------------------------------------------------------------- |
-| 404    | `event_not_found`        | No such event in this organisation, or not published (public routes)          |
-| 404    | `ticket_type_not_found`  | No such ticket type on this event                                             |
-| 409    | `stale_draft`            | Autosave sent an old `version`; `current` holds the draft as it is            |
-| 409    | `last_ticket_type`       | Removing the only ticket type of a live event                                 |
-| 409    | `tickets_sold_or_held`   | Capacity below the tickets sold or held, or removing such a type              |
-| 408    | `upload_timeout`         | Banner body did not arrive in time                                            |
-| 413    | `image_too_large`        | Banner over 10 MB                                                             |
-| 415    | `unsupported_image`      | Banner is not a readable JPEG, PNG or WebP                                    |
-| 422    | `invalid_request`        | Validation failed; `field` names the first bad field                          |
-| 422    | `ends_before_start`      | The end would be at or before the start                                       |
-| 422    | `starts_in_past`         | Moving `startsAt` of a live event into the past                               |
-| 422    | `unknown_place`          | `placeId` on a `place` venue was not found in `PlacesProvider`                |
-| 422    | `sales_end_before_start` | A ticket type would stop selling before it starts                             |
-| 422    | `paid_tickets_disabled`  | A price above 0 while the `paid_tickets` flag is off                          |
-| 422    | `fees_exceed_price`      | Absorbed fees are more than the ticket's face price                           |
-| 422    | `payouts_required`       | Adding or changing a paid ticket on a live event without charge-ready payouts |
-| 422    | `invalid_quantity`       | A checkout quote asks for more than the per-order limit                       |
-| 422    | `not_ready`              | Publishing with something missing; see `missing`                              |
-| 422    | `required_when_live`     | Clearing the venue of a live event                                            |
-| 429    | `rate_limited`           | Ask-organiser or other send caps; banner upload limit per user                |
-| 503    | `banner_busy`            | Banner upload capacity of this API process is full                            |
-| 404    | `not_found`              | Ask-organiser while `FEATURE_ASK_ORGANISER` is off                            |
+| Status | `code`                   | When                                                                                                                                          |
+| ------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 404    | `event_not_found`        | No such event in this organisation, or not published (public routes)                                                                          |
+| 404    | `ticket_type_not_found`  | No such ticket type on this event                                                                                                             |
+| 409    | `stale_draft`            | Autosave sent an old `version`; `current` holds the draft as it is                                                                            |
+| 409    | `last_ticket_type`       | Removing the only ticket type of a live event                                                                                                 |
+| 409    | `tickets_sold_or_held`   | Capacity below the tickets sold or held, or removing such a type                                                                              |
+| 408    | `upload_timeout`         | Banner body did not arrive in time                                                                                                            |
+| 413    | `image_too_large`        | Banner over 10 MB                                                                                                                             |
+| 415    | `unsupported_image`      | Banner is not a readable JPEG, PNG or WebP                                                                                                    |
+| 422    | `invalid_request`        | Validation failed; `field` names the first bad field                                                                                          |
+| 422    | `ends_before_start`      | The end would be at or before the start                                                                                                       |
+| 422    | `starts_in_past`         | Moving `startsAt` of a live event into the past                                                                                               |
+| 422    | `unknown_place`          | `placeId` on a `place` venue was not found in `PlacesProvider`                                                                                |
+| 422    | `sales_end_before_start` | A ticket type would stop selling before it starts                                                                                             |
+| 422    | `paid_tickets_disabled`  | A price above 0 while the `paid_tickets` flag is off                                                                                          |
+| 422    | `fees_exceed_price`      | Absorbed fees are more than the ticket's face price                                                                                           |
+| 422    | `payouts_required`       | Adding or changing a paid ticket on a live event without charge-ready payouts                                                                 |
+| 422    | `invalid_quantity`       | A checkout quote asks for more than the per-order limit                                                                                       |
+| 422    | `not_ready`              | Publishing with something missing; see `missing`                                                                                              |
+| 422    | `required_when_live`     | Clearing the venue of a live event                                                                                                            |
+| 429    | `rate_limited`           | Ask-organiser or other send caps; banner upload limit per user (`reason: concurrent_uploads` when the user already has two uploads in flight) |
+| 503    | `banner_busy`            | Banner upload capacity of this API process is full                                                                                            |
+| 404    | `not_found`              | Ask-organiser while `FEATURE_ASK_ORGANISER` is off                                                                                            |
 
 Validation messages for ticket types are codes too: `max_per_order_over_capacity` and
 `sales_end_before_start`.

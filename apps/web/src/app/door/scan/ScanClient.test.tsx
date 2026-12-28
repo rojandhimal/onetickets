@@ -20,6 +20,7 @@ let endsAt: number;
 function pack(): OfflinePackDto {
   return {
     organisationId: ORG,
+    userId: '44444444-4444-4444-8444-444444444444',
     eventId: EVENT,
     downloadedAt: new Date().toISOString(),
     endsAt: new Date(endsAt).toISOString(),
@@ -161,6 +162,7 @@ describe('ScanClient at event end (SEC-27)', () => {
     await recordOfflineScan(saved, {
       id: 'scan-1',
       organisationId: ORG,
+      userId: '44444444-4444-4444-8444-444444444444',
       eventId: EVENT,
       doorName: 'Main door',
       clientCheckInId: '66666666-6666-4666-8666-666666666666',

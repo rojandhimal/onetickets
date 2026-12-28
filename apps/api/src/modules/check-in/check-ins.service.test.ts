@@ -79,12 +79,19 @@ describe('CheckInsService.offlinePack', () => {
     };
     const service = new CheckInsService(
       uow as never,
-      { packTickets, packCheckIns, eventEnd } as never,
+      {
+        packTickets,
+        packCheckIns,
+        eventEnd,
+        eventTimeZone: vi.fn().mockResolvedValue('Australia/Perth'),
+      } as never,
       null,
     );
     const pack = await service.offlinePack(ORG_ID, EVENT_ID, USER_ID);
     expect(pack).toMatchObject({
       organisationId: ORG_ID,
+      userId: USER_ID,
+      timeZone: 'Australia/Perth',
       eventId: EVENT_ID,
       tickets: [],
       endsAt: endsAt.toISOString(),
@@ -115,7 +122,12 @@ describe('CheckInsService.offlinePack after the event (SEC-27)', () => {
       };
       const service = new CheckInsService(
         uow as never,
-        { packTickets, packCheckIns, eventEnd } as never,
+        {
+          packTickets,
+          packCheckIns,
+          eventEnd,
+          eventTimeZone: vi.fn().mockResolvedValue('Australia/Perth'),
+        } as never,
         null,
       );
       const pack = await service.offlinePack(ORG_ID, EVENT_ID, USER_ID);
@@ -157,10 +169,17 @@ describe('CheckInsService.count', () => {
     const eventEnd = vi.fn().mockResolvedValue(new Date('2027-01-10T10:00:00Z'));
     const service = new CheckInsService(
       uow as never,
-      { counts, doorStats, eventEnd } as never,
+      {
+        counts,
+        doorStats,
+        eventEnd,
+        eventTimeZone: vi.fn().mockResolvedValue('Australia/Perth'),
+      } as never,
       null,
     );
     await expect(service.count(ORG_ID, EVENT_ID, USER_ID)).resolves.toEqual({
+      userId: USER_ID,
+      timeZone: 'Australia/Perth',
       endsAt: '2027-01-10T10:00:00.000Z',
       serverTime: expect.any(String),
       checkedIn: 3,

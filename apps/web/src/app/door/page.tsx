@@ -18,5 +18,11 @@ export default async function DoorPage() {
   if (!organisation) redirect('/organiser/setup');
   if (!can(organisation.role, 'scanTickets')) redirect('/organiser');
 
-  return <DoorClient organisationId={organisation.id} organisationName={organisation.name} />;
+  return (
+    <DoorClient
+      organisationId={organisation.id}
+      organisationName={organisation.name}
+      userId={session.user.id}
+    />
+  );
 }

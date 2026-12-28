@@ -82,4 +82,6 @@ export interface ApiErrorBody {
   message: string;
   /** For 422 invalid_request: the first request field that failed. */
   field?: string;
+  /** Distinguishes concurrent banner uploads from the per-user upload limit (DES-12). */
+  reason?: 'concurrent_uploads';
 }

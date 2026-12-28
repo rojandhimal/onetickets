@@ -2,6 +2,19 @@
 
 Newest first. Format: date, Done, Next, Blocked.
 
+## 2026-12-29 (Cursor) — S4-2 review fixes
+
+- **Done:** Fixed both blockers from the QA, Security and Design reviews of
+  [#144](https://github.com/rojandhimal/onetickets/pull/144). Database triggers in migration 0017
+  refuse to issue, reserve or renew paid tickets, so an older api can't give them away after a
+  rollback. Choosing Paid without a price now shows the error and keeps the choice. Also: no holds
+  on paid tickets, a clear message when a ticket becomes paid during checkout, retry focus and size,
+  pasted prices such as `A$1,000`, and a way to switch a paid ticket to free while the flag is off.
+- **Next:** QA, Security and ProductDesign re-reviews on #144. S4-3/S4-4 must replace the ticket
+  trigger's check with a verified payment.
+- **Blocked:** Nothing for review. The fee rates and R5 still need tegs before buyers see paid
+  tickets.
+
 ## 2026-12-27 (Cursor) — S4-2 fee calculator and all-in pricing
 
 - **Done:** S4-2 ([#144](https://github.com/rojandhimal/onetickets/pull/144)) behind
