@@ -399,12 +399,11 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
       ticket({ name: 'Paid entry', priceCents: 0 }),
       owner,
     ).expect(201);
-    const types = (await get(base(free), owner).expect(200)).body.ticketTypes as {
-      id: string;
-    }[];
+    const twoTypes = (await get(base(free), owner).expect(200)).body as EventDraftDto;
+    const types = twoTypes.ticketTypes;
     const freeHold = (await hold(types[0]!.id).expect(201)).body as HoldDto;
     const second = (await hold(types[1]!.id).expect(201)).body as HoldDto;
-    await edit(free, { name: 'Paid entry' }, 1).expect(200);
+    await edit(twoTypes, { name: 'Paid entry' }, 1).expect(200);
     expect((await book([freeHold, second]).expect(422)).body.code).toBe('payment_required');
 
     const counts = await withOwner(async (c) => {
