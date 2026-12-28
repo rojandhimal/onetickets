@@ -467,6 +467,11 @@ export class EventsService {
     });
   }
 
+  /** Who sells a published event's tickets. */
+  async publishedOrganisationId(slug: string): Promise<string | null> {
+    return this.uow.run({}, (tx) => this.events.publishedOrganisationId(tx, slug));
+  }
+
   /** Whether new paid-ticket screens are on for this request. */
   paidTicketsEnabled(): boolean {
     return this.config.paidTickets;
@@ -818,8 +823,10 @@ export class EventsService {
  * deleting a type that has tickets sold or held.
  */
 function inventoryConflict(error: unknown): never {
-  const code = (error as { code?: string }).code;
-  if (code === '23514' || code === '23001') {
+  const { code, table } = error as { code?: string; table?: string };
+  // A paid order keeps its ticket type on record, even after its hold has lapsed.
+  const onAnOrder = code === '23503' && table === 'order_lines';
+  if (code === '23514' || code === '23001' || onAnOrder) {
     throw new ApiError(
       HttpStatus.CONFLICT,
       'tickets_sold_or_held',

@@ -23,3 +23,20 @@ export function holdsDigest(holds: ReadonlyArray<{ id: string; token: string }>)
   }
   return hash.digest();
 }
+
+/**
+ * The same for a paid order. It covers the buyer's details too, so correcting an email after a
+ * decline can't silently reuse the order with the old one, and it never equals a free order's.
+ */
+export function paidRequestDigest(body: {
+  holds: ReadonlyArray<{ id: string; token: string }>;
+  name: string;
+  email: string;
+  marketingOptIn: boolean;
+}): Buffer {
+  return createHash('sha256')
+    .update('paid\0')
+    .update(holdsDigest(body.holds))
+    .update(JSON.stringify([body.name, body.email, body.marketingOptIn]))
+    .digest();
+}

@@ -1,18 +1,31 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type {
   ConnectAccountLinkBody,
   ConnectAccountLinkDto,
   ConnectState,
   ConnectStatusDto,
 } from '@onetickets/shared';
-import { UnitOfWork } from '../../database/database.module.js';
+import { setScope, UnitOfWork } from '../../database/database.module.js';
 import { ApiError, recordAudit } from '../identity/index.js';
 import { ConnectRepository } from './connect.repository.js';
 import { PAYMENTS_CONFIG, type PaymentsConfig } from './payments.config.js';
 import { STRIPE_CONNECT_GATEWAY, type StripeConnectGateway } from './stripe-connect.gateway.js';
 
+/** The connected account that sells an organisation's tickets (ADR 0010). */
+export interface Seller {
+  accountId: string;
+  name: string;
+  statementDescriptor: string | null;
+}
+
+/** How long to leave Stripe alone after looking up an account's seller details. */
+const SELLER_LOOKUP_MS = 5 * 60_000;
+
 @Injectable()
 export class ConnectService {
+  private readonly logger = new Logger(ConnectService.name);
+  private readonly lookedUp = new Map<string, number>();
+
   constructor(
     private readonly uow: UnitOfWork,
     private readonly connect: ConnectRepository,
@@ -127,8 +140,44 @@ export class ConnectService {
           snapshot.bankName,
         ],
       );
-      return { ok: true as const, organisationId: rows[0]?.id ?? null };
+      const organisationId = rows[0]?.id ?? null;
+      if (organisationId) {
+        await setScope(tx, { organisationId });
+        await this.connect.setSellerDetails(tx, organisationId, snapshot);
+      }
+      return { ok: true as const, organisationId };
     });
+  }
+
+  /** Who sells this organisation's tickets, or null while its account can't take charges. */
+  async seller(organisationId: string): Promise<Seller | null> {
+    const row = await this.uow.run({ organisationId }, (tx) =>
+      this.connect.seller(tx, organisationId),
+    );
+    if (!row?.stripe_account_id || !row.stripe_charges_enabled) return null;
+    let businessName = row.stripe_business_name;
+    let statementDescriptor = row.stripe_statement_descriptor;
+    // Accounts set up before these were stored: ask Stripe, outside any transaction.
+    if (
+      (!businessName || !statementDescriptor) &&
+      Date.now() - (this.lookedUp.get(organisationId) ?? 0) > SELLER_LOOKUP_MS
+    ) {
+      this.lookedUp.set(organisationId, Date.now());
+      try {
+        const snapshot = await this.stripe.retrieveAccount(row.stripe_account_id);
+        ({ businessName, statementDescriptor } = snapshot);
+        await this.uow.run({ organisationId }, (tx) =>
+          this.connect.setSellerDetails(tx, organisationId, snapshot),
+        );
+      } catch {
+        this.logger.warn('Could not read seller details from Stripe; using the organiser name');
+      }
+    }
+    return {
+      accountId: row.stripe_account_id,
+      name: businessName ?? row.name,
+      statementDescriptor,
+    };
   }
 
   /** Used by catalogue publish when paid types exist. */

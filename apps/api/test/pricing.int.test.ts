@@ -564,7 +564,10 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
     await withOwner((c) =>
       c.query(
         `update checkout.orders set ticket_price_cents = 10000, buyer_fees_cents = 670,
-                buyer_pays_cents = 10670 where id = $1`,
+                buyer_pays_cents = 10670, booking_fee_cents = 400, processing_fee_cents = 230,
+                added_gst_cents = 40, platform_revenue_cents = 670, organiser_net_cents = 10000,
+                requires_payment = true
+          where id = $1`,
         [order.orderId],
       ),
     );
@@ -617,11 +620,17 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
     }
   });
 
-  it('refuses to reserve or renew paid tickets until paid checkout exists', async () => {
+  it('holds paid tickets at the price shown, and never lets a free hold cover a paid ticket', async () => {
     const paid = await livePaid();
     const typeId = paid.ticketTypes[0]!.id;
-    const refused = await hold(typeId).expect(422);
-    expect(refused.body.code).toBe('payment_required');
+    const held = (await hold(typeId, 2).expect(201)).body as HoldDto;
+    await post(`/public/holds/${held.id}/renew`, { token: held.token }).expect(200);
+    const saved = await withOwner((c) =>
+      c.query('select accepted_price_cents from inventory.holds where id = $1', [held.id]),
+    );
+    expect(saved.rows[0].accepted_price_cents).toBe(5000);
+    // A paid hold is no way into free checkout.
+    expect((await book([held]).expect(422)).body.code).toBe('payment_required');
 
     const live = await publish(await draft());
     const earlier = (await hold(live.ticketTypes[0]!.id).expect(201)).body as HoldDto;
@@ -630,10 +639,12 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
       token: earlier.token,
     }).expect(422);
     expect(renewed.body.code).toBe('payment_required');
+    await post(`/public/holds/${earlier.id}/release`, { token: earlier.token }).expect(200);
 
-    // Replacing a free hold with a refused paid one keeps the original hold.
+    // With paid tickets off, a refused paid hold leaves the free one it would replace alone.
     const free = await publish(await draft());
     const freeHold = (await hold(free.ticketTypes[0]!.id).expect(201)).body as HoldDto;
+    vi.stubEnv('FEATURE_PAID_TICKETS', '');
     await post('/public/holds', {
       ticketTypeId: typeId,
       quantity: 1,
@@ -641,7 +652,6 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
       previousToken: freeHold.token,
     }).expect(422);
 
-    await post(`/public/holds/${earlier.id}/release`, { token: earlier.token }).expect(200);
     const stock = await withOwner((c) =>
       c.query(
         'select ticket_type_id, held, sold from inventory.ticket_inventory where organisation_id = $1',
@@ -649,7 +659,7 @@ describe('fee calculator and all-in pricing (S4-2, INV-10)', () => {
       ),
     );
     const byType = new Map(stock.rows.map((r) => [r.ticket_type_id, [r.held, r.sold]]));
-    expect(byType.get(typeId)).toEqual([0, 0]);
+    expect(byType.get(typeId)).toEqual([2, 0]);
     expect(byType.get(live.ticketTypes[0]!.id)).toEqual([0, 0]);
     expect(byType.get(free.ticketTypes[0]!.id)).toEqual([1, 0]);
   });

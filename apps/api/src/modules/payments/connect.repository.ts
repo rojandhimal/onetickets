@@ -11,8 +11,40 @@ export type OrgConnectRow = {
   stripe_bank_name: string | null;
 };
 
+export type SellerRow = {
+  name: string;
+  stripe_account_id: string | null;
+  stripe_charges_enabled: boolean;
+  stripe_business_name: string | null;
+  stripe_statement_descriptor: string | null;
+};
+
 @Injectable()
 export class ConnectRepository {
+  /** The organisation in scope as the seller of its tickets. */
+  async seller(tx: pg.PoolClient, organisationId: string): Promise<SellerRow | null> {
+    const { rows } = await tx.query<SellerRow>(
+      `select name, stripe_account_id, stripe_charges_enabled, stripe_business_name,
+              stripe_statement_descriptor
+         from identity.organisations where id = $1`,
+      [organisationId],
+    );
+    return rows[0] ?? null;
+  }
+
+  async setSellerDetails(
+    tx: pg.PoolClient,
+    organisationId: string,
+    details: { businessName: string | null; statementDescriptor: string | null },
+  ): Promise<void> {
+    await tx.query(
+      `update identity.organisations
+          set stripe_business_name = $2, stripe_statement_descriptor = $3
+        where id = $1`,
+      [organisationId, details.businessName, details.statementDescriptor],
+    );
+  }
+
   async getOrganisation(tx: pg.PoolClient, organisationId: string): Promise<OrgConnectRow | null> {
     const { rows } = await tx.query<OrgConnectRow>(
       `select id, stripe_account_id, stripe_charges_enabled, stripe_payouts_enabled,

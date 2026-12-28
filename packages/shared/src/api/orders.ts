@@ -42,6 +42,11 @@ export interface OrderTicketsDto {
   tickets: TicketDto[];
   /** The all-in price recorded when the order was booked. */
   pricing?: BuyerPricingDto;
+  /**
+   * Only on a paid order whose tickets aren't issued yet. `processing`: Stripe has the payment and
+   * we're waiting for its confirmation. `incomplete`: nothing has been charged.
+   */
+  payment?: 'processing' | 'incomplete';
 }
 
 export interface CreatedOrderDto extends OrderTicketsDto {

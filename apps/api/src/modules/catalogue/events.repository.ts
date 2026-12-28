@@ -314,6 +314,14 @@ export class EventsRepository {
     return rowCount === 1;
   }
 
+  async publishedOrganisationId(tx: pg.PoolClient, slug: string): Promise<string | null> {
+    const { rows } = await tx.query<{ organisation_id: string }>(
+      "select organisation_id from catalogue.events where slug = $1 and status = 'published'",
+      [slug],
+    );
+    return rows[0]?.organisation_id ?? null;
+  }
+
   async removeTicketType(
     tx: pg.PoolClient,
     eventId: string,

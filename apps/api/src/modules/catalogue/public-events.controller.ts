@@ -23,8 +23,9 @@ import {
   type PublicEventDto,
 } from '@onetickets/shared';
 import type { Response } from 'express';
+import { createHash } from 'node:crypto';
 import { PUBLIC_CACHE } from '../../http.js';
-import { ApiError, type AppRequest, Public, ZodBody } from '../identity/index.js';
+import { ApiError, type AppRequest, Public, RateLimiter, ZodBody } from '../identity/index.js';
 import { AskOrganiserService } from './ask-organiser.js';
 import { BANNER_KEY } from './banner-storage.js';
 import { EventsService } from './events.service.js';
@@ -39,6 +40,7 @@ export class PublicEventsController {
   constructor(
     private readonly events: EventsService,
     private readonly askOrganiser: AskOrganiserService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   @Get('events')
@@ -76,8 +78,19 @@ export class PublicEventsController {
   async pricing(
     @Param('slug') slug: string,
     @Body(new ZodBody(checkoutPricingBody)) body: CheckoutPricingBody,
+    @Req() request: AppRequest,
   ): Promise<BuyerPricingDto> {
     if (slug.length > 80 || !SLUG.test(slug)) throw notFound();
+    // One quote per change of quantity; far more than a person needs, even on a shared address.
+    await this.limiter.hit({
+      key: `pricing:ip:${createHash('sha256')
+        .update(request.ip ?? 'unknown')
+        .digest('base64url')}`,
+      max: 120,
+      windowMs: 60_000,
+      rolling: true,
+      stopCountingAtLimit: true,
+    });
     return this.events.checkoutPricing(slug, body);
   }
 
