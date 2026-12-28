@@ -26,7 +26,7 @@ import { loadTurnstileSecret, Turnstile } from './turnstile.js';
 @Module({
   imports: [NotificationsModule],
   controllers: [AuthController, AttendeeAuthController, OrganisationsController],
-  exports: [RateLimiter, AttendeeAuthService],
+  exports: [RateLimiter, AttendeeAuthService, Turnstile],
   providers: [
     { provide: AUTH_CONFIG, useFactory: () => loadAuthConfig() },
     AuthService,

@@ -3,7 +3,9 @@ import { DatabaseModule } from '../../database/database.module.js';
 import { ConnectController } from './connect.controller.js';
 import { ConnectRepository } from './connect.repository.js';
 import { ConnectService } from './connect.service.js';
-import { loadPaymentsConfig, PAYMENTS_CONFIG } from './payments.config.js';
+import { FakePaymentGateway, PAYMENT_GATEWAY, StripePaymentGateway } from './payment.gateway.js';
+import { loadPaymentsConfig, PAYMENTS_CONFIG, useFakeStripe } from './payments.config.js';
+import { PaymentsRepository } from './payments.repository.js';
 import {
   FakeStripeConnectGateway,
   LiveStripeConnectGateway,
@@ -20,16 +22,30 @@ import { StripeWebhookController } from './stripe-webhook.controller.js';
       provide: STRIPE_CONNECT_GATEWAY,
       useFactory: (config: ReturnType<typeof loadPaymentsConfig>) => {
         // Tests set STRIPE_CONNECT_FAKE=true so CI never calls Stripe.
-        if (process.env.STRIPE_CONNECT_FAKE === 'true') {
+        if (useFakeStripe()) {
           return new FakeStripeConnectGateway();
         }
         return new LiveStripeConnectGateway(config);
       },
       inject: [PAYMENTS_CONFIG],
     },
+    {
+      provide: PAYMENT_GATEWAY,
+      useFactory: (config: ReturnType<typeof loadPaymentsConfig>) =>
+        useFakeStripe() ? new FakePaymentGateway() : new StripePaymentGateway(config),
+      inject: [PAYMENTS_CONFIG],
+    },
     ConnectRepository,
     ConnectService,
+    PaymentsRepository,
   ],
-  exports: [ConnectService, ConnectRepository, PAYMENTS_CONFIG, STRIPE_CONNECT_GATEWAY],
+  exports: [
+    ConnectService,
+    ConnectRepository,
+    PaymentsRepository,
+    PAYMENTS_CONFIG,
+    PAYMENT_GATEWAY,
+    STRIPE_CONNECT_GATEWAY,
+  ],
 })
 export class PaymentsModule {}

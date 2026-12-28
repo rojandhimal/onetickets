@@ -4,7 +4,11 @@ import type pg from 'pg';
 import { UnitOfWork } from '../../database/database.module.js';
 import { ApiError } from '../identity/index.js';
 import { EventsService } from '../catalogue/index.js';
-import { HOLD_DURATION_SECONDS, MAX_HOLD_DURATION_SECONDS } from './inventory.config.js';
+import {
+  HOLD_DURATION_SECONDS,
+  MAX_HOLD_DURATION_SECONDS,
+  MAX_PAYMENT_HOLD_SECONDS,
+} from './inventory.config.js';
 import { HoldsRepository } from './holds.repository.js';
 import { hashHoldToken, newHoldToken } from './secrets.js';
 
@@ -15,6 +19,21 @@ const paymentRequired = () =>
     'These tickets need payment. Nothing was booked.',
   );
 
+/** A hold in a payment, still live and with its ticket's price locked. */
+export interface PaymentHold {
+  id: string;
+  ticketTypeId: string;
+  organisationId: string;
+  eventId: string;
+  quantity: number;
+}
+
+/** Less than this left and a payment could outlast the hold. */
+const MIN_PAYMENT_SECONDS = 45;
+
+const holdExpired = () =>
+  new ApiError(HttpStatus.GONE, 'hold_expired', 'That hold has expired or is no longer valid.');
+
 /** The database refuses the same writes, including when the price changes concurrently. */
 function translatePaymentError(error: unknown): never {
   if (
@@ -22,10 +41,16 @@ function translatePaymentError(error: unknown): never {
     error !== null &&
     'code' in error &&
     error.code === '23514' &&
-    'constraint' in error &&
-    error.constraint === 'paid_tickets_require_payment'
+    'constraint' in error
   ) {
-    throw paymentRequired();
+    if (error.constraint === 'paid_tickets_require_payment') throw paymentRequired();
+    if (error.constraint === 'hold_price_changed') {
+      throw new ApiError(
+        HttpStatus.CONFLICT,
+        'price_changed',
+        'The price just changed. Nothing was booked.',
+      );
+    }
   }
   throw error;
 }
@@ -79,9 +104,6 @@ export class HoldsService {
           'quantity',
         );
       }
-
-      // Paid checkout arrives in S4-3. Until then, paid tickets cannot reserve inventory.
-      if (summary.priceCents > 0) throw paymentRequired();
 
       // 3. If replacing a previous hold (e.g. quantity adjustment in stepper), release it first.
       if (body.previousHoldId && body.previousToken) {
@@ -138,6 +160,8 @@ export class HoldsService {
           quantity: body.quantity,
           tokenHash,
           expiresAt,
+          // onSale is false for paid tickets while FEATURE_PAID_TICKETS is off.
+          acceptedPriceCents: summary.priceCents,
         })
         .catch(translatePaymentError);
 
@@ -177,7 +201,9 @@ export class HoldsService {
       }
 
       const summary = await this.catalogue.ticketTypeSummary(tx, hold.ticket_type_id, now);
-      if (summary && summary.priceCents > 0) throw paymentRequired();
+      if (summary && summary.priceCents > 0 && hold.accepted_price_cents === 0) {
+        throw paymentRequired();
+      }
 
       const maxExpiry = new Date(hold.created_at.getTime() + MAX_HOLD_DURATION_SECONDS * 1000);
       if (maxExpiry.getTime() <= now.getTime()) {
@@ -252,6 +278,66 @@ export class HoldsService {
         status,
       };
     });
+  }
+
+  /** Checks a buyer's token for a hold before it is used in a payment. */
+  async verifyToken(
+    tx: pg.PoolClient,
+    holdId: string,
+    token: string,
+  ): Promise<{ organisationId: string }> {
+    const hold = await this.holds.findActiveHold(tx, holdId, hashHoldToken(token));
+    if (!hold) throw holdExpired();
+    return { organisationId: hold.organisation_id };
+  }
+
+  /**
+   * Makes sure holds outlast a payment attempt, in the caller's transaction. Throws hold_expired if
+   * any hold is gone or too old to extend, so the buyer is never charged for tickets we may resell.
+   */
+  async keepForPayment(
+    tx: pg.PoolClient,
+    holdIds: readonly string[],
+    seconds: number,
+  ): Promise<PaymentHold[]> {
+    const kept: PaymentHold[] = [];
+    // Sorted, like free checkout, so overlapping requests lock in the same order.
+    for (const id of [...holdIds].sort((a, b) => a.localeCompare(b))) {
+      const hold = await this.holds
+        .extendForPayment(tx, id, seconds, MAX_PAYMENT_HOLD_SECONDS)
+        .catch(translatePaymentError);
+      if (!hold || hold.seconds_left < MIN_PAYMENT_SECONDS) throw holdExpired();
+      kept.push({
+        id: hold.id,
+        ticketTypeId: hold.ticket_type_id,
+        organisationId: hold.organisation_id,
+        eventId: hold.event_id,
+        quantity: hold.quantity,
+      });
+    }
+    return kept;
+  }
+
+  /**
+   * Keeps whatever holds are still live, without failing if one is gone: Stripe has already
+   * answered, and that answer must be recorded either way. Once paid, the age limit doesn't apply.
+   */
+  async keepIfHeld(
+    tx: pg.PoolClient,
+    holdIds: readonly string[],
+    seconds: number,
+    { paid }: { paid: boolean },
+  ): Promise<void> {
+    for (const id of [...holdIds].sort((a, b) => a.localeCompare(b))) {
+      await tx.query('savepoint keep_hold');
+      try {
+        await this.holds.extendForPayment(tx, id, seconds, paid ? null : MAX_PAYMENT_HOLD_SECONDS);
+        await tx.query('release savepoint keep_hold');
+      } catch {
+        // A free ticket in the same order whose type became paid can't be extended (0019).
+        await tx.query('rollback to savepoint keep_hold');
+      }
+    }
   }
 
   /**

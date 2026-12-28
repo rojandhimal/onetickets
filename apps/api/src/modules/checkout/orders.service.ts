@@ -13,6 +13,7 @@ import { setScope, UnitOfWork } from '../../database/unit-of-work.js';
 import { EventsService } from '../catalogue/index.js';
 import { ApiError } from '../identity/index.js';
 import { HoldsService } from '../inventory/index.js';
+import { PaymentsRepository } from '../payments/index.js';
 import { TicketsService } from '../ticketing/index.js';
 import { ConfirmationEmails } from './confirmation-emails.js';
 import { OrdersRepository } from './orders.repository.js';
@@ -34,6 +35,7 @@ export class OrdersService {
     private readonly catalogue: EventsService,
     private readonly tickets: TicketsService,
     private readonly confirmations: ConfirmationEmails,
+    private readonly payments: PaymentsRepository,
   ) {}
 
   /**
@@ -43,7 +45,7 @@ export class OrdersService {
    */
   async create(body: CreateOrderBody, now = new Date(), ip = 'unknown'): Promise<CreatedOrderDto> {
     const digest = holdsDigest(body.holds);
-    const ticketKey = newTicketKey();
+    let ticketKey = '';
     const orderId = await this.uow.run({}, async (tx) => {
       const newId = randomUUID();
       if (!(await this.orders.claimRequest(tx, body.idempotencyKey, newId, digest))) {
@@ -58,7 +60,7 @@ export class OrdersService {
         await setScope(tx, { orderId: earlier.order_id });
         const order = await this.orders.find(tx, earlier.order_id);
         if (!order) throw orderNotFound();
-        await this.addKey(tx, order.id, order.event_id, ticketKey);
+        ticketKey = await this.issueKey(tx, order.id, order.event_id);
         return order.id;
       }
 
@@ -119,13 +121,8 @@ export class OrdersService {
         buyerName: body.name,
         buyerEmail: body.email,
         marketingOptIn: body.marketingOptIn,
-        pricing: {
-          currency: pricing.currency,
-          quantity: pricing.quantity,
-          ticketPriceCents: pricing.ticketPriceCents,
-          buyerFeesCents: pricing.buyerFeesCents,
-          buyerPaysCents: pricing.buyerPaysCents,
-        },
+        pricing,
+        requiresPayment: false,
       });
       for (const hold of converted) {
         await this.tickets.issue(tx, {
@@ -136,7 +133,7 @@ export class OrdersService {
           quantity: hold.quantity,
         });
       }
-      await this.addKey(tx, newId, eventId, ticketKey);
+      ticketKey = await this.issueKey(tx, newId, eventId);
       return newId;
     });
 
@@ -149,13 +146,23 @@ export class OrdersService {
 
   /** The order's tickets for whoever holds a key to it. A wrong id and a wrong key look alike. */
   async ticketsFor(orderId: string, ticketKey: string, now = new Date()): Promise<OrderTicketsDto> {
-    if (!TICKET_KEY_PATTERN.test(ticketKey)) throw orderNotFound();
     return this.uow.run({}, async (tx) => {
-      const opens = await this.orders.orderForKey(tx, hashTicketKey(ticketKey), now);
-      if (opens !== orderId) throw orderNotFound();
-      await setScope(tx, { orderId });
+      await this.authorise(tx, orderId, ticketKey, now);
       return this.view(tx, orderId);
     });
+  }
+
+  /** Puts the order in the transaction's scope if this key opens it. */
+  async authorise(
+    tx: pg.PoolClient,
+    orderId: string,
+    ticketKey: string,
+    now = new Date(),
+  ): Promise<void> {
+    if (!TICKET_KEY_PATTERN.test(ticketKey)) throw orderNotFound();
+    const opens = await this.orders.orderForKey(tx, hashTicketKey(ticketKey), now);
+    if (opens !== orderId) throw orderNotFound();
+    await setScope(tx, { orderId });
   }
 
   /** Restricted attendee reads preserve SELECT-only RLS; they never set order/tenant scope. */
@@ -177,11 +184,14 @@ export class OrdersService {
     return this.uow.run({ attendeeEmail: email }, (tx) => this.view(tx, orderId));
   }
 
-  private async addKey(tx: pg.PoolClient, orderId: string, eventId: string, key: string) {
+  /** A new key to the order. Only its hash is kept. */
+  async issueKey(tx: pg.PoolClient, orderId: string, eventId: string): Promise<string> {
+    const key = newTicketKey();
     const event = await this.catalogue.ticketEvent(tx, eventId);
     if (!event) throw orderNotFound();
     const expiresAt = new Date(Date.parse(event.endsAt) + KEY_DAYS_AFTER_EVENT * DAY_MS);
     await this.orders.insertKey(tx, orderId, hashTicketKey(key), expiresAt);
+    return key;
   }
 
   private async view(tx: pg.PoolClient, orderId: string): Promise<OrderTicketsDto> {
@@ -190,6 +200,9 @@ export class OrdersService {
     const event = await this.catalogue.ticketEvent(tx, order.event_id);
     if (!event) throw orderNotFound();
     const tickets = await this.tickets.forOrder(tx, orderId);
+    // No tickets yet: they're issued once Stripe's webhook confirms the payment (S4-4).
+    const awaitingPayment = Boolean(order.requires_payment) && tickets.length === 0;
+    const attempt = awaitingPayment ? await this.payments.latestAttempt(tx, orderId) : null;
     // A paid receipt stays readable if paid tickets are later switched off.
     const buyerPaysCents = Number(order.buyer_pays_cents ?? 0);
     const showPricing = this.catalogue.paidTicketsEnabled() || buyerPaysCents > 0;
@@ -198,11 +211,21 @@ export class OrdersService {
       email: order.buyer_email,
       event,
       tickets,
+      ...(awaitingPayment
+        ? {
+            payment:
+              attempt?.status === 'submitted' || attempt?.status === 'started'
+                ? ('processing' as const)
+                : ('incomplete' as const),
+          }
+        : {}),
       ...(showPricing
         ? {
             pricing: {
               currency: 'AUD' as const,
-              quantity: tickets.length,
+              quantity: awaitingPayment
+                ? await this.orders.lineQuantity(tx, orderId)
+                : tickets.length,
               ticketPriceCents: Number(order.ticket_price_cents ?? 0),
               buyerFeesCents: Number(order.buyer_fees_cents ?? 0),
               buyerPaysCents,

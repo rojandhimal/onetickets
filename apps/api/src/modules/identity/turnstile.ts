@@ -60,20 +60,20 @@ export class Turnstile {
         signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
       });
       if (!res.ok) {
-        this.logger.warn(`Turnstile siteverify answered ${res.status}; refusing sign-in links`);
+        this.logger.warn(`Turnstile siteverify answered ${res.status}; refusing the request`);
         return 'unavailable';
       }
       const body = (await res.json()) as { success?: unknown; 'error-codes'?: unknown };
       if (body.success === true) return 'passed';
       const codes = Array.isArray(body['error-codes']) ? body['error-codes'] : [];
       if (codes.includes('internal-error')) {
-        this.logger.warn('Turnstile siteverify had an internal error; refusing sign-in links');
+        this.logger.warn('Turnstile siteverify had an internal error; refusing the request');
         return 'unavailable';
       }
       return 'failed';
     } catch (error) {
       const reason = error instanceof Error ? error.name : 'unknown error';
-      this.logger.warn(`Turnstile siteverify unreachable (${reason}); refusing sign-in links`);
+      this.logger.warn(`Turnstile siteverify unreachable (${reason}); refusing the request`);
       return 'unavailable';
     }
   }

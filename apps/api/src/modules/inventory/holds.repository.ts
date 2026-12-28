@@ -12,6 +12,18 @@ export interface HoldRow {
   expires_at: Date;
   released_at: Date | null;
   converted_at: Date | null;
+  /** Face price shown when the hold was made; 0 for free tickets. */
+  accepted_price_cents: number;
+}
+
+export interface PaymentHoldRow {
+  id: string;
+  ticket_type_id: string;
+  organisation_id: string;
+  event_id: string;
+  quantity: number;
+  expires_at: Date;
+  seconds_left: number;
 }
 
 export interface InventoryCounts {
@@ -21,7 +33,7 @@ export interface InventoryCounts {
 }
 
 const HOLD_COLUMNS = `id, ticket_type_id, organisation_id, event_id, quantity, token_hash,
-  created_at, expires_at, released_at, converted_at`;
+  created_at, expires_at, released_at, converted_at, accepted_price_cents`;
 
 @Injectable()
 export class HoldsRepository {
@@ -66,12 +78,14 @@ export class HoldsRepository {
       quantity: number;
       tokenHash: Buffer;
       expiresAt: Date;
+      acceptedPriceCents: number;
     },
   ): Promise<HoldRow> {
     const { rows } = await tx.query<HoldRow>(
       `insert into inventory.holds
-         (ticket_type_id, organisation_id, event_id, quantity, token_hash, expires_at)
-       values ($1, $2, $3, $4, $5, $6)
+         (ticket_type_id, organisation_id, event_id, quantity, token_hash, expires_at,
+          accepted_price_cents)
+       values ($1, $2, $3, $4, $5, $6, $7)
        returning ${HOLD_COLUMNS}`,
       [
         hold.ticketTypeId,
@@ -80,6 +94,7 @@ export class HoldsRepository {
         hold.quantity,
         hold.tokenHash,
         hold.expiresAt,
+        hold.acceptedPriceCents,
       ],
     );
     return rows[0]!;
@@ -133,6 +148,39 @@ export class HoldsRepository {
       [holdId, tokenHash, newExpiresAt],
     );
     return rows[0] ?? null;
+  }
+
+  /**
+   * Keeps a live hold for at least `seconds` more, but never past `maxAge` seconds from when it was
+   * made, and locks its stock so the ticket's price can't change until the transaction ends.
+   */
+  async extendForPayment(
+    tx: pg.PoolClient,
+    holdId: string,
+    seconds: number,
+    maxAge: number | null,
+  ): Promise<PaymentHoldRow | null> {
+    const { rows } = await tx.query<PaymentHoldRow>(
+      `update inventory.holds
+          set expires_at = greatest(
+                expires_at,
+                least(now() + make_interval(secs => $2),
+                      created_at + make_interval(secs => $3)))
+        where id = $1
+          and released_at is null
+          and converted_at is null
+          and expires_at > now()
+       returning id, ticket_type_id, organisation_id, event_id, quantity, expires_at,
+                 extract(epoch from expires_at - now())::double precision as seconds_left`,
+      [holdId, seconds, maxAge],
+    );
+    const hold = rows[0];
+    if (!hold) return null;
+    await tx.query(
+      'select 1 from inventory.ticket_inventory where ticket_type_id = $1 for update',
+      [hold.ticket_type_id],
+    );
+    return hold;
   }
 
   /** Atomically marks a hold as released by token. */

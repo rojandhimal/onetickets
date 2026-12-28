@@ -26,6 +26,7 @@ describe('ConnectService', () => {
       {
         paidTickets: false,
         stripeSecretKey: null,
+        stripePublishableKey: null,
         stripeWebhookSecret: null,
         webUrl: 'http://localhost:3000',
       },
@@ -58,6 +59,7 @@ describe('ConnectService', () => {
       {
         paidTickets: true,
         stripeSecretKey: 'sk_test_x',
+        stripePublishableKey: null,
         stripeWebhookSecret: null,
         webUrl: 'http://localhost:3000',
       },
@@ -85,6 +87,7 @@ describe('ConnectService', () => {
       {
         paidTickets: true,
         stripeSecretKey: null,
+        stripePublishableKey: null,
         stripeWebhookSecret: null,
         webUrl: 'http://localhost:3000',
       },
@@ -103,6 +106,8 @@ describe('ConnectService', () => {
       detailsSubmitted: true,
       bankLast4: '4821',
       bankName: 'ANZ',
+      businessName: 'Example Events Pty Ltd',
+      statementDescriptor: 'EXAMPLE EVENTS',
     });
     const constructEvent = vi.fn().mockReturnValue({
       type: 'account.updated',
@@ -119,12 +124,14 @@ describe('ConnectService', () => {
     const uow = {
       run: (_ctx: unknown, fn: (tx: { query: typeof query }) => Promise<unknown>) => fn({ query }),
     };
+    const setSellerDetails = vi.fn();
     const service = new ConnectService(
       uow as never,
-      {} as never,
+      { setSellerDetails } as never,
       {
         paidTickets: true,
         stripeSecretKey: 'sk_test_x',
+        stripePublishableKey: null,
         stripeWebhookSecret: 'whsec_x',
         webUrl: 'http://localhost:3000',
       },
@@ -147,6 +154,14 @@ describe('ConnectService', () => {
       '4821',
       'ANZ',
     ]);
+    expect(setSellerDetails).toHaveBeenCalledWith(
+      expect.anything(),
+      ORG,
+      expect.objectContaining({
+        businessName: 'Example Events Pty Ltd',
+        statementDescriptor: 'EXAMPLE EVENTS',
+      }),
+    );
     expect(result).toEqual({ ok: true, organisationId: ORG });
   });
 });

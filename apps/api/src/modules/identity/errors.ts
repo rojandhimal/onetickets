@@ -37,7 +37,8 @@ export const noAccessPolicy = () =>
 export const invalidField = (field: string, message = 'Required.') =>
   new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'invalid_request', message, field);
 
-// Turnstile (SEC-10). Neither sends a sign-in link; the web app asks the person to try again.
+// Turnstile (SEC-10, SEC-1). Neither sends a sign-in link or charges a card; the web app asks the
+// person to try again.
 export const challengeFailed = () =>
   new ApiError(HttpStatus.FORBIDDEN, 'challenge_failed', 'Complete the check and try again.');
 

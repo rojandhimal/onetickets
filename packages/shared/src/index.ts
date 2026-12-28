@@ -136,6 +136,18 @@ export type {
   OrderTicketsDto,
 } from './api/orders.js';
 
+export { PAYMENT_DECLINE_REASONS, payOrderBody } from './api/payments.js';
+export type {
+  CreatedPaymentDto,
+  OrderPaymentDto,
+  OrderPaymentStatus,
+  PaymentDeclineReason,
+  PaymentOptionsDto,
+  PayOrderBody,
+  PriceChangedBody,
+  TooManyPaymentAttemptsBody,
+} from './api/payments.js';
+
 export { attendeeLinkRequest, attendeeLinkVerify, attendeeOrdersQuery } from './api/attendee.js';
 export type {
   AttendeeLinkRequest,

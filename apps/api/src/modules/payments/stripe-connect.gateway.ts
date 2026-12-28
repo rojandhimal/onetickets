@@ -9,6 +9,9 @@ export type StripeAccountSnapshot = {
   detailsSubmitted: boolean;
   bankLast4: string | null;
   bankName: string | null;
+  /** Trading or company name, for the seller line. Never a sole trader's own name. */
+  businessName: string | null;
+  statementDescriptor: string | null;
 };
 
 export const STRIPE_CONNECT_GATEWAY = Symbol('STRIPE_CONNECT_GATEWAY');
@@ -108,6 +111,8 @@ export class FakeStripeConnectGateway implements StripeConnectGateway {
       detailsSubmitted: false,
       bankLast4: null,
       bankName: null,
+      businessName: null,
+      statementDescriptor: null,
     });
     return accountId;
   }
@@ -136,6 +141,8 @@ export class FakeStripeConnectGateway implements StripeConnectGateway {
       detailsSubmitted: true,
       bankLast4: '4821',
       bankName: 'ANZ',
+      businessName: 'Example Events Pty Ltd',
+      statementDescriptor: 'EXAMPLE EVENTS',
     });
   }
 
@@ -159,5 +166,11 @@ export function snapshotFromAccount(account: Stripe.Account): StripeAccountSnaps
     detailsSubmitted: Boolean(account.details_submitted),
     bankLast4,
     bankName,
+    businessName: clip(account.company?.name ?? account.business_profile?.name, 200),
+    statementDescriptor: clip(account.settings?.payments?.statement_descriptor, 40),
   };
+}
+
+function clip(value: string | null | undefined, max: number): string | null {
+  return value?.trim().slice(0, max) || null;
 }
