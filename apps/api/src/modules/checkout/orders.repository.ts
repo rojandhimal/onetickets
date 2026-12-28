@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { BuyerPricingDto } from '@onetickets/shared';
 import type pg from 'pg';
 
 export interface OrderRow {
@@ -6,6 +7,10 @@ export interface OrderRow {
   organisation_id: string;
   event_id: string;
   buyer_email: string;
+  currency?: 'AUD';
+  ticket_price_cents?: string;
+  buyer_fees_cents?: string;
+  buyer_pays_cents?: string;
 }
 
 export interface NewOrder {
@@ -15,6 +20,7 @@ export interface NewOrder {
   buyerName: string;
   buyerEmail: string;
   marketingOptIn: boolean;
+  pricing: BuyerPricingDto;
 }
 
 @Injectable()
@@ -53,8 +59,9 @@ export class OrdersRepository {
   async insert(tx: pg.PoolClient, order: NewOrder): Promise<void> {
     await tx.query(
       `insert into checkout.orders
-         (id, organisation_id, event_id, buyer_name, buyer_email, marketing_opt_in)
-       values ($1, $2, $3, $4, $5, $6)`,
+         (id, organisation_id, event_id, buyer_name, buyer_email, marketing_opt_in,
+          currency, ticket_price_cents, buyer_fees_cents, buyer_pays_cents)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         order.id,
         order.organisationId,
@@ -62,13 +69,18 @@ export class OrdersRepository {
         order.buyerName,
         order.buyerEmail,
         order.marketingOptIn,
+        order.pricing.currency,
+        order.pricing.ticketPriceCents,
+        order.pricing.buyerFeesCents,
+        order.pricing.buyerPaysCents,
       ],
     );
   }
 
   async find(tx: pg.PoolClient, orderId: string): Promise<OrderRow | null> {
     const { rows } = await tx.query<OrderRow>(
-      'select id, organisation_id, event_id, buyer_email from checkout.orders where id = $1',
+      `select id, organisation_id, event_id, buyer_email, currency, ticket_price_cents,
+                buyer_fees_cents, buyer_pays_cents from checkout.orders where id = $1`,
       [orderId],
     );
     return rows[0] ?? null;

@@ -120,9 +120,10 @@ Only owners can grant `owner` or `finance`.
 
 ## Money
 
-Money is always whole cents in integers (`bigint` in Postgres), never floats. One pricing function
-will be the only source of fees and totals (`packages/shared/src/money.ts` holds the helpers).
-Prices are shown including GST.
+Money is always whole cents in integers (`bigint` in Postgres), never floats. One pricing function,
+`calculatePricing()` in `packages/shared/src/pricing.ts`, is the only source of fees and totals
+(`packages/shared/src/money.ts` holds the formatting helpers). Prices are shown including GST. See
+[pricing](backend/pricing.md).
 
 ## Feature flags
 
@@ -130,8 +131,8 @@ Unfinished features ship behind server-side flags read per request, so staging a
 differ without a rebuild. Today there are two:
 
 - `FEATURE_EVENT_WIZARD` (`apps/web/src/lib/flags.ts`) shows the event wizard on the web.
-- `FEATURE_PAID_TICKETS` (api, `catalogue.config.ts`) allows ticket prices above 0. Off until
-  Sprint 4.
+- `FEATURE_PAID_TICKETS` (api, `catalogue.config.ts`) allows ticket prices above 0 and shows the fee
+  calculator and all-in prices. Off by default.
 
 The catalogue api routes themselves are not flagged: with the wizard hidden nothing calls them,
 and the public routes only show events someone has published.

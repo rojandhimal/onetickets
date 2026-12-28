@@ -290,6 +290,18 @@
   padding: 0.5rem 0;
 }
 
+.retryButton {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .submitButton {
   width: 100%;
   min-height: 48px;

@@ -3,6 +3,10 @@ import './zod-config.js';
 
 export { formatAud } from './money.js';
 export type { Cents } from './money.js';
+export { audInput, calculatePricing, parseAud } from './pricing.js';
+export type { BuyerPricingDto, PricingBreakdown, PricingLine } from './pricing.js';
+export { checkoutPricingBody, pricingPreviewQuery } from './api/events.js';
+export type { CheckoutPricingBody, PricingPreviewQuery } from './api/events.js';
 export { can, canGrant, MFA_REQUIRED, OWNER_ONLY_GRANTS, PERMISSIONS, ROLES } from './roles.js';
 export type { Permission, Role } from './roles.js';
 export {

@@ -39,6 +39,11 @@ Columns on `identity.organisations` (migration `0016_stripe_connect.sql`): `stri
 | `STRIPE_CONNECT_FAKE`   | tests               | `true`                  | In-memory gateway, no network |
 | `WEB_URL`               | yes                 | `http://localhost:3000` | Account Link return origin    |
 
+## Pricing
+
+Fees and all-in prices are described in [pricing](pricing.md). S4-3 must charge the total from the
+same `calculatePricing()` function.
+
 ## Decisions
 
 - [ADR 0010](../adr/0010-stripe-connect-organiser-is-seller.md) — Express + destination charges.
@@ -46,5 +51,5 @@ Columns on `identity.organisations` (migration `0016_stripe_connect.sql`): `stri
 
 ## Known limits and follow-ups
 
-- S4-2 fee calculator; S4-3 Payment Element; S4-4 `payment_intent.succeeded` on the same webhook
+- S4-3 Payment Element; S4-4 `payment_intent.succeeded` on the same webhook
   route; tegs still needs a Connect platform account and R4/R5 answers for live launch.

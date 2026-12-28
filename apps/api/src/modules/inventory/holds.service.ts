@@ -8,6 +8,28 @@ import { HOLD_DURATION_SECONDS, MAX_HOLD_DURATION_SECONDS } from './inventory.co
 import { HoldsRepository } from './holds.repository.js';
 import { hashHoldToken, newHoldToken } from './secrets.js';
 
+const paymentRequired = () =>
+  new ApiError(
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    'payment_required',
+    'These tickets need payment. Nothing was booked.',
+  );
+
+/** The database refuses the same writes, including when the price changes concurrently. */
+function translatePaymentError(error: unknown): never {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === '23514' &&
+    'constraint' in error &&
+    error.constraint === 'paid_tickets_require_payment'
+  ) {
+    throw paymentRequired();
+  }
+  throw error;
+}
+
 @Injectable()
 export class HoldsService {
   constructor(
@@ -58,6 +80,9 @@ export class HoldsService {
         );
       }
 
+      // Paid checkout arrives in S4-3. Until then, paid tickets cannot reserve inventory.
+      if (summary.priceCents > 0) throw paymentRequired();
+
       // 3. If replacing a previous hold (e.g. quantity adjustment in stepper), release it first.
       if (body.previousHoldId && body.previousToken) {
         const prev = await this.holds.releaseHold(
@@ -105,14 +130,16 @@ export class HoldsService {
       const tokenHash = hashHoldToken(token);
       const expiresAt = new Date(now.getTime() + HOLD_DURATION_SECONDS * 1000);
 
-      const hold = await this.holds.insertHold(tx, {
-        ticketTypeId: body.ticketTypeId,
-        organisationId: summary.organisationId,
-        eventId: summary.eventId,
-        quantity: body.quantity,
-        tokenHash,
-        expiresAt,
-      });
+      const hold = await this.holds
+        .insertHold(tx, {
+          ticketTypeId: body.ticketTypeId,
+          organisationId: summary.organisationId,
+          eventId: summary.eventId,
+          quantity: body.quantity,
+          tokenHash,
+          expiresAt,
+        })
+        .catch(translatePaymentError);
 
       return {
         id: hold.id,
@@ -149,6 +176,9 @@ export class HoldsService {
         throw new ApiError(HttpStatus.GONE, 'hold_expired', 'That hold has expired.');
       }
 
+      const summary = await this.catalogue.ticketTypeSummary(tx, hold.ticket_type_id, now);
+      if (summary && summary.priceCents > 0) throw paymentRequired();
+
       const maxExpiry = new Date(hold.created_at.getTime() + MAX_HOLD_DURATION_SECONDS * 1000);
       if (maxExpiry.getTime() <= now.getTime()) {
         throw new ApiError(
@@ -161,7 +191,9 @@ export class HoldsService {
       const candidateExpiry = new Date(now.getTime() + HOLD_DURATION_SECONDS * 1000);
       const newExpiresAt = new Date(Math.min(candidateExpiry.getTime(), maxExpiry.getTime()));
 
-      const renewed = await this.holds.renewHold(tx, holdId, tokenHash, newExpiresAt);
+      const renewed = await this.holds
+        .renewHold(tx, holdId, tokenHash, newExpiresAt)
+        .catch(translatePaymentError);
       if (!renewed) {
         throw new ApiError(HttpStatus.GONE, 'hold_expired', 'That hold has expired.');
       }

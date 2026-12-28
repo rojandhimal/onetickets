@@ -183,6 +183,24 @@ export default async function EventPage({ params }: Props) {
             <strong>{event.organiser.name}</strong>
           </section>
 
+          {event.ticketTypes.some((t) => t.allInPriceCents > 0) && (
+            <section className={styles.section} aria-labelledby="event-tickets-h">
+              <h2 id="event-tickets-h">Tickets</h2>
+              <ul className={styles.ticketPrices}>
+                {event.ticketTypes.map((t) => (
+                  <li key={t.id}>
+                    <span>{t.name}</span>
+                    <strong>
+                      {t.allInPriceCents === 0
+                        ? priceLabel(t.allInPriceCents)
+                        : `${priceLabel(t.allInPriceCents)} all-in`}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {event.about.trim() && (
             <section className={styles.section} aria-labelledby="about-h">
               <h2 id="about-h">About</h2>

@@ -90,6 +90,7 @@ export function Wizard({
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
   const [ticketSaveState, setTicketSaveState] = useState<TicketSaveState>('saved');
   const ticketFlushRef = useRef<(() => Promise<void>) | null>(null);
+  const ticketValidateRef = useRef<(() => boolean) | null>(null);
   const ticketStore = useRef(ticketStoreOption ?? defaultDraftStore<TicketEdits>(userId)).current;
   // Work that has to finish before a save means anything, like looking up a picked venue.
   const lookups = useRef(new Set<Promise<void>>());
@@ -226,6 +227,9 @@ export function Wizard({
           document.getElementById('ev-contact')?.focus();
           return;
         }
+        if (step === 'tickets' && ticketValidateRef.current && !ticketValidateRef.current()) {
+          return;
+        }
         focusContact.current = contactField;
         // A ticket edit with a mistake can't be saved, so stay and point at it rather than drop it.
         const mistake =
@@ -298,6 +302,7 @@ export function Wizard({
           headingRef={headingRef}
           store={ticketStore}
           flushRef={ticketFlushRef}
+          validateLeaveRef={ticketValidateRef}
           onTicketChanged={accept}
           onSaveStateChange={setTicketSaveState}
         />
@@ -360,7 +365,11 @@ export function Wizard({
             <span role="status" className={`${styles.saveState} ${styles[shownState]}`}>
               {shownState === 'saved' && <Icon name="check" size={14} />}
               {shownState === 'offline' && <Icon name="wifi-off" size={14} />}
-              {shownState === 'refused' ? REFUSED_TEXT : SAVE_TEXT[shownState]}
+              {shownState === 'refused'
+                ? REFUSED_TEXT
+                : shownState === 'unsaved'
+                  ? 'Not saved. Enter a price for this paid ticket.'
+                  : SAVE_TEXT[shownState]}
             </span>
           </div>
           <ol aria-label="Steps" className={styles.steps}>

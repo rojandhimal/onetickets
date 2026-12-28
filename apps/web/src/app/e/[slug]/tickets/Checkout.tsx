@@ -3,8 +3,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { HoldDto, PublicEventDto, PublicTicketTypeDto } from '@onetickets/shared';
-import { confirmationPath } from '@onetickets/shared';
+import type {
+  BuyerPricingDto,
+  HoldDto,
+  PublicEventDto,
+  PublicTicketTypeDto,
+} from '@onetickets/shared';
+import { confirmationPath, formatAud } from '@onetickets/shared';
 import { stashConfirmedOrder } from '@/lib/tickets';
 import {
   checkoutButtonLabel,
@@ -26,6 +31,7 @@ export function Checkout({ event }: CheckoutProps) {
   const alertRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
 
   // Form field IDs for accessibility
   const nameId = useId();
@@ -79,6 +85,39 @@ export function Checkout({ event }: CheckoutProps) {
   // Selected ticket type (for single-type hold reservation)
   const selectedType = event.ticketTypes.find((t) => (quantities[t.id] ?? 0) > 0);
 
+  const paidSelection = !!selectedType && selectedType.allInPriceCents > 0;
+  const paidTypeId = paidSelection ? selectedType!.id : null;
+  const quoteKey = paidTypeId ? `${paidTypeId}:${totalQuantity}` : '';
+  const [quote, setQuote] = useState<{
+    key: string;
+    pricing?: BuyerPricingDto;
+    failed?: boolean;
+  } | null>(null);
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!paidTypeId) return;
+    const controller = new AbortController();
+    void fetch(`/api/public/events/${encodeURIComponent(event.slug)}/pricing`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ items: [{ ticketTypeId: paidTypeId, quantity: totalQuantity }] }),
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('pricing unavailable');
+        const pricing = (await response.json()) as BuyerPricingDto;
+        if (!controller.signal.aborted) setQuote({ key: quoteKey, pricing });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setQuote({ key: quoteKey, failed: true });
+      });
+    return () => controller.abort();
+  }, [paidTypeId, totalQuantity, quoteKey, event.slug, quoteAttempt]);
+
+  const currentQuote = quote?.key === quoteKey ? quote : null;
+
   // Keep a ref to hold credentials for cleanup on unmount
   const activeHoldRef = useRef<HoldDto | null>(null);
   activeHoldRef.current = activeHold;
@@ -123,7 +162,8 @@ export function Checkout({ event }: CheckoutProps) {
     let cancelled = false;
 
     async function syncHold() {
-      if (totalQuantity === 0) {
+      // Paid tickets can't be held until paid checkout exists (S4-3); the api refuses them too.
+      if (totalQuantity === 0 || paidSelection) {
         if (activeHoldRef.current) {
           const holdToRelease = activeHoldRef.current;
           setActiveHold(null);
@@ -163,7 +203,7 @@ export function Checkout({ event }: CheckoutProps) {
     return () => {
       cancelled = true;
     };
-  }, [totalQuantity, selectedType?.id]);
+  }, [totalQuantity, selectedType?.id, paidSelection]);
 
   // Release hold on page leave/unmount
   useEffect(() => {
@@ -188,6 +228,15 @@ export function Checkout({ event }: CheckoutProps) {
     setQuantities(updated);
   };
 
+  /** The organiser made this ticket paid after the page loaded. */
+  const showPaymentRequired = () => {
+    setAlert({
+      heading: 'These tickets now need payment.',
+      message: 'Nothing was booked. Reload the page to see the current price.',
+    });
+    setTimeout(() => alertRef.current?.focus(), 50);
+  };
+
   const handleBlur = (field: 'name' | 'email') => {
     if (!submittedOnce) return;
     const formErrors = validateCheckoutForm({ name, email });
@@ -196,7 +245,7 @@ export function Checkout({ event }: CheckoutProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isBooking || totalQuantity === 0) return;
+    if (isBooking || totalQuantity === 0 || paidSelection) return;
 
     setSubmittedOnce(true);
     const formErrors = validateCheckoutForm({ name, email });
@@ -226,6 +275,10 @@ export function Checkout({ event }: CheckoutProps) {
         setActiveHold(hold);
       } else {
         setIsBooking(false);
+        if (res.code === 'payment_required') {
+          showPaymentRequired();
+          return;
+        }
         const spots = res.spotsLeft ?? 0;
         if (spots === 0) {
           setAlert({
@@ -270,7 +323,9 @@ export function Checkout({ event }: CheckoutProps) {
 
     setIsBooking(false);
 
-    if (result.status === 409 && typeof result.spotsLeft === 'number' && selectedType) {
+    if (result.code === 'payment_required') {
+      showPaymentRequired();
+    } else if (result.status === 409 && typeof result.spotsLeft === 'number' && selectedType) {
       const spots = result.spotsLeft;
       const noun = spots === 1 ? 'ticket was' : 'tickets were';
       setQuantities((prev) => ({ ...prev, [selectedType.id]: spots }));
@@ -323,7 +378,7 @@ export function Checkout({ event }: CheckoutProps) {
           </div>
         )}
 
-        {totalQuantity > 0 && (
+        {totalQuantity > 0 && !paidSelection && (
           <div role="status" className={styles.holdNotice}>
             {holdNoticeText(totalQuantity)}
           </div>
@@ -345,9 +400,13 @@ export function Checkout({ event }: CheckoutProps) {
                     <div className={styles.ticketInfo}>
                       <div className={styles.ticketName}>{type.name}</div>
                       <div className={styles.ticketMeta}>
-                        {isSoldOut
-                          ? 'Free · all taken'
-                          : `Free · up to ${type.maxPerOrder} per order`}
+                        {type.allInPriceCents > 0
+                          ? `${formatAud(type.allInPriceCents)} each, all-in · ${
+                              isSoldOut ? 'all taken' : `up to ${type.maxPerOrder} per order`
+                            }`
+                          : isSoldOut
+                            ? 'Free · all taken'
+                            : `Free · up to ${type.maxPerOrder} per order`}
                       </div>
                     </div>
 
@@ -466,23 +525,82 @@ export function Checkout({ event }: CheckoutProps) {
             </div>
           </section>
 
-          <section className={styles.card} aria-label="Order summary">
-            <div className={styles.summaryRow}>
-              <span>Total</span>
-              <span>Free</span>
-            </div>
+          <section
+            ref={summaryRef}
+            tabIndex={-1}
+            className={styles.card}
+            aria-label="Order summary"
+          >
+            {paidSelection && selectedType ? (
+              <div aria-live="polite">
+                {currentQuote?.pricing ? (
+                  <>
+                    <div className={styles.summaryRow}>
+                      <span>
+                        {totalQuantity} × {selectedType.name}
+                      </span>
+                      <span>{formatAud(currentQuote.pricing.ticketPriceCents)}</span>
+                    </div>
+                    <div className={styles.summaryRow}>
+                      <span>Booking fees</span>
+                      <span>{formatAud(currentQuote.pricing.buyerFeesCents)}</span>
+                    </div>
+                    <div className={styles.summaryRow}>
+                      <span>Total</span>
+                      <span>{formatAud(currentQuote.pricing.buyerPaysCents)}</span>
+                    </div>
+                    <p className={styles.footnote}>
+                      {currentQuote.pricing.buyerPaysCents ===
+                      selectedType.allInPriceCents * totalQuantity
+                        ? 'Includes GST. This is the price you saw on the event page.'
+                        : 'Includes GST. The price has changed since you opened this page.'}
+                    </p>
+                  </>
+                ) : currentQuote?.failed ? (
+                  <div>
+                    <p>Couldn't load the total.</p>
+                    <button
+                      type="button"
+                      className={styles.retryButton}
+                      onClick={() => {
+                        // This button goes away, so keep keyboard focus in the summary.
+                        summaryRef.current?.focus();
+                        setQuote(null);
+                        setQuoteAttempt((n) => n + 1);
+                      }}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.summaryRow}>
+                    <span>Total</span>
+                    <span>Calculating…</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={styles.summaryRow}>
+                <span>Total</span>
+                <span>Free</span>
+              </div>
+            )}
 
             <button
               type="submit"
               className={styles.submitButton}
-              disabled={totalQuantity === 0 || isBooking}
+              disabled={totalQuantity === 0 || isBooking || paidSelection}
               aria-disabled={isBooking}
             >
-              {checkoutButtonLabel(totalQuantity, isBooking)}
+              {paidSelection
+                ? 'Paid checkout opens soon'
+                : checkoutButtonLabel(totalQuantity, isBooking)}
             </button>
 
             <p className={styles.footnote}>
-              Free tickets can be released any time before the event.
+              {paidSelection
+                ? 'Paid tickets cannot be bought yet.'
+                : 'Free tickets can be released any time before the event.'}
             </p>
           </section>
         </form>

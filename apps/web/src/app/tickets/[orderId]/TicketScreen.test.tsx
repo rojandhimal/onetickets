@@ -34,6 +34,24 @@ afterEach(() => {
 });
 
 describe('ticket screen', () => {
+  it('shows the all-in total recorded on the order', async () => {
+    api(() =>
+      json(
+        orderFixture({
+          pricing: {
+            currency: 'AUD',
+            quantity: 2,
+            ticketPriceCents: 10000,
+            buyerFeesCents: 670,
+            buyerPaysCents: 10670,
+          },
+        }),
+      ),
+    );
+    render(<TicketScreen orderId="ord_1" />);
+    expect(await screen.findByText('Total: A$106.70 all-in, including GST.')).toBeInTheDocument();
+  });
+
   it("says you're going and shows one ticket at a time", async () => {
     const fetch = api(() => json(orderFixture()));
     const user = userEvent.setup();

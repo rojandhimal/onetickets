@@ -41,6 +41,7 @@ atomically without locking rows across network calls (INV-1, INV-2).
   - `404 ticket_type_not_found`: Ticket type does not exist.
   - `404 event_not_found`: Event does not exist or is not published.
   - `422 not_on_sale`: Sales window is not open for this ticket type.
+  - `422 payment_required`: The ticket type is paid. Paid tickets can't be held until paid checkout (S4-3).
   - `422 invalid_quantity`: Quantity is less than 1 or exceeds `max_per_order` (`field: 'quantity'`).
   - `409 all_taken`: All tickets are currently held by other buyers (`sold + held >= capacity && sold < capacity`). Message: _"All taken right now. Check back in a few minutes."_ (ARCH-2 / INV-15).
   - `409 sold_out`: All tickets are sold (`sold >= capacity`). Message: _"Those tickets have just gone. Nothing was booked."_ (ARCH-2 / INV-15).
@@ -66,6 +67,7 @@ Renews an active hold while the buyer has activity on the checkout page (up to 2
 - **Errors:**
   - `404 hold_not_found`: Hold does not exist or token is invalid.
   - `410 hold_expired`: Hold has already expired.
+  - `422 payment_required`: The ticket type became paid after the hold was made.
   - `409 max_hold_duration_reached`: Hold has reached the 20-minute maximum duration limit.
 
 ### Release a hold (`POST /public/holds/:id/release`)

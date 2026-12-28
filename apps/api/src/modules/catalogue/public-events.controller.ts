@@ -13,7 +13,10 @@ import {
 import {
   askOrganiserBody,
   browseQuery,
+  checkoutPricingBody,
   type AskOrganiserBody,
+  type BuyerPricingDto,
+  type CheckoutPricingBody,
   type AskOrganiserResultDto,
   type BrowseQuery,
   type BrowseResponse,
@@ -64,6 +67,18 @@ export class PublicEventsController {
     if (!event) throw notFound();
     response.setHeader('cache-control', PUBLIC_CACHE);
     return event;
+  }
+
+  /** Public checkout quote. Computes the all-in total from stored prices; saves nothing. */
+  @Post('events/:slug/pricing')
+  @HttpCode(HttpStatus.OK)
+  @Public()
+  async pricing(
+    @Param('slug') slug: string,
+    @Body(new ZodBody(checkoutPricingBody)) body: CheckoutPricingBody,
+  ): Promise<BuyerPricingDto> {
+    if (slug.length > 80 || !SLUG.test(slug)) throw notFound();
+    return this.events.checkoutPricing(slug, body);
   }
 
   /**

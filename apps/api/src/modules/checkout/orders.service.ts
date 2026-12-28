@@ -1,10 +1,12 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type {
-  AttendeeOrdersDto,
-  CreatedOrderDto,
-  CreateOrderBody,
-  OrderTicketsDto,
+import {
+  calculatePricing,
+  type PricingLine,
+  type AttendeeOrdersDto,
+  type CreatedOrderDto,
+  type CreateOrderBody,
+  type OrderTicketsDto,
 } from '@onetickets/shared';
 import type pg from 'pg';
 import { setScope, UnitOfWork } from '../../database/unit-of-work.js';
@@ -79,6 +81,36 @@ export class OrdersService {
         throw new ApiError(HttpStatus.NOT_FOUND, 'event_not_found', 'Event not found.');
       }
 
+      // This route only issues free tickets. Converting the holds locked each type's inventory,
+      // which a concurrent price change also locks, so the price read here stays current.
+      const lines: PricingLine[] = [];
+      for (const ticketTypeId of new Set(converted.map((hold) => hold.ticketTypeId))) {
+        const type =
+          ticketTypeId === converted[0]!.ticketTypeId
+            ? summary
+            : await this.catalogue.ticketTypeSummary(tx, ticketTypeId, now);
+        if (!type) {
+          throw new ApiError(HttpStatus.NOT_FOUND, 'event_not_found', 'Event not found.');
+        }
+        const pricingLine: PricingLine = {
+          priceCents: type.priceCents,
+          absorbFees: type.absorbFees ?? false,
+          quantity: converted
+            .filter((hold) => hold.ticketTypeId === ticketTypeId)
+            .reduce((sum, hold) => sum + hold.quantity, 0),
+        };
+        lines.push(pricingLine);
+        if (calculatePricing(pricingLine).buyerPaysCents > 0) {
+          throw new ApiError(
+            HttpStatus.UNPROCESSABLE_ENTITY,
+            'payment_required',
+            'These tickets need payment. Nothing was booked.',
+            'holds',
+          );
+        }
+      }
+
+      const pricing = calculatePricing(lines);
       await setScope(tx, { orderId: newId });
       await this.orders.insert(tx, {
         id: newId,
@@ -87,6 +119,13 @@ export class OrdersService {
         buyerName: body.name,
         buyerEmail: body.email,
         marketingOptIn: body.marketingOptIn,
+        pricing: {
+          currency: pricing.currency,
+          quantity: pricing.quantity,
+          ticketPriceCents: pricing.ticketPriceCents,
+          buyerFeesCents: pricing.buyerFeesCents,
+          buyerPaysCents: pricing.buyerPaysCents,
+        },
       });
       for (const hold of converted) {
         await this.tickets.issue(tx, {
@@ -150,11 +189,26 @@ export class OrdersService {
     if (!order) throw orderNotFound();
     const event = await this.catalogue.ticketEvent(tx, order.event_id);
     if (!event) throw orderNotFound();
+    const tickets = await this.tickets.forOrder(tx, orderId);
+    // A paid receipt stays readable if paid tickets are later switched off.
+    const buyerPaysCents = Number(order.buyer_pays_cents ?? 0);
+    const showPricing = this.catalogue.paidTicketsEnabled() || buyerPaysCents > 0;
     return {
       orderId,
       email: order.buyer_email,
       event,
-      tickets: await this.tickets.forOrder(tx, orderId),
+      tickets,
+      ...(showPricing
+        ? {
+            pricing: {
+              currency: 'AUD' as const,
+              quantity: tickets.length,
+              ticketPriceCents: Number(order.ticket_price_cents ?? 0),
+              buyerFeesCents: Number(order.buyer_fees_cents ?? 0),
+              buyerPaysCents,
+            },
+          }
+        : {}),
     };
   }
 }
